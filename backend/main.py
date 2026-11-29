@@ -71,6 +71,7 @@ def admin_config(expires_in):
         'adminUrls': {
             'proxy': os.environ.get('DASHBOARD_PROXY_URL') or None,
             'portainer': os.environ.get('DASHBOARD_PORTAINER_URL') or None,
+            'cockpit': os.environ.get('DASHBOARD_COCKPIT_URL') or None,
         },
     }
 

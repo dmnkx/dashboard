@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -9,7 +9,11 @@ import './style.css';
 type Usage = { used: number; total: number };
 type Service = 'postgresql' | 'proxy' | 'portainer';
 type AdminUrls = Partial<Record<Exclude<Service, 'postgresql'>, string | null>>;
-type AdminSession = { expiresIn: number; serviceHost: string | null; adminUrls: AdminUrls };
+type AdminSession = {
+  expiresIn: number;
+  serviceHost: string | null;
+  adminUrls: AdminUrls & { cockpit?: string | null };
+};
 type Metrics = {
   cpu: number | null;
   memory: Usage;
@@ -46,7 +50,7 @@ function Metric({ label, percent, detail }: { label: string; percent: number | n
   </div>;
 }
 
-function useRefresh<T>(endpoint: string) {
+function useRefresh<T>(endpoint: string, authenticated = false) {
   const [snapshot, setSnapshot] = useState<T | null>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [error, setError] = useState(false);
@@ -74,7 +78,7 @@ function useRefresh<T>(endpoint: string) {
     }
     void load();
     return () => controller.abort();
-  }, [endpoint, refresh]);
+  }, [endpoint, refresh, authenticated]);
 
   const requestRefresh = () => setRefresh((value) => value + 1);
   return { snapshot, updated, error, loading, refresh, requestRefresh };
@@ -103,13 +107,20 @@ function Brand() {
   </a>;
 }
 
-function HomePage() {
+type PageProps = { admin: AdminSession | null; identity: ReactNode };
+
+function HomePage({ admin, identity }: PageProps) {
   return <main>
-    <header className="top"><div className="identity"><Brand /></div></header>
+    <header className="top">{identity}</header>
     <nav className="home-nav" aria-label="대시보드 메뉴">
       <a className="dashboard-link" href="/status">
         서버 상태<ArrowUpRight size={14} aria-hidden="true" />
       </a>
+      {admin?.adminUrls.cockpit && (
+        <a className="dashboard-link" href={admin.adminUrls.cockpit} target="_blank" rel="noreferrer">
+          Cockpit 관리 화면<ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      )}
     </nav>
     <section className="repository-section" aria-labelledby="repository-title">
       <h2 id="repository-title">GitHub 저장소</h2>
@@ -120,83 +131,15 @@ function HomePage() {
   </main>;
 }
 
-function StatusPage() {
+function StatusPage({ admin, identity }: PageProps) {
   const metrics = useRefresh<Metrics>('/api/metrics');
-  const status = useRefresh<ServerStatus>('/api/services');
-  const [admin, setAdmin] = useState<AdminSession | null>(null);
-  const [authenticating, setAuthenticating] = useState(true);
-  const [authError, setAuthError] = useState('');
-  const [code, setCode] = useState('');
-  const otpDialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch('/api/config', { signal: controller.signal })
-      .then((response) => response.ok ? response.json() : null)
-      .then(setAdmin)
-      .catch(() => {})
-      .finally(() => { if (!controller.signal.aborted) setAuthenticating(false); });
-    return () => controller.abort();
-  }, []);
-
-  useEffect(() => {
-    if (!admin) return;
-    const timer = window.setTimeout(() => setAdmin(null), admin.expiresIn * 1000);
-    return () => window.clearTimeout(timer);
-  }, [admin]);
-
-  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setAuthenticating(true);
-    setAuthError('');
-    try {
-      const response = await fetch('/api/admin/session', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code }),
-      });
-      const result = await response.json();
-      if (!response.ok) {
-        setAuthError(typeof result.detail === 'string' ? result.detail : 'OTP 인증에 실패했습니다.');
-        return;
-      }
-      setAdmin(result);
-      status.requestRefresh();
-      otpDialog.current?.close();
-    } catch {
-      setAuthError('서버에 연결하지 못했습니다. 다시 시도하세요.');
-    } finally {
-      setAuthenticating(false);
-    }
-  }
-
-  async function endAdminSession() {
-    setAuthenticating(true);
-    setAuthError('');
-    try {
-      const response = await fetch('/api/admin/session', { method: 'DELETE' });
-      if (!response.ok) throw new Error();
-      setAdmin(null);
-    } catch {
-      setAuthError('로그아웃에 실패했습니다. 다시 시도하세요.');
-    } finally {
-      setAuthenticating(false);
-    }
-  }
-
+  const status = useRefresh<ServerStatus>('/api/services', Boolean(admin));
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
 
   return <main>
     <header className="top">
-      <div className="identity">
-        <Brand />
-        <Button type="button" variant="outline" size="sm" disabled={authenticating}
-          aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
-          onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
-          {admin ? '로그아웃' : 'OTP'}
-        </Button>
-      </div>
+      {identity}
       <dl className="top-metrics" aria-label="서버 공인 IP 및 시스템 리소스">
         {admin && <div className="top-metric public-ip">
           <dt>공인 IP</dt>
@@ -209,22 +152,6 @@ function StatusPage() {
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
     </header>
-    {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
-    <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
-      onClose={() => { setCode(''); setAuthError(''); }}>
-      <form onSubmit={verifyOtp}>
-        <h2 id="otp-title">관리자 인증</h2>
-        <label htmlFor="otp-code">인증 앱의 6자리 코드</label>
-        <input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code"
-          required pattern="[0-9]{6}" maxLength={6} value={code}
-          onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ''))} />
-        {authError && <p className="resource-error" role="alert">{authError}</p>}
-        <div className="otp-actions">
-          <Button type="button" variant="outline" onClick={() => otpDialog.current?.close()}>취소</Button>
-          <Button type="submit" disabled={authenticating || code.length !== 6}>인증</Button>
-        </div>
-      </form>
-    </dialog>
     <div className="heading">
       <div className="status-overview"><h1>서버 상태</h1><p className={status.error ? 'update resource-error' : 'update'} role="status">
         {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
@@ -252,4 +179,114 @@ function StatusPage() {
 
 const isStatusPage = window.location.pathname.replace(/\/$/, '') === '/status';
 if (isStatusPage) document.title = '서버 상태 · DMNKX';
-createRoot(document.getElementById('root')!).render(isStatusPage ? <StatusPage /> : <HomePage />);
+
+function App() {
+  const [admin, setAdmin] = useState<AdminSession | null>(null);
+  const [authenticating, setAuthenticating] = useState(true);
+  const [authError, setAuthError] = useState('');
+  const [code, setCode] = useState('');
+  const otpDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    let controller: AbortController;
+    function loadSession() {
+      controller?.abort();
+      const request = new AbortController();
+      controller = request;
+      fetch('/api/config', { signal: request.signal })
+        .then((response) => response.ok ? response.json() : null)
+        .then((session) => { if (!request.signal.aborted) setAdmin(session); })
+        .catch(() => { if (!request.signal.aborted) setAdmin(null); })
+        .finally(() => { if (!request.signal.aborted) setAuthenticating(false); });
+    }
+    function restoreSession(event: PageTransitionEvent) {
+      if (!event.persisted) return;
+      setAdmin(null);
+      setAuthenticating(true);
+      loadSession();
+    }
+    loadSession();
+    window.addEventListener('pageshow', restoreSession);
+    return () => {
+      controller.abort();
+      window.removeEventListener('pageshow', restoreSession);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!admin) return;
+    const timer = window.setTimeout(() => setAdmin(null), admin.expiresIn * 1000);
+    return () => window.clearTimeout(timer);
+  }, [admin]);
+
+  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthenticating(true);
+    setAuthError('');
+    try {
+      const response = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setAuthError(typeof result.detail === 'string' ? result.detail : 'OTP 인증에 실패했습니다.');
+        return;
+      }
+      setAdmin(result);
+      otpDialog.current?.close();
+    } catch {
+      setAuthError('서버에 연결하지 못했습니다. 다시 시도하세요.');
+    } finally {
+      setAuthenticating(false);
+    }
+  }
+
+  async function endAdminSession() {
+    setAuthenticating(true);
+    setAuthError('');
+    try {
+      const response = await fetch('/api/admin/session', { method: 'DELETE' });
+      if (!response.ok) throw new Error();
+      setAdmin(null);
+    } catch {
+      setAuthError('로그아웃에 실패했습니다. 다시 시도하세요.');
+    } finally {
+      setAuthenticating(false);
+    }
+  }
+
+  const identity = (
+    <div className="identity">
+      <Brand />
+      <Button type="button" variant="outline" size="sm" disabled={authenticating}
+        aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
+        onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
+        {admin ? '로그아웃' : 'OTP'}
+      </Button>
+    </div>
+  );
+
+  return <>
+    {isStatusPage ? <StatusPage admin={admin} identity={identity} /> : <HomePage admin={admin} identity={identity} />}
+    {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
+    <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
+      onClose={() => { setCode(''); setAuthError(''); }}>
+      <form onSubmit={verifyOtp}>
+        <h2 id="otp-title">관리자 인증</h2>
+        <label htmlFor="otp-code">인증 앱의 6자리 코드</label>
+        <input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+          required pattern="[0-9]{6}" maxLength={6} value={code}
+          onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ''))} />
+        {authError && <p className="resource-error" role="alert">{authError}</p>}
+        <div className="otp-actions">
+          <Button type="button" variant="outline" onClick={() => otpDialog.current?.close()}>취소</Button>
+          <Button type="submit" disabled={authenticating || code.length !== 6}>인증</Button>
+        </div>
+      </form>
+    </dialog>
+  </>;
+}
+
+createRoot(document.getElementById('root')!).render(<App />);

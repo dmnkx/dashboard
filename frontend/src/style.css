@@ -128,7 +128,7 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 .service-link:hover { text-decoration: underline; }
 .repository-section { margin-top: .8rem; }
 .repository-section h2 { margin: 0 0 .35rem; font-size: .875rem; }
-.home-nav { margin-top: .8rem; }
+.home-nav { display: grid; gap: .4rem; margin-top: .8rem; }
 .dashboard-link {
   display: flex;
   align-items: center;

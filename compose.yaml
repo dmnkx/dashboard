@@ -14,6 +14,7 @@ services:
       DASHBOARD_PUBLIC_IP_HOST: '${DASHBOARD_PUBLIC_IP_HOST:-dmnkx.duckdns.org}'
       DASHBOARD_PROXY_URL: '${DASHBOARD_PROXY_URL:-}'
       DASHBOARD_PORTAINER_URL: '${DASHBOARD_PORTAINER_URL:-}'
+      DASHBOARD_COCKPIT_URL: '${DASHBOARD_COCKPIT_URL:-https://server.dmnkx.com/}'
       DASHBOARD_PROC: /host
       DASHBOARD_DISK: /dashboard-volume
     volumes:
