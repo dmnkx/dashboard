@@ -83,7 +83,7 @@ function Dashboard() {
 
   return <main>
     <header className="top">
-      <div className="identity"><span className="mark" aria-hidden="true">M</span> MINIPC</div>
+      <div className="identity"><span className="mark" aria-hidden="true">D</span> DMNKX</div>
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(snapshot?.memory)} detail={capacity(snapshot?.memory)} />
