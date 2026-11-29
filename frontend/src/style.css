@@ -89,7 +89,14 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 .dot { width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
 .connected { color: var(--color-success); }
 .offline { color: #ffc0b2; }
-.service-link { justify-self: end; height: auto; padding-block: .5rem; }
+.service-link {
+  justify-self: end;
+  padding: .5rem .4rem;
+  color: #fff;
+  font-size: .8125rem;
+  text-decoration: none;
+}
+.service-link:hover { text-decoration: underline; }
 .repository-section { margin-top: .8rem; }
 .repository-section h2 { margin: 0 0 .35rem; font-size: .875rem; }
 .repository-link {

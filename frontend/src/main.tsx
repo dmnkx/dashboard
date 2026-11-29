@@ -142,10 +142,10 @@ function Dashboard() {
           <Badge variant="outline" className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>
             <span className="dot" aria-hidden="true" />{reachable === undefined ? '확인 중' : reachable ? '정상' : '오프라인'}
           </Badge>
-          {'port' in service && <Button variant="default" size="sm" className="service-link" render={
-            <a href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`}
-              aria-label={`${service.name} 관리 화면`} target="_blank" rel="noreferrer" />
-          }>관리 화면<ArrowUpRight size={14} aria-hidden="true" /></Button>}
+          {'port' in service && (
+            <a className="service-link" href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`}
+              aria-label={`${service.name} 관리 화면`} target="_blank" rel="noreferrer">관리 화면</a>
+          )}
         </li>;
       })}
     </ul>
