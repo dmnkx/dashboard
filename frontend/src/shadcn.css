@@ -9,21 +9,21 @@
 
 @theme {
   --color-background: #000000;
-  --color-foreground: #e8eee9;
-  --color-card: #101411;
-  --color-card-foreground: #e8eee9;
-  --color-popover: #101411;
-  --color-popover-foreground: #e8eee9;
+  --color-foreground: #f5f5f5;
+  --color-card: #101010;
+  --color-card-foreground: #f5f5f5;
+  --color-popover: #101010;
+  --color-popover-foreground: #f5f5f5;
   --color-primary: #245c3a;
-  --color-primary-foreground: #f0f5f1;
-  --color-secondary: #151a16;
-  --color-secondary-foreground: #e8eee9;
-  --color-muted: #151a16;
-  --color-muted-foreground: #a1aaa2;
-  --color-accent: #202821;
-  --color-accent-foreground: #e8eee9;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #171717;
+  --color-secondary-foreground: #f5f5f5;
+  --color-muted: #171717;
+  --color-muted-foreground: #a3a3a3;
+  --color-accent: #202020;
+  --color-accent-foreground: #f5f5f5;
   --color-destructive: #ef867f;
-  --color-border: #29332c;
-  --color-input: #39463b;
+  --color-border: #292929;
+  --color-input: #393939;
   --color-ring: #245c3a;
 }
