@@ -11,13 +11,10 @@ button:disabled { opacity: .8; cursor: progress; }
 .refresh-button { position: relative; min-width: 6rem; padding-bottom: .65rem; }
 .refresh-track { position: absolute; inset: auto .55rem .28rem; height: 3px; overflow: hidden; border-radius: 2px; background: #42595b; }
 .refresh-fill { display: block; height: 100%; background: #a1eac4; transform-origin: left; }
-.refresh-countdown { animation: refresh-countdown linear both; }
+.refresh-countdown { animation: refresh-countdown cubic-bezier(.33, 0, .67, 1) both; }
 @keyframes refresh-countdown {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .refresh-countdown { animation-timing-function: steps(5, end); }
 }
 
 :focus-visible { outline: 2px solid #a1eac4; outline-offset: 4px; }
