@@ -1,0 +1,27 @@
+services:
+  dashboard:
+    network_mode: !reset null
+    environment:
+      DASHBOARD_BIND: '0.0.0.0'
+      DASHBOARD_PORT: '3000'
+      DASHBOARD_POSTGRES_HOST: '${DASHBOARD_POSTGRES_HOST:-postgresql}'
+      DASHBOARD_PROXY_HOST: '${DASHBOARD_PROXY_HOST:-nginx-proxy-manager}'
+      DASHBOARD_PORTAINER_HOST: '${DASHBOARD_PORTAINER_HOST:-portainer}'
+    ports:
+      - '${DASHBOARD_BIND:-127.0.0.1}:${DASHBOARD_PORT:-3000}:3000'
+    networks:
+      proxy:
+        aliases: [dashboard]
+      database:
+      portainer:
+
+networks:
+  proxy:
+    external: true
+    name: '${DASHBOARD_PROXY_NETWORK:-nginx-proxy-manager_default}'
+  database:
+    external: true
+    name: '${DASHBOARD_DATABASE_NETWORK:-database}'
+  portainer:
+    external: true
+    name: '${DASHBOARD_PORTAINER_NETWORK:-portainer_default}'

@@ -20,3 +20,13 @@ uvicorn main:app --app-dir backend --port 8000
 ```
 
 In a second terminal, run `npm ci` and `npm run dev` in `frontend/`. Vite proxies `/api` to FastAPI. The status API reads Linux host metrics.
+
+## Connect to Nginx Proxy Manager
+
+Use the Compose override when Nginx Proxy Manager runs in Docker on the same host. It joins the existing proxy, PostgreSQL, and Portainer networks. Their Docker network names can be overridden with `DASHBOARD_PROXY_NETWORK`, `DASHBOARD_DATABASE_NETWORK`, and `DASHBOARD_PORTAINER_NETWORK`.
+
+```sh
+docker compose -f compose.yaml -f compose.proxy.yaml up -d --build
+```
+
+Set the Nginx Proxy Manager upstream scheme to `http`, host to `dashboard`, and port to `3000`.

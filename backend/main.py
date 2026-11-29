@@ -15,7 +15,11 @@ PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
 DIST = Path(__file__).with_name('dist')
 SERVICE_HOST = os.environ.get('DASHBOARD_SERVICE_HOST')
-SERVICES = {'postgresql': 5432, 'proxy': 81, 'portainer': 9443}
+SERVICES = {
+    'postgresql': (os.environ.get('DASHBOARD_POSTGRES_HOST', '127.0.0.1'), 5432),
+    'proxy': (os.environ.get('DASHBOARD_PROXY_HOST', '127.0.0.1'), 81),
+    'portainer': (os.environ.get('DASHBOARD_PORTAINER_HOST', '127.0.0.1'), 9443),
+}
 
 app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -49,9 +53,9 @@ class CpuSampler:
 cpu = CpuSampler()
 
 
-def accepts_connections(port):
+def accepts_connections(address):
     try:
-        with socket.create_connection(('127.0.0.1', port), timeout=1):
+        with socket.create_connection(address, timeout=1):
             return True
     except OSError:
         return False
@@ -68,7 +72,7 @@ def status():
         'memory': {'used': total - available, 'total': total},
         'disk': {'used': disk.used, 'total': disk.total},
         'uptime': int(float((PROC / 'uptime').read_text().split()[0])),
-        'services': {name: accepts_connections(port) for name, port in SERVICES.items()},
+        'services': {name: accepts_connections(address) for name, address in SERVICES.items()},
     }, headers={'Cache-Control': 'no-store'})
 
 
