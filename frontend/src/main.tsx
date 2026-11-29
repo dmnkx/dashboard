@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Gauge, GitFork, House, RefreshCw, Terminal, type LucideIcon } from 'lucide-react';
+import {
+  ArrowUpRight, ChevronDown, Gauge, GitBranch, GitFork, House, RefreshCw, Search, Server, ShieldCheck, Terminal,
+  type LucideIcon,
+} from 'lucide-react';
 import { GitHubPanel } from './GitHubPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -132,9 +135,20 @@ type DashboardMenuItem = { label: string; icon: LucideIcon } & (
   { path: DashboardPath; href?: never } | { path?: never; href: string }
 );
 
-function DashboardLayout({ admin, identity, path, navigate }: {
+function ViewLink({ destination, current, navigate, className, children }: {
+  destination: DashboardPath;
+  current: DashboardPath;
+  navigate: Navigate;
+  className: string;
+  children: ReactNode;
+}) {
+  return <a className={className} href={destination} aria-current={destination === current ? 'page' : undefined}
+    onClick={(event) => navigate(event, destination)}>{children}</a>;
+}
+
+function DashboardLayout({ admin, account, path, navigate }: {
   admin: AdminSession | null;
-  identity: ReactNode;
+  account: ReactNode;
   path: DashboardPath;
   navigate: Navigate;
 }) {
@@ -143,46 +157,87 @@ function DashboardLayout({ admin, identity, path, navigate }: {
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
   const paths = Object.keys(dashboardViews) as DashboardPath[];
-  const menu: DashboardMenuItem[] = paths.map((destination) => ({
-    path: destination,
-    ...dashboardViews[destination],
-  }));
-  if (cockpitUrl) menu.push({ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal });
+  const externalMenu: DashboardMenuItem[] = cockpitUrl
+    ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : [];
   const { icon: ViewIcon, label: viewLabel } = dashboardViews[path];
 
-  return <div className="home-shell">
-    <header className="home-header">{identity}</header>
-    <nav className="home-nav" aria-labelledby="home-nav-heading">
-      <h2 className="home-nav-heading" id="home-nav-heading">기능 메뉴</h2>
-      {menu.map(({ path: destination, href, label, icon: Icon }) => (
-        <a className="home-menu-link" href={destination ?? href} key={label}
-          aria-current={destination === path ? 'page' : undefined}
-          onClick={destination ? (event) => navigate(event, destination) : undefined}
-          target={href ? '_blank' : undefined} rel={href ? 'noreferrer' : undefined}>
-          <Icon size={16} aria-hidden="true" />
-          <span>{label}</span>
-          {href && <ArrowUpRight className="home-menu-external" size={13} aria-hidden="true" />}
+  return <div className="vsc-shell">
+    <header className="vsc-titlebar">
+      <Brand navigate={navigate} />
+      <div className="vsc-command-center" aria-label="현재 화면">
+        <Search size={14} aria-hidden="true" />
+        <span>dmnkx — {viewLabel}</span>
+      </div>
+      <div className="vsc-titlebar-actions">{account}</div>
+    </header>
+
+    <nav className="vsc-activitybar" aria-label="액티비티 바">
+      {paths.map((destination) => {
+        const { icon: Icon, label } = dashboardViews[destination];
+        return <ViewLink key={destination} destination={destination} current={path} navigate={navigate}
+          className="vsc-activity-item"><Icon size={22} strokeWidth={1.5} aria-label={label} /></ViewLink>;
+      })}
+      {externalMenu.map(({ href, label, icon: Icon }) => (
+        <a key={label} className="vsc-activity-item" href={href} target="_blank" rel="noreferrer" title={label}>
+          <Icon size={22} strokeWidth={1.5} aria-label={label} />
         </a>
       ))}
     </nav>
-    <main className="home-workspace">
-      <div className="home-view-bar">
-        <h1 className="home-view-title"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
+
+    <aside className="vsc-sidebar" aria-labelledby="vsc-explorer-title">
+      <h2 className="vsc-sidebar-title" id="vsc-explorer-title">탐색기</h2>
+      <section className="vsc-tree-section">
+        <h3 className="vsc-tree-heading"><ChevronDown size={16} aria-hidden="true" />DMNKX</h3>
+        <ul className="vsc-tree">
+          {paths.map((destination) => {
+            const { icon: Icon, label } = dashboardViews[destination];
+            return <li key={destination}>
+              <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
+                <Icon size={15} aria-hidden="true" /><span>{label}</span>
+              </ViewLink>
+            </li>;
+          })}
+        </ul>
+      </section>
+      {externalMenu.length > 0 && <section className="vsc-tree-section">
+        <h3 className="vsc-tree-heading"><ChevronDown size={16} aria-hidden="true" />원격 관리</h3>
+        <ul className="vsc-tree">
+          {externalMenu.map(({ href, label, icon: Icon }) => <li key={label}>
+            <a className="vsc-tree-item" href={href} target="_blank" rel="noreferrer">
+              <Icon size={15} aria-hidden="true" /><span>{label}</span>
+              <ArrowUpRight className="vsc-tree-external" size={13} aria-hidden="true" />
+            </a>
+          </li>)}
+        </ul>
+      </section>}
+    </aside>
+
+    <main className="vsc-editor">
+      <div className="vsc-tabs" aria-label="열린 화면">
+        {paths.map((destination) => {
+          const { icon: Icon, label } = dashboardViews[destination];
+          return <ViewLink key={destination} destination={destination} current={path} navigate={navigate} className="vsc-tab">
+            <Icon size={14} aria-hidden="true" /><span>{label}</span>
+          </ViewLink>;
+        })}
       </div>
-      <div className="home-content">
+      <div className="vsc-breadcrumb">
+        <span>DMNKX</span><span aria-hidden="true">›</span>
+        <h1 className="vsc-breadcrumb-current"><ViewIcon size={13} aria-hidden="true" />{viewLabel}</h1>
+      </div>
+      <div className="vsc-content">
         {path === '/status' && <StatusPanel admin={admin} />}
         {path === '/github' && <GitHubPanel />}
-        {path === '/' && (
-          <section className="repository-section" aria-labelledby="repository-title">
-            <h2 id="repository-title">GitHub 저장소</h2>
-            <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-              dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
-            </a>
-          </section>
-        )}
+        {path === '/' && <WelcomePanel navigate={navigate} />}
       </div>
     </main>
-    <footer className="home-status-bar" aria-label="시스템 리소스 상태">
+
+    <footer className="vsc-statusbar" aria-label="시스템 리소스 상태">
+      <span className="vsc-status-remote"><Server size={13} aria-hidden="true" />MINIPC</span>
+      <a className="vsc-status-item" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+        <GitBranch size={13} aria-hidden="true" />main
+      </a>
+      {admin && <span className="vsc-status-item"><ShieldCheck size={13} aria-hidden="true" />관리자</span>}
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
@@ -191,6 +246,30 @@ function DashboardLayout({ admin, identity, path, navigate }: {
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} circular />
     </footer>
+  </div>;
+}
+
+function WelcomePanel({ navigate }: { navigate: Navigate }) {
+  return <div className="vsc-welcome">
+    <header>
+      <h2 className="vsc-welcome-title">DMNKX</h2>
+      <p className="vsc-welcome-subtitle">MINIPC 서버 대시보드</p>
+    </header>
+    <section aria-labelledby="welcome-start">
+      <h3 id="welcome-start">시작</h3>
+      <ul className="vsc-welcome-links">
+        <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={16} aria-hidden="true" />서버 상태 열기</a></li>
+        <li><a href="/github" onClick={(event) => navigate(event, '/github')}><GitFork size={16} aria-hidden="true" />GitHub 프로필 열기</a></li>
+      </ul>
+    </section>
+    <section className="repository-section" aria-labelledby="repository-title">
+      <h3 id="repository-title">GitHub 저장소</h3>
+      <ul className="vsc-welcome-links">
+        <li><a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+          <GitBranch size={16} aria-hidden="true" />dmnkx/dashboard<ArrowUpRight size={13} aria-hidden="true" />
+        </a></li>
+      </ul>
+    </section>
   </div>;
 }
 
@@ -332,19 +411,16 @@ function App() {
     }
   }
 
-  const identity = (
-    <div className="identity">
-      <Brand navigate={navigate} />
-      <Button type="button" variant="outline" size="sm" disabled={authenticating}
-        aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
-        onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
-        {admin ? '로그아웃' : 'OTP'}
-      </Button>
-    </div>
+  const account = (
+    <Button type="button" variant="outline" size="sm" disabled={authenticating}
+      aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
+      onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
+      {admin ? '로그아웃' : 'OTP'}
+    </Button>
   );
 
   return <>
-    <DashboardLayout admin={admin} identity={identity} path={path} navigate={navigate} />
+    <DashboardLayout admin={admin} account={account} path={path} navigate={navigate} />
     {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
     <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
       onClose={() => { setCode(''); setAuthError(''); }}>
