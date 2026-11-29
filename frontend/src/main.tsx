@@ -165,7 +165,7 @@ function DashboardLayout({ admin, account, path, navigate }: {
     <header className="vsc-titlebar">
       <Brand navigate={navigate} />
       <div className="vsc-command-center" aria-label="현재 화면">
-        <Search size={14} aria-hidden="true" />
+        <Search size={16} aria-hidden="true" />
         <span>dmnkx — {viewLabel}</span>
       </div>
       <div className="vsc-titlebar-actions">{account}</div>
@@ -175,11 +175,11 @@ function DashboardLayout({ admin, account, path, navigate }: {
       {paths.map((destination) => {
         const { icon: Icon, label } = dashboardViews[destination];
         return <ViewLink key={destination} destination={destination} current={path} navigate={navigate}
-          className="vsc-activity-item"><Icon size={22} strokeWidth={1.5} aria-label={label} /></ViewLink>;
+          className="vsc-activity-item"><Icon size={26} strokeWidth={1.5} aria-label={label} /></ViewLink>;
       })}
       {externalMenu.map(({ href, label, icon: Icon }) => (
         <a key={label} className="vsc-activity-item" href={href} target="_blank" rel="noreferrer" title={label}>
-          <Icon size={22} strokeWidth={1.5} aria-label={label} />
+          <Icon size={26} strokeWidth={1.5} aria-label={label} />
         </a>
       ))}
     </nav>
@@ -187,24 +187,24 @@ function DashboardLayout({ admin, account, path, navigate }: {
     <aside className="vsc-sidebar" aria-labelledby="vsc-explorer-title">
       <h2 className="vsc-sidebar-title" id="vsc-explorer-title">탐색기</h2>
       <section className="vsc-tree-section">
-        <h3 className="vsc-tree-heading"><ChevronDown size={16} aria-hidden="true" />DMNKX</h3>
+        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />DMNKX</h3>
         <ul className="vsc-tree">
           {paths.map((destination) => {
             const { icon: Icon, label } = dashboardViews[destination];
             return <li key={destination}>
               <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
-                <Icon size={15} aria-hidden="true" /><span>{label}</span>
+                <Icon size={18} aria-hidden="true" /><span>{label}</span>
               </ViewLink>
             </li>;
           })}
         </ul>
       </section>
       {externalMenu.length > 0 && <section className="vsc-tree-section">
-        <h3 className="vsc-tree-heading"><ChevronDown size={16} aria-hidden="true" />원격 관리</h3>
+        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />원격 관리</h3>
         <ul className="vsc-tree">
           {externalMenu.map(({ href, label, icon: Icon }) => <li key={label}>
             <a className="vsc-tree-item" href={href} target="_blank" rel="noreferrer">
-              <Icon size={15} aria-hidden="true" /><span>{label}</span>
+              <Icon size={18} aria-hidden="true" /><span>{label}</span>
               <ArrowUpRight className="vsc-tree-external" size={13} aria-hidden="true" />
             </a>
           </li>)}
@@ -217,13 +217,13 @@ function DashboardLayout({ admin, account, path, navigate }: {
         {paths.map((destination) => {
           const { icon: Icon, label } = dashboardViews[destination];
           return <ViewLink key={destination} destination={destination} current={path} navigate={navigate} className="vsc-tab">
-            <Icon size={14} aria-hidden="true" /><span>{label}</span>
+            <Icon size={16} aria-hidden="true" /><span>{label}</span>
           </ViewLink>;
         })}
       </div>
       <div className="vsc-breadcrumb">
         <span>DMNKX</span><span aria-hidden="true">›</span>
-        <h1 className="vsc-breadcrumb-current"><ViewIcon size={13} aria-hidden="true" />{viewLabel}</h1>
+        <h1 className="vsc-breadcrumb-current"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
       </div>
       <div className="vsc-content">
         {path === '/status' && <StatusPanel admin={admin} />}
@@ -233,11 +233,11 @@ function DashboardLayout({ admin, account, path, navigate }: {
     </main>
 
     <footer className="vsc-statusbar" aria-label="시스템 리소스 상태">
-      <span className="vsc-status-remote"><Server size={13} aria-hidden="true" />MINIPC</span>
+      <span className="vsc-status-remote"><Server size={15} aria-hidden="true" />MINIPC</span>
       <a className="vsc-status-item" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-        <GitBranch size={13} aria-hidden="true" />main
+        <GitBranch size={15} aria-hidden="true" />main
       </a>
-      {admin && <span className="vsc-status-item"><ShieldCheck size={13} aria-hidden="true" />관리자</span>}
+      {admin && <span className="vsc-status-item"><ShieldCheck size={15} aria-hidden="true" />관리자</span>}
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
@@ -258,15 +258,15 @@ function WelcomePanel({ navigate }: { navigate: Navigate }) {
     <section aria-labelledby="welcome-start">
       <h3 id="welcome-start">시작</h3>
       <ul className="vsc-welcome-links">
-        <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={16} aria-hidden="true" />서버 상태 열기</a></li>
-        <li><a href="/github" onClick={(event) => navigate(event, '/github')}><GitFork size={16} aria-hidden="true" />GitHub 프로필 열기</a></li>
+        <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={18} aria-hidden="true" />서버 상태 열기</a></li>
+        <li><a href="/github" onClick={(event) => navigate(event, '/github')}><GitFork size={18} aria-hidden="true" />GitHub 프로필 열기</a></li>
       </ul>
     </section>
     <section className="repository-section" aria-labelledby="repository-title">
       <h3 id="repository-title">GitHub 저장소</h3>
       <ul className="vsc-welcome-links">
         <li><a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-          <GitBranch size={16} aria-hidden="true" />dmnkx/dashboard<ArrowUpRight size={13} aria-hidden="true" />
+          <GitBranch size={18} aria-hidden="true" />dmnkx/dashboard<ArrowUpRight size={13} aria-hidden="true" />
         </a></li>
       </ul>
     </section>
