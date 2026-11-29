@@ -11,7 +11,7 @@ volume=dashboard_dashboard-secrets
 # 볼륨 파일 이름과 1Password 참조. 값은 파이프로만 전달해 명령 인자와 출력에 남기지 않습니다.
 secrets='
 totp op://MINIPC/j3bhl5y3fv6eou4kz4akfwbobi/TOTP_dashboard-otp
-todoist op://MINIPC/tfmro32hsqxl4xnumebaracpsq/todoist-token
+todoist op://MINIPC/wsnkgocnaeeid3hxl3vqkp252a/password
 '
 
 sync_secrets() {

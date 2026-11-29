@@ -12,7 +12,7 @@ Open `http://127.0.0.1:3000/` on the Linux host. The service listens on loopback
 
 ## Deploy with 1Password CLI
 
-The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` vault instead of a `.env` file. `dashboard.op.env` holds only `op://` secret references and the Compose file list, so it is safe to commit. The `DMNKX 대시보드 설정` item stores `DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, and the Todoist API token. The `DMNKX 대시보드 관리자 OTP` item stores the administrator TOTP secret.
+The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` vault instead of a `.env` file. `dashboard.op.env` holds only `op://` secret references and the Compose file list, so it is safe to commit. The `DMNKX 대시보드 설정` item stores `DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, and `DASHBOARD_PORTAINER_URL`. The `DMNKX 대시보드 관리자 OTP` item stores the administrator TOTP secret, and the password field of the `Todoist Token` item stores the Todoist API token.
 
 `deploy.sh` requires a signed-in `op` CLI, such as one using a service account token in `OP_SERVICE_ACCOUNT_TOKEN`.
 
@@ -59,6 +59,6 @@ Store a randomly generated Base32 TOTP secret in the one-time password field of 
 
 The `할 일` view shows Todoist tasks due today or overdue. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks with the public label (`공개` by default) and cannot change them. During an OTP administrator session, the view shows every matching task and lets you complete a task or undo a non-recurring completion.
 
-Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the `Todoist API 토큰` field of the 1Password `DMNKX 대시보드 설정` item, then run `./deploy.sh restart`.
+Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the password field of the 1Password `Todoist Token` item in the `MINIPC` vault, then run `./deploy.sh restart`.
 
 `DASHBOARD_TODOIST_FILTER` overrides the Todoist filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_LABEL` overrides the public label. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
