@@ -20,6 +20,7 @@ main { width: min(72rem, 100%); margin: auto; padding: 0 clamp(.75rem, 4vw, 2rem
 }
 
 .identity { display: flex; align-items: center; gap: .55rem; font-weight: 750; letter-spacing: .06em; }
+.dashboard-brand { display: inline-flex; align-items: center; gap: inherit; color: inherit; text-decoration: none; }
 .identity [data-slot="button"] { letter-spacing: normal; }
 
 .otp-dialog {
@@ -127,7 +128,8 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 .service-link:hover { text-decoration: underline; }
 .repository-section { margin-top: .8rem; }
 .repository-section h2 { margin: 0 0 .35rem; font-size: .875rem; }
-.repository-link {
+.home-nav { margin-top: .8rem; }
+.dashboard-link {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -139,7 +141,7 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
   font-size: .8125rem;
   text-decoration: none;
 }
-.repository-link:hover { background: #171717; text-decoration: underline; }
+.dashboard-link:hover { background: #171717; text-decoration: underline; }
 
 @media (max-width: 48rem) {
   .top { display: grid; grid-template-columns: 1fr auto; column-gap: .5rem; }

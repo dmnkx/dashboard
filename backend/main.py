@@ -214,6 +214,7 @@ if DIST.is_dir():
     app.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')
 
     @app.get('/')
+    @app.get('/status')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

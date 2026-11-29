@@ -97,7 +97,24 @@ function RefreshButton({ label, seconds, cycle }: {
   </Button>;
 }
 
-function Dashboard() {
+function Brand() {
+  return <a className="dashboard-brand" href="/">
+    <span className="mark" aria-hidden="true">D</span><span>DMNKX</span>
+  </a>;
+}
+
+function HomePage() {
+  return <main>
+    <header className="top"><div className="identity"><Brand /></div></header>
+    <nav className="home-nav" aria-label="대시보드 메뉴">
+      <a className="dashboard-link" href="/status">
+        서버 상태<ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </nav>
+  </main>;
+}
+
+function StatusPage() {
   const metrics = useRefresh<Metrics>('/api/metrics');
   const status = useRefresh<ServerStatus>('/api/services');
   const [admin, setAdmin] = useState<AdminSession | null>(null);
@@ -167,7 +184,7 @@ function Dashboard() {
   return <main>
     <header className="top">
       <div className="identity">
-        <span className="mark" aria-hidden="true">D</span><span>DMNKX</span>
+        <Brand />
         <Button type="button" variant="outline" size="sm" disabled={authenticating}
           aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
           onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
@@ -226,11 +243,13 @@ function Dashboard() {
     </ul>
     <section className="repository-section" aria-labelledby="repository-title">
       <h2 id="repository-title">GitHub 저장소</h2>
-      <a className="repository-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+      <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
         dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
       </a>
     </section>
   </main>;
 }
 
-createRoot(document.getElementById('root')!).render(<Dashboard />);
+const isStatusPage = window.location.pathname.replace(/\/$/, '') === '/status';
+if (isStatusPage) document.title = '서버 상태 · DMNKX';
+createRoot(document.getElementById('root')!).render(isStatusPage ? <StatusPage /> : <HomePage />);
