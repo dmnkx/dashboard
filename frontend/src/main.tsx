@@ -4,6 +4,7 @@ import './style.css';
 
 type Usage = { used: number; total: number };
 type Service = 'postgresql' | 'proxy' | 'portainer';
+type AdminUrls = Partial<Record<Exclude<Service, 'postgresql'>, string | null>>;
 type Snapshot = {
   cpu: number | null;
   memory: Usage;
@@ -42,13 +43,17 @@ function Dashboard() {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [adminUrls, setAdminUrls] = useState<AdminUrls>({});
   const [serviceHost, setServiceHost] = useState(window.location.hostname);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/config', { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((config) => { if (config?.serviceHost) setServiceHost(config.serviceHost); })
+      .then((config) => {
+        if (config?.serviceHost) setServiceHost(config.serviceHost);
+        if (config?.adminUrls) setAdminUrls(config.adminUrls);
+      })
       .catch(() => {});
     return () => controller.abort();
   }, []);
@@ -119,7 +124,7 @@ function Dashboard() {
             <span className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>
               <span className="dot" />{reachable === undefined ? '확인 중' : reachable ? '연결 가능' : '연결 실패'}
             </span>
-            {'port' in service && <a href={`${service.scheme}://${serviceHost}:${service.port}/`} target="_blank" rel="noreferrer">관리 화면<span className="sr-only"> {service.name}</span></a>}
+            {'port' in service && <a href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`} target="_blank" rel="noreferrer">관리 화면<span className="sr-only"> {service.name}</span></a>}
           </li>;
         })}
       </ul>

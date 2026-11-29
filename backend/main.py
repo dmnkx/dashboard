@@ -78,7 +78,13 @@ def status():
 
 @app.get('/api/config')
 def config():
-    return JSONResponse({'serviceHost': SERVICE_HOST or None})
+    return JSONResponse({
+        'serviceHost': SERVICE_HOST or None,
+        'adminUrls': {
+            'proxy': os.environ.get('DASHBOARD_PROXY_URL') or None,
+            'portainer': os.environ.get('DASHBOARD_PORTAINER_URL') or None,
+        },
+    }, headers={'Cache-Control': 'no-store'})
 
 
 if DIST.is_dir():
