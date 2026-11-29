@@ -3,9 +3,17 @@ import { ArrowUpRight } from 'lucide-react';
 
 const profileUrl = 'https://github.com/dmnkx';
 const apiUrl = 'https://api.github.com/users/dmnkx';
+// Keep this order aligned with the repositories pinned on the GitHub profile.
+const favoriteRepositories = [
+  'homebrew-sssh',
+  'vsinger-rn',
+  'album-fl',
+  'sudoku-web',
+  'isegyeidol-rag',
+];
 
 type GitHubProfile = { name: string | null; avatar_url: string; bio: string | null };
-type GitHubRepository = { id: number; name: string; html_url: string; description: string | null };
+type GitHubRepository = { name: string; description: string | null };
 type ProfileData = { profile: GitHubProfile; repositories: GitHubRepository[] };
 
 async function readGitHub<T>(url: string, signal: AbortSignal): Promise<T> {
@@ -23,7 +31,7 @@ export function GitHubPanel() {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
     Promise.all([
       readGitHub<GitHubProfile>(apiUrl, signal),
-      readGitHub<GitHubRepository[]>(`${apiUrl}/repos?type=owner&sort=updated&per_page=6`, signal),
+      readGitHub<GitHubRepository[]>(`${apiUrl}/repos?type=owner&per_page=100`, signal).catch(() => []),
     ]).then(([profile, repositories]) => {
       if (!controller.signal.aborted) setData({ profile, repositories });
     }).catch(() => {
@@ -45,21 +53,22 @@ export function GitHubPanel() {
       </a>
     </header>
     {!data && <p className="update" role="status">{failed ? 'GitHub 정보를 불러오지 못했습니다.' : 'GitHub 정보를 불러오는 중'}</p>}
-    {data && <div className="repository-section">
-      <h2>최근 공개 저장소</h2>
-      {data.repositories.length ? <ul className="github-repositories">
-        {data.repositories.map((repository) => (
-          <li key={repository.id}>
-            <a className="dashboard-link" href={repository.html_url} target="_blank" rel="noreferrer">
+    <div className="repository-section">
+      <h2>즐겨찾기 저장소</h2>
+      <ul className="github-repositories">
+        {favoriteRepositories.map((name) => {
+          const description = data?.repositories.find((repository) => repository.name === name)?.description;
+          return <li key={name}>
+            <a className="dashboard-link" href={`${profileUrl}/${name}`} target="_blank" rel="noreferrer">
               <span>
-                <strong>{repository.name}</strong>
-                {repository.description && <span className="github-repository-description">{repository.description}</span>}
+                <strong>{name}</strong>
+                {description && <span className="github-repository-description">{description}</span>}
               </span>
               <ArrowUpRight size={14} aria-hidden="true" />
             </a>
-          </li>
-        ))}
-      </ul> : <p className="update">공개 저장소가 없습니다.</p>}
-    </div>}
+          </li>;
+        })}
+      </ul>
+    </div>
   </section>;
 }
