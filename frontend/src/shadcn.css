@@ -1,0 +1,29 @@
+/* Import Tailwind utilities without Preflight to preserve the dashboard styles. */
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-background: #111a1e;
+  --color-foreground: #eef5f2;
+  --color-card: #19262c;
+  --color-card-foreground: #eef5f2;
+  --color-popover: #19262c;
+  --color-popover-foreground: #eef5f2;
+  --color-primary: #a1eac4;
+  --color-primary-foreground: #172c22;
+  --color-secondary: #203035;
+  --color-secondary-foreground: #eef5f2;
+  --color-muted: #203035;
+  --color-muted-foreground: #adc0c1;
+  --color-accent: #304047;
+  --color-accent-foreground: #eef5f2;
+  --color-destructive: #ffc0b2;
+  --color-border: #34464b;
+  --color-input: #42595b;
+  --color-ring: #a1eac4;
+}

@@ -21,6 +21,8 @@ uvicorn main:app --app-dir backend --port 8000
 
 In a second terminal, run `npm ci` and `npm run dev` in `frontend/`. Vite proxies `/api` to FastAPI. The status API reads Linux host metrics.
 
+To add a shadcn/ui component, run `npx shadcn add <component>` from `frontend/`. The CLI writes components to `frontend/src/components/ui/`. `frontend/src/shadcn.css` contains the Tailwind theme for those components.
+
 ## Connect to Nginx Proxy Manager
 
 Use the Compose override when Nginx Proxy Manager runs in Docker on the same host. It joins the existing proxy, PostgreSQL, and Portainer networks. Their Docker network names can be overridden with `DASHBOARD_PROXY_NETWORK`, `DASHBOARD_DATABASE_NETWORK`, and `DASHBOARD_PORTAINER_NETWORK`.
