@@ -63,8 +63,9 @@ otp_secret = load_otp_secret()
 
 TODOIST_FILE = Path('/run/dashboard-secrets/todoist')
 TODOIST_API = 'https://api.todoist.com/api/v1'
+# 관리자는 TODOIST_FILTER, 방문자는 TODOIST_PUBLIC_FILTER에 맞는 할 일만 받습니다.
 TODOIST_FILTER = os.environ.get('DASHBOARD_TODOIST_FILTER') or 'today | overdue'
-TODOIST_PUBLIC_LABEL = os.environ.get('DASHBOARD_TODOIST_PUBLIC_LABEL') or '공개'
+TODOIST_PUBLIC_FILTER = os.environ.get('DASHBOARD_TODOIST_PUBLIC_FILTER') or '(today | overdue) & @공개'
 TODOIST_TASK_SECONDS = 30
 TODOIST_PROJECT_SECONDS = 300
 TODOIST_MAX_PAGES = 5
@@ -133,16 +134,12 @@ def todoist_cached(key, seconds, load):
     return value
 
 
-def todoist_label_filter(label):
-    # 라벨 이름의 공백과 특수 문자는 Todoist 필터 문법에서 역슬래시로 이스케이프합니다.
-    return '@' + re.sub(r'([\\\s&|!(),])', r'\\\1', label)
+def todoist_filter_tasks(query):
+    return todoist_cached(('tasks', query), TODOIST_TASK_SECONDS,
+                          lambda: todoist_paginated('/tasks/filter', {'query': query}))
 
 
-def todoist_query(admin):
-    return TODOIST_FILTER if admin else f'({TODOIST_FILTER}) & {todoist_label_filter(TODOIST_PUBLIC_LABEL)}'
-
-
-def todoist_task_view(task, projects):
+def todoist_task_view(task, projects, public_ids):
     due = task.get('due') or None
     deadline = task.get('deadline') or None
     return {
@@ -158,18 +155,18 @@ def todoist_task_view(task, projects):
         'deadline': deadline and deadline.get('date'),
         'project': projects.get(task.get('project_id')),
         'labels': task.get('labels', []),
-        'public': TODOIST_PUBLIC_LABEL in task.get('labels', []),
+        'public': task['id'] in public_ids,
         'order': task.get('day_order', 0) if task.get('day_order', -1) >= 0 else task.get('child_order', 0),
     }
 
 
 def read_todoist_tasks(admin):
-    query = todoist_query(admin)
-    tasks = todoist_cached(('tasks', query), TODOIST_TASK_SECONDS,
-                           lambda: todoist_paginated('/tasks/filter', {'query': query}))
+    public_tasks = todoist_filter_tasks(TODOIST_PUBLIC_FILTER)
+    tasks = todoist_filter_tasks(TODOIST_FILTER) if admin else public_tasks
+    public_ids = {task['id'] for task in public_tasks}
     projects = todoist_cached('projects', TODOIST_PROJECT_SECONDS,
                               lambda: {project['id']: project.get('name') for project in todoist_paginated('/projects')})
-    return [todoist_task_view(task, projects) for task in tasks if not task.get('checked')]
+    return [todoist_task_view(task, projects, public_ids) for task in tasks if not task.get('checked')]
 
 
 def clear_todoist_tasks():
@@ -339,7 +336,7 @@ def logout(request: Request):
 @app.get('/api/todoist/tasks')
 def todoist_tasks(request: Request):
     admin = admin_session_remaining(request) > 0
-    base = {'admin': admin, 'publicLabel': TODOIST_PUBLIC_LABEL}
+    base = {'admin': admin, 'allPublic': TODOIST_FILTER == TODOIST_PUBLIC_FILTER}
     if todoist_token is None:
         return JSONResponse({**base, 'configured': False, 'tasks': []}, headers=no_store)
     try:

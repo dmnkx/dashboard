@@ -498,6 +498,7 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 /* Todoist 화면 */
 .todoist-panel { display: grid; gap: 1.5rem; }
 .todoist-scope { margin: 0; color: var(--vsc-muted); }
+.todoist-scope svg { vertical-align: -2px; }
 .todoist-setup h2 { margin: 0 0 .5rem; color: var(--vsc-fg-strong); font-size: 1.125rem; font-weight: 500; }
 .todoist-setup p { margin: 0; color: var(--vsc-muted); }
 .todoist-setup code, .todoist-scope .todoist-label {

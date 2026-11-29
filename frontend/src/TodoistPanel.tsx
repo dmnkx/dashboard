@@ -17,7 +17,7 @@ export type TodoistTask = {
 export type TodoistSnapshot = {
   admin: boolean;
   configured: boolean;
-  publicLabel: string;
+  allPublic: boolean;
   tasks: TodoistTask[];
 };
 
@@ -52,9 +52,11 @@ function isOverdue(task: TodoistTask, today: string) {
   return Boolean(task.due?.date) && localDateKey(parseDue(task.due!.date!)) < today;
 }
 
+const dueKey = (task: TodoistTask) => task.due?.date ? localDateKey(parseDue(task.due.date)) : null;
+
 function sortTasks(tasks: TodoistTask[]) {
   return [...tasks].sort((a, b) =>
-    (a.due?.date ?? '').slice(0, 10).localeCompare((b.due?.date ?? '').slice(0, 10))
+    (dueKey(a) ?? '').localeCompare(dueKey(b) ?? '')
     || b.priority - a.priority
     || a.order - b.order);
 }
@@ -103,7 +105,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   if (!snapshot.configured) {
     return <section className="todoist-setup" aria-labelledby="todoist-setup-title">
       <h2 id="todoist-setup-title">Todoist가 연결되지 않았습니다</h2>
-      <p>서버의 <code>dashboard-secrets</code> 볼륨에 Todoist API 토큰을 <code>todoist</code> 파일로 넣고 대시보드를 다시 시작하세요.
+      <p>1Password <code>MINIPC</code> 보관함의 <code>Todoist Token</code> 항목에 API 토큰을 넣고 서버에서 <code>./deploy.sh restart</code>를 실행하세요.
         토큰은 Todoist의 설정 → 연동 → 개발자 메뉴에서 확인할 수 있습니다.</p>
     </section>;
   }
@@ -111,17 +113,16 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   const today = localDateKey();
   const completedIds = new Set(completed.map((task) => task.id));
   const tasks = sortTasks(snapshot.tasks.filter((task) => !completedIds.has(task.id)));
-  const overdue = tasks.filter((task) => isOverdue(task, today));
-  const upcoming = tasks.filter((task) => !isOverdue(task, today));
   const groups = [
-    { id: 'overdue', title: '지난 할 일', tasks: overdue },
-    { id: 'today', title: '오늘', tasks: upcoming },
+    { id: 'overdue', title: '지난 할 일', tasks: tasks.filter((task) => isOverdue(task, today)) },
+    { id: 'today', title: '오늘', tasks: tasks.filter((task) => dueKey(task) === today) },
+    { id: 'upcoming', title: '예정', tasks: tasks.filter((task) => (dueKey(task) ?? '') > today) },
+    { id: 'no-date', title: '날짜 없음', tasks: tasks.filter((task) => !dueKey(task)) },
   ].filter((group) => group.tasks.length);
 
   const renderTask = (task: TodoistTask, done = false) => {
     const due = dueLabel(task, today);
     const priority = priorityNames[task.priority];
-    const labels = task.labels.filter((label) => label !== snapshot.publicLabel);
     return <li key={task.id} className={done ? 'todoist-task todoist-task-done' : 'todoist-task'}>
       {admin ? (
         done ? <CircleCheck className="todoist-check-icon" size={20} aria-hidden="true" /> : (
@@ -142,8 +143,8 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
           {task.due?.isRecurring && <span title={task.due.string ?? undefined}><Repeat size={13} aria-label="반복" /></span>}
           {task.deadline && <span>마감 {dateFormat.format(parseDue(task.deadline))}</span>}
           {priority && <span className={`priority-${task.priority}`}><Flag size={13} aria-hidden="true" />{priority}</span>}
-          {labels.map((label) => <span key={label} className="todoist-label">@{label}</span>)}
-          {admin && task.public && <span className="todoist-public"><Eye size={13} aria-hidden="true" />공개</span>}
+          {task.labels.map((label) => <span key={label} className="todoist-label">@{label}</span>)}
+          {admin && task.public && !snapshot.allPublic && <span className="todoist-public"><Eye size={13} aria-hidden="true" />공개</span>}
           {task.project && <span className="todoist-project">{task.project}</span>}
         </span>
       </div>
@@ -158,13 +159,15 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
 
   return <div className="todoist-panel">
     <p className="todoist-scope">
-      {admin
-        ? <>전체 할 일을 보고 있습니다. <span className="todoist-label">@{snapshot.publicLabel}</span> 라벨이 붙은 항목만 방문자에게 보입니다.</>
-        : <>공개로 지정된 할 일만 표시합니다. 완료 체크는 관리자만 할 수 있습니다.</>}
+      {snapshot.allPublic
+        ? <>방문자도 같은 목록을 볼 수 있습니다. 완료 체크는 관리자만 할 수 있습니다.</>
+        : admin
+          ? <>관리자용 전체 목록입니다. <Eye size={13} aria-label="공개" /> 표시가 있는 항목만 방문자에게 보입니다.</>
+          : <>공개로 지정된 할 일만 표시합니다. 완료 체크는 관리자만 할 수 있습니다.</>}
     </p>
     {error && <p className="resource-error" role="status">{error}</p>}
     {actionError && <p className="resource-error" role="alert">{actionError}</p>}
-    {!groups.length && <p className="update">{admin ? '오늘 할 일이 없습니다.' : '공개된 할 일이 없습니다.'}</p>}
+    {!groups.length && <p className="update">표시할 할 일이 없습니다.</p>}
     {groups.map((group) => <section key={group.id} className="todoist-group" aria-labelledby={`todoist-${group.id}`}>
       <h2 id={`todoist-${group.id}`}>{group.title}<span className="todoist-count">{group.tasks.length}</span></h2>
       <ul className="todoist-list">{group.tasks.map((task) => renderTask(task))}</ul>

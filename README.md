@@ -57,8 +57,8 @@ Store a randomly generated Base32 TOTP secret in the one-time password field of 
 
 ## Todoist tasks
 
-The `할 일` view shows Todoist tasks due today or overdue. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks with the public label (`공개` by default) and cannot change them. During an OTP administrator session, the view shows every matching task and lets you complete a task or undo a non-recurring completion.
+The `할 일` view shows the Todoist tasks that match a filter, grouped as overdue, today, upcoming, and no date. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks that match the public filter and cannot change them. During an OTP administrator session, the view shows every task that matches the administrator filter and lets you complete a task or undo a non-recurring completion.
 
 Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the password field of the 1Password `Todoist Token` item in the `MINIPC` vault, then run `./deploy.sh restart`.
 
-`DASHBOARD_TODOIST_FILTER` overrides the Todoist filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_LABEL` overrides the public label. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
+`DASHBOARD_TODOIST_FILTER` sets the administrator filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_FILTER` sets the visitor filter, which defaults to `(today | overdue) & @공개`. The MINIPC deployment sets both to `##MINIPC` in `dashboard.op.env`, so everyone sees the tasks in the MINIPC project and its subprojects. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
