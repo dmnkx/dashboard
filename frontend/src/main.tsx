@@ -152,6 +152,9 @@ function Dashboard() {
         })}
       </ul>
     </section>
+    <footer className="dashboard-footer">
+      <a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">GitHub · dmnkx/dashboard</a>
+    </footer>
   </main>;
 }
 
