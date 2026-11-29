@@ -52,3 +52,37 @@ h2 { margin: 2.3rem 0 .8rem; font-size: 1.1rem; }
   .services li { grid-template-columns: minmax(0, 1fr) auto; }
   .services a { grid-column: 1; justify-self: start; }
 }
+
+:root { background: #0b1215; }
+body { background: radial-gradient(ellipse at 50% -25%, #20363a 0%, #0b1215 58%); min-height: 100vh; }
+.top { border-color: #283a3e; }
+.identity { color: #f1f7f4; }
+.identity [data-slot="badge"] { letter-spacing: .12em; font-size: .65rem; color: #9bb3ae; }
+.mark { border-radius: .55rem; box-shadow: 0 0 22px #a1eac455; }
+.top-metrics { gap: .6rem 1.25rem; }
+.top-metric { color: #a5bbb6; gap: .4rem; }
+.top-metric dd { color: #edf6f1; }
+.eyebrow { display: flex; align-items: center; gap: .55rem; color: #a1eac4; font-size: .74rem; font-weight: 650; letter-spacing: .16em; margin: 0 0 .7rem; }
+.live-indicator { width: .45rem; height: .45rem; border-radius: 50%; background: #a1eac4; box-shadow: 0 0 12px #a1eac4; }
+.heading { margin-bottom: 1.5rem; }
+.status-actions { gap: .55rem; }
+.summary { border-radius: 2rem; }
+.uptime-card { margin-bottom: 2.1rem; background: #152226; border-color: #34484b; }
+.uptime-content { display: flex; align-items: center; gap: .7rem; color: #a5bbb6; }
+.uptime-content strong { margin-left: auto; color: #eff7f3; font-variant-numeric: tabular-nums; }
+.service-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .85rem; }
+.service-card { min-width: 0; min-height: 10.5rem; background: linear-gradient(145deg,#19292d,#111c20); border-color: #34484b; transition: border-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.service-card:hover { border-color: #689080; transform: translateY(-2px); box-shadow: 0 12px 34px #0003; }
+.service-card-header { display: flex; align-items: center; justify-content: space-between; }
+.service-icon { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; border: 1px solid #3a5152; border-radius: .7rem; color: #a1eac4; background: #203237; }
+.service-card-content { display: flex; flex-direction: column; align-items: flex-start; gap: .3rem; }
+.service-card-content [data-slot="card-title"], .repository-name [data-slot="card-title"] { font-size: 1rem; font-weight: 650; }
+.service-card-content p, .repository-name p { margin: 0; color: #a5bbb6; font-size: .85rem; }
+.service-link { margin-top: .6rem; }
+.service-link a, .repository-content a { color: inherit; text-decoration: none; }
+.repository-card { margin-top: .25rem; background: #152226; border-color: #34484b; }
+.repository-content { display: flex; align-items: center; gap: .85rem; }
+.repository-name { flex: 1; }
+.refresh-button { overflow: hidden; }
+@media (max-width: 48rem) { .service-grid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 36rem) { .top .refresh-button { grid-column: 2; grid-row: 1; } .service-grid { grid-template-columns: 1fr; } .service-card { min-height: unset; } .status-actions { width: 100%; justify-content: space-between; } .repository-content { flex-wrap: wrap; } }

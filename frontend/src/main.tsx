@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ArrowUpRight, Cpu, Database, HardDrive, RefreshCw, Server, ShieldCheck, TerminalSquare, Timer } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import './shadcn.css';
 import './style.css';
 
@@ -35,8 +39,9 @@ function formatUptime(seconds: number) {
 }
 
 function Metric({ label, percent, detail }: { label: string; percent: number | null; detail?: string }) {
+  const Icon = label === 'CPU' ? Cpu : label === '메모리' ? Server : HardDrive;
   return <div className="top-metric" title={detail}>
-    <dt>{label}</dt>
+    <Icon size={14} aria-hidden="true" /><dt>{label}</dt>
     <dd>{percent === null ? '—' : percentages.format(percent / 100)}</dd>
   </div>;
 }
@@ -80,16 +85,16 @@ function RefreshButton({ label, seconds, cycle }: {
   seconds: number;
   cycle: ReturnType<typeof useRefresh<unknown>>;
 }) {
-  return <button className="refresh-button" type="button" onClick={cycle.requestRefresh}
+  return <Button className="refresh-button" variant="outline" type="button" onClick={cycle.requestRefresh}
     disabled={cycle.loading} aria-label={label}>
-    {cycle.loading ? '갱신 중' : label}
+    <RefreshCw size={14} aria-hidden="true" />{cycle.loading ? '갱신 중' : label}
     <span className="refresh-track" aria-hidden="true">
       {cycle.loading ? <span className="refresh-fill" /> : (
         <span key={cycle.refresh} className="refresh-fill refresh-countdown"
           style={{ animationDuration: `${seconds}s` }} onAnimationEnd={cycle.requestRefresh} />
       )}
     </span>
-  </button>;
+  </Button>;
 }
 
 function Dashboard() {
@@ -116,7 +121,7 @@ function Dashboard() {
 
   return <main>
     <header className="top">
-      <div className="identity"><span className="mark" aria-hidden="true">D</span> DMNKX</div>
+      <div className="identity"><span className="mark" aria-hidden="true">D</span><span>DMNKX</span><Badge variant="outline">SERVER</Badge></div>
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
@@ -126,39 +131,41 @@ function Dashboard() {
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
     </header>
     <div className="heading">
-      <div><h1>서버 상태</h1><p className="update" role="status">
+      <div><p className="eyebrow"><span className="live-indicator" /> LIVE SYSTEM OVERVIEW</p><h1>서버 상태</h1><p className="update" role="status">
         {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
           : status.updated ? `마지막 갱신 ${clock.format(status.updated)} · 자동 갱신 1분` : '서버 상태 확인 중'}
       </p></div>
       <div className="status-actions">
-        <div className="summary"><span className={`dot ${!status.error && responsive === serviceList.length ? 'healthy' : ''}`} />
+        <Badge className="summary" variant="outline"><span className={`dot ${!status.error && responsive === serviceList.length ? 'healthy' : ''}`} />
           {responsive === null ? '서비스 확인 중' : `${responsive} / ${serviceList.length} 서비스 연결 가능`}
-        </div>
+        </Badge>
         <RefreshButton label="서버 상태 새로고침" seconds={statusRefreshSeconds} cycle={status} />
       </div>
     </div>
-    <p className="uptime">가동 시간 <strong>{status.snapshot ? formatUptime(status.snapshot.uptime) : '—'}</strong></p>
+    <Card className="uptime-card" size="sm"><CardContent className="uptime-content"><Timer size={16} aria-hidden="true"/><span>연속 가동 시간</span><strong>{status.snapshot ? formatUptime(status.snapshot.uptime) : '—'}</strong></CardContent></Card>
     <section aria-labelledby="services">
       <h2 id="services">서비스</h2>
-      <ul className="services">
+      <div className="service-grid">
         {serviceList.map((service) => {
           const reachable = status.snapshot?.services[service.id];
-          return <li key={service.id}>
-            <div className="service-name"><strong>{service.name}</strong><span>{service.role}</span></div>
-            <span className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>
-              <span className="dot" />{reachable === undefined ? '확인 중' : reachable ? '연결 가능' : '연결 실패'}
-            </span>
-            {'port' in service && <a href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`} target="_blank" rel="noreferrer">관리 화면<span className="sr-only"> {service.name}</span></a>}
-          </li>;
+          const Icon = service.id === 'postgresql' ? Database : service.id === 'proxy' ? ShieldCheck : TerminalSquare;
+          return <Card key={service.id} className="service-card" size="sm">
+            <CardHeader className="service-card-header"><span className="service-icon"><Icon size={19} aria-hidden="true" /></span>
+              <Badge variant="outline" className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}><span className={`dot ${reachable === true ? 'healthy' : ''}`} />{reachable === undefined ? '확인 중' : reachable ? '정상' : '오프라인'}</Badge>
+            </CardHeader>
+            <CardContent className="service-card-content"><CardTitle>{service.name}</CardTitle><p>{service.role}</p>
+              {'port' in service && <Button variant="outline" size="sm" className="service-link" render={<a href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`} target="_blank" rel="noreferrer" />}>관리 화면<ArrowUpRight size={14} /></Button>}
+            </CardContent>
+          </Card>;
         })}
-      </ul>
+      </div>
     </section>
     <section aria-labelledby="repository">
       <h2 id="repository">저장소</h2>
-      <div className="repository-card">
-        <div className="service-name"><strong>GitHub</strong><span>dmnkx/dashboard</span></div>
-        <a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">저장소 열기</a>
-      </div>
+      <Card className="repository-card" size="sm"><CardContent className="repository-content"><div className="service-icon">GH</div>
+        <div className="repository-name"><CardTitle>GitHub</CardTitle><p>dmnkx/dashboard</p></div>
+        <Button variant="outline" size="sm" render={<a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer" />}>저장소 열기<ArrowUpRight size={14} /></Button>
+      </CardContent></Card>
     </section>
   </main>;
 }
