@@ -110,8 +110,21 @@ function Brand() {
 type PageProps = { admin: AdminSession | null; identity: ReactNode };
 
 function HomePage({ admin, identity }: PageProps) {
+  const metrics = useRefresh<Metrics>('/api/metrics');
+  const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
+  const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
+
   return <main>
-    <header className="top">{identity}</header>
+    <header className="top">
+      {identity}
+      <dl className="top-metrics" aria-label="시스템 리소스">
+        <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
+        <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
+        <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />
+      </dl>
+      {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
+      <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
+    </header>
     <nav className="home-nav" aria-label="대시보드 메뉴">
       <a className="dashboard-link" href="/status">
         서버 상태<ArrowUpRight size={14} aria-hidden="true" />
@@ -132,25 +145,17 @@ function HomePage({ admin, identity }: PageProps) {
 }
 
 function StatusPage({ admin, identity }: PageProps) {
-  const metrics = useRefresh<Metrics>('/api/metrics');
   const status = useRefresh<ServerStatus>('/api/services', Boolean(admin));
-  const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
-  const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
 
   return <main>
     <header className="top">
       {identity}
-      <dl className="top-metrics" aria-label="서버 공인 IP 및 시스템 리소스">
-        {admin && <div className="top-metric public-ip">
+      {admin && <dl className="top-metrics" aria-label="서버 공인 IP">
+        <div className="top-metric public-ip">
           <dt>공인 IP</dt>
           <dd>{status.snapshot?.publicIp ?? '—'}</dd>
-        </div>}
-        <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
-        <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
-        <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />
-      </dl>
-      {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
-      <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
+        </div>
+      </dl>}
     </header>
     <div className="heading">
       <div className="status-overview"><h1>서버 상태</h1><p className={status.error ? 'update resource-error' : 'update'} role="status">
