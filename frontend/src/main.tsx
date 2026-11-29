@@ -142,16 +142,19 @@ function Dashboard() {
           <Badge variant="outline" className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>
             <span className="dot" aria-hidden="true" />{reachable === undefined ? '확인 중' : reachable ? '정상' : '오프라인'}
           </Badge>
-          {'port' in service && <Button variant="outline" size="sm" className="service-link" render={
+          {'port' in service && <Button variant="default" size="sm" className="service-link" render={
             <a href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`}
               aria-label={`${service.name} 관리 화면`} target="_blank" rel="noreferrer" />
           }>관리 화면<ArrowUpRight size={14} aria-hidden="true" /></Button>}
         </li>;
       })}
     </ul>
-    <footer className="dashboard-footer">
-      <a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">GitHub 저장소<ArrowUpRight size={14} aria-hidden="true" /></a>
-    </footer>
+    <section className="repository-section" aria-labelledby="repository-title">
+      <h2 id="repository-title">GitHub 저장소</h2>
+      <a className="repository-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+        dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </section>
   </main>;
 }
 

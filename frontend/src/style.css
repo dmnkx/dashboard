@@ -90,9 +90,21 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 .connected { color: var(--color-success); }
 .offline { color: #ffc0b2; }
 .service-link { justify-self: end; height: auto; padding-block: .5rem; }
-.dashboard-footer { display: flex; justify-content: flex-end; margin-top: .35rem; }
-.dashboard-footer a { display: inline-flex; align-items: center; gap: .25rem; padding: .3rem .1rem; color: #a3a3a3; font-size: .8125rem; }
-.dashboard-footer a:hover { color: #fff; }
+.repository-section { margin-top: .8rem; }
+.repository-section h2 { margin: 0 0 .35rem; font-size: .875rem; }
+.repository-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding: .55rem;
+  border-radius: .6rem;
+  background: #101010;
+  color: #f5f5f5;
+  font-size: .8125rem;
+  text-decoration: none;
+}
+.repository-link:hover { background: #171717; text-decoration: underline; }
 
 @media (max-width: 48rem) {
   .top { display: grid; grid-template-columns: 1fr auto; }
