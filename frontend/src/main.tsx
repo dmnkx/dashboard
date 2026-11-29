@@ -111,6 +111,12 @@ function HomePage() {
         서버 상태<ArrowUpRight size={14} aria-hidden="true" />
       </a>
     </nav>
+    <section className="repository-section" aria-labelledby="repository-title">
+      <h2 id="repository-title">GitHub 저장소</h2>
+      <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+        dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
+      </a>
+    </section>
   </main>;
 }
 
@@ -241,12 +247,6 @@ function StatusPage() {
         </li>;
       })}
     </ul>
-    <section className="repository-section" aria-labelledby="repository-title">
-      <h2 id="repository-title">GitHub 저장소</h2>
-      <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-        dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
-      </a>
-    </section>
   </main>;
 }
 
