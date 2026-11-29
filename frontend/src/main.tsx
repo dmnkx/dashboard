@@ -15,6 +15,7 @@ type Metrics = {
   disk: Usage;
 };
 type ServerStatus = {
+  publicIp: string | null;
   uptime: number;
   services: Record<Service, boolean>;
 };
@@ -119,7 +120,11 @@ function Dashboard() {
   return <main>
     <header className="top">
       <div className="identity"><span className="mark" aria-hidden="true">D</span><span>DMNKX</span></div>
-      <dl className="top-metrics" aria-label="시스템 리소스">
+      <dl className="top-metrics" aria-label="서버 공인 IP 및 시스템 리소스">
+        <div className="top-metric public-ip">
+          <dt>공인 IP</dt>
+          <dd>{status.snapshot?.publicIp ?? '—'}</dd>
+        </div>
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
         <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />

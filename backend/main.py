@@ -15,6 +15,7 @@ PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
 DIST = Path(__file__).with_name('dist')
 SERVICE_HOST = os.environ.get('DASHBOARD_SERVICE_HOST')
+PUBLIC_IP_HOST = os.environ.get('DASHBOARD_PUBLIC_IP_HOST')
 SERVICES = {
     'postgresql': (os.environ.get('DASHBOARD_POSTGRES_HOST', '127.0.0.1'), 5432),
     'proxy': (os.environ.get('DASHBOARD_PROXY_HOST', '127.0.0.1'), 81),
@@ -74,7 +75,14 @@ def read_metrics():
 
 
 def read_server_status():
+    public_ip = None
+    if PUBLIC_IP_HOST:
+        try:
+            public_ip = socket.gethostbyname(PUBLIC_IP_HOST)
+        except OSError:
+            pass
     return {
+        'publicIp': public_ip,
         'uptime': int(float((PROC / 'uptime').read_text().split()[0])),
         'services': {name: accepts_connections(address) for name, address in SERVICES.items()},
     }

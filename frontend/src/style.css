@@ -35,6 +35,7 @@ main { width: min(72rem, 100%); margin: auto; padding: 0 clamp(.75rem, 4vw, 2rem
 .top-metric { display: flex; align-items: baseline; gap: .25rem; font-size: .8125rem; white-space: nowrap; }
 .top-metric dt { color: #a3a3a3; }
 .top-metric dd { inline-size: 6ch; margin: 0; text-align: end; font-weight: 650; font-variant-numeric: tabular-nums; }
+.top-metric.public-ip dd { inline-size: auto; }
 
 .refresh-button {
   position: relative;
