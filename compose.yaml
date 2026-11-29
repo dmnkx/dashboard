@@ -1,0 +1,20 @@
+services:
+  dashboard:
+    build: .
+    image: minipc-react-dashboard
+    restart: unless-stopped
+    network_mode: host
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      DASHBOARD_BIND: '${DASHBOARD_BIND:-127.0.0.1}'
+      DASHBOARD_PORT: '${DASHBOARD_PORT:-3000}'
+      DASHBOARD_SERVICE_HOST: '${DASHBOARD_SERVICE_HOST:-}'
+      DASHBOARD_PROC: /host
+      DASHBOARD_DISK: /dashboard-volume
+    volumes:
+      - /proc/stat:/host/stat:ro
+      - /proc/meminfo:/host/meminfo:ro
+      - /proc/uptime:/host/uptime:ro
+      - ./backend:/dashboard-volume:ro
