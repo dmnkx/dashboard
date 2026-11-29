@@ -123,7 +123,8 @@ function HomePage({ admin, identity }: PageProps) {
 
   return <div className="home-shell">
     <header className="home-header">{identity}</header>
-    <nav className="home-nav" aria-label="기능 메뉴">
+    <nav className="home-nav" aria-labelledby="home-nav-heading">
+      <h2 className="home-nav-heading" id="home-nav-heading">기능 메뉴</h2>
       {menu.map(({ href, label, icon: Icon, current, external }) => (
         <a className="home-menu-link" href={href} key={label} aria-current={current ? 'page' : undefined}
           target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
@@ -133,14 +134,18 @@ function HomePage({ admin, identity }: PageProps) {
         </a>
       ))}
     </nav>
-    <main className="home-content">
-      <h1>홈</h1>
-      <section className="repository-section" aria-labelledby="repository-title">
-        <h2 id="repository-title">GitHub 저장소</h2>
-        <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-          dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
-        </a>
-      </section>
+    <main className="home-workspace">
+      <div className="home-view-bar">
+        <h1 className="home-view-title"><House size={15} aria-hidden="true" />홈</h1>
+      </div>
+      <div className="home-content">
+        <section className="repository-section" aria-labelledby="repository-title">
+          <h2 id="repository-title">GitHub 저장소</h2>
+          <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+            dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
+          </a>
+        </section>
+      </div>
     </main>
     <footer className="home-status-bar" aria-label="시스템 리소스 상태">
       <dl className="top-metrics" aria-label="시스템 리소스">
