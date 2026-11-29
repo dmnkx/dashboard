@@ -16,7 +16,7 @@ type Metrics = {
   disk: Usage;
 };
 type ServerStatus = {
-  publicIp: string | null;
+  publicIp?: string | null;
   uptime: number;
   services: Record<Service, boolean>;
 };
@@ -138,6 +138,7 @@ function Dashboard() {
         return;
       }
       setAdmin(result);
+      status.requestRefresh();
       otpDialog.current?.close();
     } catch {
       setAuthError('서버에 연결하지 못했습니다. 다시 시도하세요.');
@@ -174,10 +175,10 @@ function Dashboard() {
         </Button>
       </div>
       <dl className="top-metrics" aria-label="서버 공인 IP 및 시스템 리소스">
-        <div className="top-metric public-ip">
+        {admin && <div className="top-metric public-ip">
           <dt>공인 IP</dt>
           <dd>{status.snapshot?.publicIp ?? '—'}</dd>
-        </div>
+        </div>}
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
         <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />
@@ -208,7 +209,7 @@ function Dashboard() {
       </p></div>
       <RefreshButton label="서버 상태 새로고침" seconds={statusRefreshSeconds} cycle={status} />
     </div>
-    <ul className="services" aria-label="서비스 연결 상태">
+    <ul className={admin ? 'services services-admin' : 'services'} aria-label="서비스 연결 상태">
       {serviceList.map((service) => {
         const reachable = status.snapshot?.services[service.id];
         return <li key={service.id}>

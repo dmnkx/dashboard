@@ -75,6 +75,15 @@ def admin_config(expires_in):
     }
 
 
+def admin_session_remaining(request):
+    token = request.cookies.get(ADMIN_COOKIE)
+    with admin_lock:
+        remaining = int(admin_sessions.get(token, 0) - time.monotonic())
+        if remaining <= 0:
+            admin_sessions.pop(token, None)
+    return max(remaining, 0)
+
+
 def cpu_times():
     values = [int(value) for value in (PROC / 'stat').read_text().splitlines()[0].split()[1:9]]
     return sum(values), sum(values[3:5])
@@ -124,18 +133,17 @@ def read_metrics():
     }
 
 
-def read_server_status():
-    public_ip = None
-    if PUBLIC_IP_HOST:
-        try:
-            public_ip = socket.gethostbyname(PUBLIC_IP_HOST)
-        except OSError:
-            pass
-    return {
-        'publicIp': public_ip,
+def read_server_status(include_public_ip):
+    result = {
         'uptime': int(float((PROC / 'uptime').read_text().split()[0])),
         'services': {name: accepts_connections(address) for name, address in SERVICES.items()},
     }
+    if include_public_ip:
+        try:
+            result['publicIp'] = socket.gethostbyname(PUBLIC_IP_HOST) if PUBLIC_IP_HOST else None
+        except OSError:
+            result['publicIp'] = None
+    return result
 
 
 @app.get('/api/metrics')
@@ -144,22 +152,18 @@ def metrics():
 
 
 @app.get('/api/services')
-def services():
-    return JSONResponse(read_server_status(), headers={'Cache-Control': 'no-store'})
+def services(request: Request):
+    return JSONResponse(read_server_status(admin_session_remaining(request) > 0), headers=no_store)
 
 
 @app.get('/api/status')
-def status():
-    return JSONResponse({**read_metrics(), **read_server_status()}, headers={'Cache-Control': 'no-store'})
+def status(request: Request):
+    return JSONResponse({**read_metrics(), **read_server_status(admin_session_remaining(request) > 0)}, headers=no_store)
 
 
 @app.get('/api/config')
 def config(request: Request):
-    token = request.cookies.get(ADMIN_COOKIE)
-    with admin_lock:
-        remaining = int(admin_sessions.get(token, 0) - time.monotonic())
-        if remaining <= 0:
-            admin_sessions.pop(token, None)
+    remaining = admin_session_remaining(request)
     return JSONResponse(admin_config(remaining) if remaining > 0 else None, headers=no_store)
 
 

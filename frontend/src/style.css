@@ -102,7 +102,7 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 
 .services li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 5rem 5.75rem;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: .35rem;
   min-height: 2.75rem;
@@ -110,8 +110,10 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 }
 
 .services li + li { border-top: 1px solid #292929; }
+.services-admin li { grid-template-columns: minmax(0, 1fr) 5rem 5.75rem; }
 .service-name { font-size: .875rem; font-weight: 650; overflow-wrap: anywhere; }
-.connection { justify-self: start; gap: .3rem; color: #a3a3a3; }
+.connection { justify-self: end; gap: .3rem; color: #a3a3a3; }
+.services-admin .connection { justify-self: start; }
 .dot { width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
 .connected { color: var(--color-success); }
 .offline { color: #ffc0b2; }
