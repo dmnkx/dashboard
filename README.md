@@ -31,4 +31,4 @@ docker compose -f compose.yaml -f compose.proxy.yaml up -d --build
 
 Set the Nginx Proxy Manager upstream scheme to `http`, host to `dashboard`, and port to `3000`.
 
-For normal access, bookmark the HTTPS URL configured on the proxy host. Users can open that URL without Tailscale and sign in with the proxy access-list credentials. Admin links can still point to a private management hostname. Keep the dashboard container port private when exposing the proxy publicly.
+For normal access, bookmark the HTTPS URL configured on the proxy host. Users can open that URL without Tailscale and sign in with the proxy access-list credentials. Set `DASHBOARD_SERVICE_HOST` to the server’s LAN IP to open the admin links directly while connected to the home network. Remote users need a route to that private address. Keep the dashboard container port private when exposing the proxy publicly.
