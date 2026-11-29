@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 from threading import Lock
 from urllib.error import HTTPError, URLError
-from urllib.parse import quote, urlencode
+from urllib.parse import parse_qs, quote, urlencode, urlparse
 from urllib.request import Request as HttpRequest, urlopen
 
 import uvicorn
@@ -48,7 +48,11 @@ no_store = {'Cache-Control': 'no-store'}
 
 def load_otp_secret():
     try:
-        encoded = OTP_FILE.read_text().strip().upper()
+        encoded = OTP_FILE.read_text().strip()
+        # 1Password 일회용 암호 필드는 otpauth:// URI이므로 secret 값만 꺼냅니다.
+        if encoded.startswith('otpauth://'):
+            encoded = parse_qs(urlparse(encoded).query).get('secret', [''])[0]
+        encoded = encoded.replace(' ', '').upper()
         decoded = base64.b32decode(encoded + '=' * (-len(encoded) % 8))
         return decoded if len(decoded) >= 16 else None
     except (OSError, ValueError, binascii.Error):

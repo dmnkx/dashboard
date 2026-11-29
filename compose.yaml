@@ -26,5 +26,6 @@ services:
       - /proc/uptime:/host/uptime:ro
       - ./backend:/dashboard-volume:ro
 
+# ./deploy.sh가 배포할 때마다 1Password의 비밀값(totp, todoist)을 이 볼륨에 다시 씁니다.
 volumes:
   dashboard-secrets:

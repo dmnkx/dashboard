@@ -8,7 +8,21 @@ React and TypeScript render server metrics and service connectivity. FastAPI ser
 docker compose up -d --build
 ```
 
-Open `http://127.0.0.1:3000/` on the Linux host. The service listens on loopback by default. To make it available on Tailscale, set `DASHBOARD_BIND` to the host's Tailscale IPv4 address in a local `.env` file. `DASHBOARD_PORT` can override the listening port and `DASHBOARD_SERVICE_HOST` can override the hostname used in the admin links.
+Open `http://127.0.0.1:3000/` on the Linux host. The service listens on loopback by default. To make it available on Tailscale, set `DASHBOARD_BIND` to the host's Tailscale IPv4 address. `DASHBOARD_PORT` can override the listening port and `DASHBOARD_SERVICE_HOST` can override the hostname used in the admin links.
+
+## Deploy with 1Password CLI
+
+The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` vault instead of a `.env` file. `dashboard.op.env` holds only `op://` secret references and the Compose file list, so it is safe to commit. The `DMNKX 대시보드 설정` item stores `DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, and the Todoist API token. The `DMNKX 대시보드 관리자 OTP` item stores the administrator TOTP secret.
+
+`deploy.sh` requires a signed-in `op` CLI, such as one using a service account token in `OP_SERVICE_ACCOUNT_TOKEN`.
+
+```sh
+./deploy.sh            # sync secrets, then build and start
+./deploy.sh restart    # sync secrets, then restart after changing a secret
+./deploy.sh logs -f    # any other Compose command
+```
+
+`./deploy.sh` runs `docker compose` through `op run --env-file=dashboard.op.env`, so 1Password fills in the settings. Before `up` and `restart`, it reads the TOTP secret and Todoist token with `op read` and writes them to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
 
 ## Develop locally
 
@@ -39,18 +53,12 @@ For normal access, bookmark the HTTPS URL configured on the proxy host. Users ca
 
 The OTP button accepts a six-digit TOTP from your authenticator. The HTTPS dashboard session lasts one hour. The logout button ends it immediately. Management links appear only during that session. The management services still enforce their own login and proxy access rules for anyone visiting them directly.
 
-Store a randomly generated Base32 TOTP secret in a password manager and place a copy in the Compose `dashboard-secrets` volume as `totp`. The file must be readable by the container user (UID 65534). The dashboard mounts the volume read-only and reads the secret at startup. Restart the dashboard after rotating the secret in the volume and authenticator.
+Store a randomly generated Base32 TOTP secret in the one-time password field of the 1Password OTP item. `./deploy.sh` copies it to the Compose `dashboard-secrets` volume as `totp`. The backend accepts either a raw Base32 secret or an `otpauth://` URI. The dashboard mounts the volume read-only and reads the secret at startup. After rotating the secret in 1Password and your authenticator, run `./deploy.sh restart`.
 
 ## Todoist tasks
 
 The `할 일` view shows Todoist tasks due today or overdue. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks with the public label (`공개` by default) and cannot change them. During an OTP administrator session, the view shows every matching task and lets you complete a task or undo a non-recurring completion.
 
-Copy the API token from Todoist under Settings → Integrations → Developer. Store it in the `dashboard-secrets` volume as `todoist`, then restart the dashboard. For example, run the following in a terminal, paste the token, and press Ctrl+D:
-
-```sh
-docker run --rm -i -v dashboard_dashboard-secrets:/secrets alpine \
-  sh -c 'umask 022; cat > /secrets/todoist'
-docker compose -f compose.yaml -f compose.proxy.yaml restart
-```
+Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the `Todoist API 토큰` field of the 1Password `DMNKX 대시보드 설정` item, then run `./deploy.sh restart`.
 
 `DASHBOARD_TODOIST_FILTER` overrides the Todoist filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_LABEL` overrides the public label. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
