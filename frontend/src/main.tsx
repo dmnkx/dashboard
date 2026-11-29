@@ -17,6 +17,7 @@ const serviceList = [
   { id: 'proxy', name: 'Nginx Proxy Manager', role: '리버스 프록시', scheme: 'http', port: 81 },
   { id: 'portainer', name: 'Portainer', role: '컨테이너 관리', scheme: 'https', port: 9443 },
 ] as const;
+const refreshSeconds = 5;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
 const gib = (bytes: number) => `${numbers.format(bytes / 1024 ** 3)} GiB`;
@@ -27,13 +28,11 @@ function formatUptime(seconds: number) {
   return hours >= 24 ? `${Math.floor(hours / 24)}일 ${hours % 24}시간` : `${hours}시간 ${minutes}분`;
 }
 
-function Meter({ label, percent, detail }: { label: string; percent: number | null; detail?: string }) {
-  return <article className="metric">
-    <h3>{label}</h3>
-    <p className="value">{percent === null ? '—' : <>{numbers.format(percent)}<span>%</span></>}</p>
-    <progress aria-label={label} max={100} value={percent ?? undefined} />
-    {detail && <p className="detail">{detail}</p>}
-  </article>;
+function Metric({ label, percent, detail }: { label: string; percent: number | null; detail?: string }) {
+  return <div className="top-metric" title={detail}>
+    <dt>{label}</dt>
+    <dd>{percent === null ? '—' : `${numbers.format(percent)}%`}</dd>
+  </div>;
 }
 
 function Dashboard() {
@@ -77,7 +76,7 @@ function Dashboard() {
       }
     }
     void load();
-    const interval = window.setInterval(load, 15_000);
+    const interval = window.setInterval(load, refreshSeconds * 1000);
     return () => { controller.abort(); window.clearInterval(interval); };
   }, [refresh]);
 
@@ -88,26 +87,23 @@ function Dashboard() {
   return <main>
     <header className="top">
       <div className="identity"><span className="mark" aria-hidden="true">M</span> MINIPC</div>
+      <dl className="top-metrics" aria-label="시스템 리소스">
+        <Metric label="CPU" percent={snapshot?.cpu ?? null} />
+        <Metric label="메모리" percent={ratio(snapshot?.memory)} detail={capacity(snapshot?.memory)} />
+        <Metric label="디스크" percent={ratio(snapshot?.disk)} detail={capacity(snapshot?.disk)} />
+      </dl>
       <button type="button" onClick={() => setRefresh((value) => value + 1)} disabled={loading}>새로고침</button>
     </header>
     <div className="heading">
       <div><h1>서버 상태</h1><p className="update" role="status">
         {error ? (updated ? `갱신 실패 · 마지막 응답 ${clock.format(updated)}` : '서버 상태를 불러오지 못했습니다.')
-          : updated ? `마지막 갱신 ${clock.format(updated)} · 15초 간격` : '서버 상태 확인 중'}
+          : updated ? `마지막 갱신 ${clock.format(updated)} · ${refreshSeconds}초 간격` : '서버 상태 확인 중'}
       </p></div>
       <div className="summary"><span className={`dot ${!error && responsive === 3 ? 'healthy' : ''}`} />
         {responsive === null ? '서비스 확인 중' : `${responsive} / 3 서비스 연결 가능`}
       </div>
     </div>
-    <section aria-labelledby="resources">
-      <h2 id="resources">시스템 리소스</h2>
-      <div className="metrics">
-        <Meter label="CPU" percent={snapshot?.cpu ?? null} />
-        <Meter label="메모리" percent={ratio(snapshot?.memory)} detail={capacity(snapshot?.memory)} />
-        <Meter label="디스크" percent={ratio(snapshot?.disk)} detail={capacity(snapshot?.disk)} />
-        <article className="metric"><h3>가동 시간</h3><p className="value uptime">{snapshot ? formatUptime(snapshot.uptime) : '—'}</p></article>
-      </div>
-    </section>
+    <p className="uptime">가동 시간 <strong>{snapshot ? formatUptime(snapshot.uptime) : '—'}</strong></p>
     <section aria-labelledby="services">
       <h2 id="services">서비스</h2>
       <ul className="services">
