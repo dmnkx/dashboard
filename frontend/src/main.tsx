@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight, ChevronDown, Gauge, GitBranch, GitFork, House, RefreshCw, Search, Server, ShieldCheck, Terminal,
-  type LucideIcon,
+  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, LogOut, RefreshCw, Search, Server,
+  ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
-import { GitHubPanel } from './GitHubPanel';
+import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
+import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import './shadcn.css';
@@ -31,9 +32,15 @@ type ServerStatus = {
 
 const serviceList = [
   { id: 'postgresql', name: 'PostgreSQL' },
-  { id: 'proxy', name: 'Nginx Proxy Manager', scheme: 'http', port: 81 },
-  { id: 'portainer', name: 'Portainer', scheme: 'https', port: 9443 },
+  { id: 'proxy', name: 'Nginx Proxy Manager', scheme: 'http', port: 81, keywords: ['엔진엑스', '프록시', 'npm'] },
+  { id: 'portainer', name: 'Portainer', scheme: 'https', port: 9443, keywords: ['포테이너', '도커', 'docker'] },
 ] as const;
+type ManagedService = Extract<(typeof serviceList)[number], { port: number }>;
+const managedServices = serviceList.filter((service): service is ManagedService => 'port' in service);
+const serviceUrl = (admin: AdminSession, service: ManagedService) =>
+  admin.adminUrls[service.id] ?? `${service.scheme}://${admin.serviceHost ?? window.location.hostname}:${service.port}/`;
+const dashboardRepositoryUrl = 'https://github.com/dmnkx/dashboard';
+const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 const metricsRefreshSeconds = 5;
 const statusRefreshSeconds = 60;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
@@ -84,7 +91,7 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
     return () => controller.abort();
   }, [endpoint, refresh, authenticated]);
 
-  const requestRefresh = () => setRefresh((value) => value + 1);
+  const requestRefresh = useCallback(() => setRefresh((value) => value + 1), []);
   return { snapshot, updated, error, loading, refresh, requestRefresh };
 }
 
@@ -118,12 +125,13 @@ function RefreshButton({ label, seconds, cycle, circular = false }: {
 }
 
 const dashboardViews = {
-  '/': { label: '홈', icon: House },
-  '/status': { label: '서버 상태', icon: Gauge },
-  '/github': { label: 'GitHub', icon: GitFork },
+  '/': { label: '홈', icon: House, keywords: ['home', '시작'] },
+  '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
+  '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
+type Go = (path: DashboardPath) => void;
 
 function Brand({ navigate }: { navigate: Navigate }) {
   return <a className="dashboard-brand" href="/" onClick={(event) => navigate(event, '/')}>
@@ -146,13 +154,29 @@ function ViewLink({ destination, current, navigate, className, children }: {
     onClick={(event) => navigate(event, destination)}>{children}</a>;
 }
 
-function DashboardLayout({ admin, account, path, navigate }: {
+function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   admin: AdminSession | null;
   account: ReactNode;
+  onAccount: () => void;
   path: DashboardPath;
   navigate: Navigate;
+  go: Go;
 }) {
   const metrics = useRefresh<Metrics>('/api/metrics');
+  const [statusRefreshSignal, setStatusRefreshSignal] = useState(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(event: globalThis.KeyboardEvent) {
+      if (!isPaletteShortcut(event)) return;
+      const otherDialog = document.querySelector('dialog[open]:not(.palette)');
+      if (otherDialog) return;
+      event.preventDefault();
+      setPaletteOpen((open) => !open);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
@@ -160,14 +184,53 @@ function DashboardLayout({ admin, account, path, navigate }: {
   const externalMenu: DashboardMenuItem[] = cockpitUrl
     ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : [];
   const { icon: ViewIcon, label: viewLabel } = dashboardViews[path];
+  const requestMetricsRefresh = metrics.requestRefresh;
+
+  const commands: PaletteCommand[] = [
+    ...paths.map((destination) => {
+      const view = dashboardViews[destination];
+      return {
+        id: `view:${destination}`, group: '화면', icon: view.icon, label: `${view.label} 화면으로 이동`,
+        keywords: [view.label, ...view.keywords], run: () => go(destination),
+      };
+    }),
+    { id: 'action:metrics', group: '동작', icon: RefreshCw, label: '리소스 새로고침',
+      keywords: ['cpu', '메모리', '디스크', 'refresh'], run: requestMetricsRefresh },
+    { id: 'action:status', group: '동작', icon: RefreshCw, label: '서버 상태 새로고침',
+      keywords: ['서비스', 'refresh'], run: () => { go('/status'); setStatusRefreshSignal((value) => value + 1); } },
+    admin
+      ? { id: 'action:logout', group: '동작', icon: LogOut, label: '관리자 로그아웃', keywords: ['logout', '로그아웃'], run: onAccount }
+      : { id: 'action:login', group: '동작', icon: KeyRound, label: 'OTP 관리자 인증', keywords: ['otp', 'login', '로그인'], run: onAccount },
+    ...(admin ? [
+      ...managedServices.map((service) => ({
+        id: `admin:${service.id}`, group: '관리 화면', icon: SquareArrowOutUpRight, label: `${service.name} 열기`,
+        keywords: [...service.keywords, '관리'], run: () => openExternal(serviceUrl(admin, service)),
+      })),
+      ...(cockpitUrl ? [{
+        id: 'admin:cockpit', group: '관리 화면', icon: Terminal, label: 'Cockpit 열기',
+        keywords: ['콕핏', '터미널', 'terminal', '관리'], run: () => openExternal(cockpitUrl),
+      }] : []),
+    ] : []),
+    { id: 'github:profile', group: 'GitHub', icon: GitFork, label: 'GitHub 프로필 열기',
+      keywords: ['깃허브', 'dmnkx'], run: () => openExternal(profileUrl) },
+    { id: 'github:dashboard', group: 'GitHub', icon: GitBranch, label: 'dmnkx/dashboard',
+      keywords: ['대시보드', '저장소'], run: () => openExternal(dashboardRepositoryUrl) },
+    ...favoriteRepositories.map((name) => ({
+      id: `github:${name}`, group: 'GitHub', icon: BookMarked, label: name,
+      keywords: ['저장소', 'repo'], run: () => openExternal(`${profileUrl}/${name}`),
+    })),
+  ];
 
   return <div className="vsc-shell">
     <header className="vsc-titlebar">
       <Brand navigate={navigate} />
-      <div className="vsc-command-center" aria-label="현재 화면">
+      <button type="button" className="vsc-command-center" onClick={() => setPaletteOpen(true)}
+        aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K Control+Shift+P F1"
+        aria-label={`명령 팔레트 열기 (${paletteShortcut}), 현재 화면: ${viewLabel}`}>
         <Search size={16} aria-hidden="true" />
-        <span>dmnkx — {viewLabel}</span>
-      </div>
+        <span className="vsc-command-center-text">dmnkx — {viewLabel}</span>
+        <kbd className="vsc-command-center-key">{paletteShortcut}</kbd>
+      </button>
       <div className="vsc-titlebar-actions">{account}</div>
     </header>
 
@@ -226,7 +289,7 @@ function DashboardLayout({ admin, account, path, navigate }: {
         <h1 className="vsc-breadcrumb-current"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
       </div>
       <div className="vsc-content">
-        {path === '/status' && <StatusPanel admin={admin} />}
+        {path === '/status' && <StatusPanel admin={admin} refreshSignal={statusRefreshSignal} />}
         {path === '/github' && <GitHubPanel />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
       </div>
@@ -246,6 +309,7 @@ function DashboardLayout({ admin, account, path, navigate }: {
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} circular />
     </footer>
+    <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
   </div>;
 }
 
@@ -273,8 +337,17 @@ function WelcomePanel({ navigate }: { navigate: Navigate }) {
   </div>;
 }
 
-function StatusPanel({ admin }: { admin: AdminSession | null }) {
+function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; refreshSignal: number }) {
   const status = useRefresh<ServerStatus>('/api/services', Boolean(admin));
+  const handledSignal = useRef(refreshSignal);
+  const requestStatusRefresh = status.requestRefresh;
+
+  // 팔레트에서 새로고침을 요청했을 때만 다시 불러옵니다. 화면이 처음 열릴 때는 이미 불러오는 중입니다.
+  useEffect(() => {
+    if (refreshSignal === handledSignal.current) return;
+    handledSignal.current = refreshSignal;
+    requestStatusRefresh();
+  }, [refreshSignal, requestStatusRefresh]);
 
   return <>
     <div className="heading">
@@ -301,7 +374,7 @@ function StatusPanel({ admin }: { admin: AdminSession | null }) {
             <span className="dot" aria-hidden="true" />{reachable === undefined ? '확인 중' : reachable ? '정상' : '오프라인'}
           </Badge>
           {admin && 'port' in service && (
-            <a className="service-link" href={admin.adminUrls[service.id] ?? `${service.scheme}://${admin.serviceHost ?? window.location.hostname}:${service.port}/`}
+            <a className="service-link" href={serviceUrl(admin, service)}
               aria-label={`${service.name} 관리 화면`} target="_blank" rel="noreferrer">관리 화면</a>
           )}
         </li>;
@@ -333,12 +406,16 @@ function App() {
     document.title = path === '/' ? 'DMNKX' : `${dashboardViews[path].label} · DMNKX`;
   }, [path]);
 
+  const go = useCallback<Go>((destination) => {
+    if (readDashboardPath() === destination) return;
+    window.history.pushState(null, '', destination);
+    setPath(destination);
+  }, []);
+
   const navigate: Navigate = (event, destination) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    if (path === destination) return;
-    window.history.pushState(null, '', destination);
-    setPath(destination);
+    go(destination);
   };
 
   useEffect(() => {
@@ -372,6 +449,10 @@ function App() {
     const timer = window.setTimeout(() => setAdmin(null), admin.expiresIn * 1000);
     return () => window.clearTimeout(timer);
   }, [admin]);
+
+  function openOtpDialog() {
+    if (!otpDialog.current?.open) otpDialog.current?.showModal();
+  }
 
   async function verifyOtp(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -411,16 +492,16 @@ function App() {
     }
   }
 
+  const onAccount = admin ? endAdminSession : openOtpDialog;
   const account = (
     <Button type="button" variant="outline" size="sm" disabled={authenticating}
-      aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
-      onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
+      aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'} onClick={onAccount}>
       {admin ? '로그아웃' : 'OTP'}
     </Button>
   );
 
   return <>
-    <DashboardLayout admin={admin} account={account} path={path} navigate={navigate} />
+    <DashboardLayout admin={admin} account={account} onAccount={onAccount} path={path} navigate={navigate} go={go} />
     {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
     <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
       onClose={() => { setCode(''); setAuthError(''); }}>

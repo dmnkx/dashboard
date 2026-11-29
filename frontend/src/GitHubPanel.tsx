@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 
-const profileUrl = 'https://github.com/dmnkx';
+export const profileUrl = 'https://github.com/dmnkx';
 const apiUrl = 'https://api.github.com/users/dmnkx';
 // Keep this order aligned with the repositories pinned on the GitHub profile.
-const favoriteRepositories = [
+export const favoriteRepositories = [
   'homebrew-sssh',
   'vsinger-rn',
   'album-fl',
