@@ -216,6 +216,7 @@ if DIST.is_dir():
 
     @app.get('/')
     @app.get('/status')
+    @app.get('/github')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

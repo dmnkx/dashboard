@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, Gauge, House, RefreshCw, Terminal, type LucideIcon } from 'lucide-react';
+import { ArrowUpRight, Gauge, GitFork, House, RefreshCw, Terminal, type LucideIcon } from 'lucide-react';
+import { GitHubPanel } from './GitHubPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import './shadcn.css';
@@ -113,7 +114,12 @@ function RefreshButton({ label, seconds, cycle, circular = false }: {
   </Button>;
 }
 
-type DashboardPath = '/' | '/status';
+const dashboardViews = {
+  '/': { label: '홈', icon: House },
+  '/status': { label: '서버 상태', icon: Gauge },
+  '/github': { label: 'GitHub', icon: GitFork },
+};
+type DashboardPath = keyof typeof dashboardViews;
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
 
 function Brand({ navigate }: { navigate: Navigate }) {
@@ -136,13 +142,13 @@ function DashboardLayout({ admin, identity, path, navigate }: {
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
-  const menu: DashboardMenuItem[] = [
-    { path: '/', label: '홈', icon: House },
-    { path: '/status', label: '서버 상태', icon: Gauge },
-    ...(cockpitUrl ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : []),
-  ];
-  const onStatus = path === '/status';
-  const ViewIcon = onStatus ? Gauge : House;
+  const paths = Object.keys(dashboardViews) as DashboardPath[];
+  const menu: DashboardMenuItem[] = paths.map((destination) => ({
+    path: destination,
+    ...dashboardViews[destination],
+  }));
+  if (cockpitUrl) menu.push({ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal });
+  const { icon: ViewIcon, label: viewLabel } = dashboardViews[path];
 
   return <div className="home-shell">
     <header className="home-header">{identity}</header>
@@ -161,10 +167,12 @@ function DashboardLayout({ admin, identity, path, navigate }: {
     </nav>
     <main className="home-workspace">
       <div className="home-view-bar">
-        <h1 className="home-view-title"><ViewIcon size={15} aria-hidden="true" />{onStatus ? '서버 상태' : '홈'}</h1>
+        <h1 className="home-view-title"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
       </div>
       <div className="home-content">
-        {onStatus ? <StatusPanel admin={admin} /> : (
+        {path === '/status' && <StatusPanel admin={admin} />}
+        {path === '/github' && <GitHubPanel />}
+        {path === '/' && (
           <section className="repository-section" aria-labelledby="repository-title">
             <h2 id="repository-title">GitHub 저장소</h2>
             <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
@@ -224,7 +232,8 @@ function StatusPanel({ admin }: { admin: AdminSession | null }) {
 }
 
 function readDashboardPath(): DashboardPath {
-  return window.location.pathname.replace(/\/$/, '') === '/status' ? '/status' : '/';
+  const pathname = window.location.pathname.replace(/\/$/, '');
+  return Object.hasOwn(dashboardViews, pathname) ? pathname as DashboardPath : '/';
 }
 
 function App() {
@@ -242,7 +251,7 @@ function App() {
   }, []);
 
   useEffect(() => {
-    document.title = path === '/status' ? '서버 상태 · DMNKX' : 'DMNKX';
+    document.title = path === '/' ? 'DMNKX' : `${dashboardViews[path].label} · DMNKX`;
   }, [path]);
 
   const navigate: Navigate = (event, destination) => {

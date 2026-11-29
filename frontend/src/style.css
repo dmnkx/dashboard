@@ -258,6 +258,17 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
 }
 .dashboard-link:hover { background: #171717; text-decoration: underline; }
 
+.github-panel { display: grid; gap: 1rem; }
+.github-profile { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.github-profile img { border-radius: 50%; }
+.github-profile h2 { margin: 0; font-size: 1rem; }
+.github-profile p { margin: 0; color: #a3a3a3; font-size: .8125rem; overflow-wrap: anywhere; }
+.github-profile .dashboard-link { margin-inline-start: auto; }
+.github-repositories { display: grid; gap: .35rem; margin: 0; padding: 0; list-style: none; }
+.github-repositories a { overflow-wrap: anywhere; }
+.github-repositories svg { flex: none; }
+.github-repository-description { display: block; color: #a3a3a3; }
+
 @media (max-width: 48rem) {
   .identity { gap: .35rem; }
   .top-metrics { gap: .2rem .65rem; }
