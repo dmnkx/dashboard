@@ -16,7 +16,7 @@
   --vsc-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'D2Coding', monospace;
 
   color-scheme: dark;
-  font: 16px/1.6 system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
+  font: 14px/1.6 system-ui, -apple-system, 'Segoe UI', 'Noto Sans KR', sans-serif;
   background: var(--vsc-bg);
   color: var(--vsc-fg);
 }
