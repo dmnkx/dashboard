@@ -30,7 +30,7 @@ h2 { margin: 2.3rem 0 .8rem; font-size: 1.1rem; }
 .top-metrics { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: 0 0 0 auto; }
 .top-metric { display: flex; align-items: baseline; gap: .35rem; font-size: .875rem; white-space: nowrap; }
 .top-metric dt, .uptime { color: #adc0c1; }
-.top-metric dd { margin: 0; font-weight: 650; font-variant-numeric: tabular-nums; }
+.top-metric dd { inline-size: 6.5ch; margin: 0; text-align: end; font-weight: 650; font-variant-numeric: tabular-nums; }
 .uptime { margin: 0; font-size: .9rem; }
 .uptime strong { margin-left: .4rem; color: #eef5f2; }
 .services { list-style: none; padding: 0; margin: 0; border: 1px solid #34464b; background: #19262c; border-radius: .7rem; }

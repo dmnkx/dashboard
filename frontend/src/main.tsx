@@ -19,6 +19,7 @@ const serviceList = [
 ] as const;
 const refreshSeconds = 5;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
+const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
 const gib = (bytes: number) => `${numbers.format(bytes / 1024 ** 3)} GiB`;
 
@@ -31,7 +32,7 @@ function formatUptime(seconds: number) {
 function Metric({ label, percent, detail }: { label: string; percent: number | null; detail?: string }) {
   return <div className="top-metric" title={detail}>
     <dt>{label}</dt>
-    <dd>{percent === null ? '—' : `${numbers.format(percent)}%`}</dd>
+    <dd>{percent === null ? '—' : percentages.format(percent / 100)}</dd>
   </div>;
 }
 
