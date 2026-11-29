@@ -152,9 +152,13 @@ function Dashboard() {
         })}
       </ul>
     </section>
-    <footer className="dashboard-footer">
-      <a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">GitHub · dmnkx/dashboard</a>
-    </footer>
+    <section aria-labelledby="repository">
+      <h2 id="repository">저장소</h2>
+      <div className="repository-card">
+        <div className="service-name"><strong>GitHub</strong><span>dmnkx/dashboard</span></div>
+        <a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">저장소 열기</a>
+      </div>
+    </section>
   </main>;
 }
 
