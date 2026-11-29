@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, Gauge, House, RefreshCw, Terminal, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -101,50 +101,65 @@ function RefreshButton({ label, seconds, cycle }: {
   </Button>;
 }
 
-function Brand() {
-  return <a className="dashboard-brand" href="/">
+type DashboardPath = '/' | '/status';
+type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
+
+function Brand({ navigate }: { navigate: Navigate }) {
+  return <a className="dashboard-brand" href="/" onClick={(event) => navigate(event, '/')}>
     <span className="mark" aria-hidden="true">D</span><span>DMNKX</span>
   </a>;
 }
 
-type PageProps = { admin: AdminSession | null; identity: ReactNode };
-type HomeMenuItem = { href: string; label: string; icon: LucideIcon; current?: boolean; external?: boolean };
+type DashboardMenuItem = { label: string; icon: LucideIcon } & (
+  { path: DashboardPath; href?: never } | { path?: never; href: string }
+);
 
-function HomePage({ admin, identity }: PageProps) {
+function DashboardLayout({ admin, identity, path, navigate }: {
+  admin: AdminSession | null;
+  identity: ReactNode;
+  path: DashboardPath;
+  navigate: Navigate;
+}) {
   const metrics = useRefresh<Metrics>('/api/metrics');
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
-  const menu: HomeMenuItem[] = [
-    { href: '/', label: '홈', icon: House, current: true },
-    { href: '/status', label: '서버 상태', icon: Gauge },
-    ...(cockpitUrl ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal, external: true }] : []),
+  const menu: DashboardMenuItem[] = [
+    { path: '/', label: '홈', icon: House },
+    { path: '/status', label: '서버 상태', icon: Gauge },
+    ...(cockpitUrl ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : []),
   ];
+  const onStatus = path === '/status';
+  const ViewIcon = onStatus ? Gauge : House;
 
   return <div className="home-shell">
     <header className="home-header">{identity}</header>
     <nav className="home-nav" aria-labelledby="home-nav-heading">
       <h2 className="home-nav-heading" id="home-nav-heading">기능 메뉴</h2>
-      {menu.map(({ href, label, icon: Icon, current, external }) => (
-        <a className="home-menu-link" href={href} key={label} aria-current={current ? 'page' : undefined}
-          target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+      {menu.map(({ path: destination, href, label, icon: Icon }) => (
+        <a className="home-menu-link" href={destination ?? href} key={label}
+          aria-current={destination === path ? 'page' : undefined}
+          onClick={destination ? (event) => navigate(event, destination) : undefined}
+          target={href ? '_blank' : undefined} rel={href ? 'noreferrer' : undefined}>
           <Icon size={16} aria-hidden="true" />
           <span>{label}</span>
-          {external && <ArrowUpRight className="home-menu-external" size={13} aria-hidden="true" />}
+          {href && <ArrowUpRight className="home-menu-external" size={13} aria-hidden="true" />}
         </a>
       ))}
     </nav>
     <main className="home-workspace">
       <div className="home-view-bar">
-        <h1 className="home-view-title"><House size={15} aria-hidden="true" />홈</h1>
+        <h1 className="home-view-title"><ViewIcon size={15} aria-hidden="true" />{onStatus ? '서버 상태' : '홈'}</h1>
       </div>
       <div className="home-content">
-        <section className="repository-section" aria-labelledby="repository-title">
-          <h2 id="repository-title">GitHub 저장소</h2>
-          <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-            dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
-          </a>
-        </section>
+        {onStatus ? <StatusPanel admin={admin} /> : (
+          <section className="repository-section" aria-labelledby="repository-title">
+            <h2 id="repository-title">GitHub 저장소</h2>
+            <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+              dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
+            </a>
+          </section>
+        )}
       </div>
     </main>
     <footer className="home-status-bar" aria-label="시스템 리소스 상태">
@@ -159,24 +174,23 @@ function HomePage({ admin, identity }: PageProps) {
   </div>;
 }
 
-function StatusPage({ admin, identity }: PageProps) {
+function StatusPanel({ admin }: { admin: AdminSession | null }) {
   const status = useRefresh<ServerStatus>('/api/services', Boolean(admin));
 
-  return <main>
-    <header className="top">
-      {identity}
-      {admin && <dl className="top-metrics" aria-label="서버 공인 IP">
-        <div className="top-metric public-ip">
-          <dt>공인 IP</dt>
-          <dd>{status.snapshot?.publicIp ?? '—'}</dd>
-        </div>
-      </dl>}
-    </header>
+  return <>
     <div className="heading">
-      <div className="status-overview"><h1>서버 상태</h1><p className={status.error ? 'update resource-error' : 'update'} role="status">
-        {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
-          : status.snapshot ? `가동 ${formatUptime(status.snapshot.uptime)}` : '서버 상태 확인 중'}
-      </p></div>
+      <div className="status-overview">
+        <p className={status.error ? 'update resource-error' : 'update'} role="status">
+          {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
+            : status.snapshot ? `가동 ${formatUptime(status.snapshot.uptime)}` : '서버 상태 확인 중'}
+        </p>
+        {admin && <dl className="top-metrics" aria-label="서버 공인 IP">
+          <div className="top-metric public-ip">
+            <dt>공인 IP</dt>
+            <dd>{status.snapshot?.publicIp ?? '—'}</dd>
+          </div>
+        </dl>}
+      </div>
       <RefreshButton label="서버 상태 새로고침" seconds={statusRefreshSeconds} cycle={status} />
     </div>
     <ul className={admin ? 'services services-admin' : 'services'} aria-label="서비스 연결 상태">
@@ -194,18 +208,38 @@ function StatusPage({ admin, identity }: PageProps) {
         </li>;
       })}
     </ul>
-  </main>;
+  </>;
 }
 
-const isStatusPage = window.location.pathname.replace(/\/$/, '') === '/status';
-if (isStatusPage) document.title = '서버 상태 · DMNKX';
+function readDashboardPath(): DashboardPath {
+  return window.location.pathname.replace(/\/$/, '') === '/status' ? '/status' : '/';
+}
 
 function App() {
+  const [path, setPath] = useState(readDashboardPath);
   const [admin, setAdmin] = useState<AdminSession | null>(null);
   const [authenticating, setAuthenticating] = useState(true);
   const [authError, setAuthError] = useState('');
   const [code, setCode] = useState('');
   const otpDialog = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const onPopState = () => setPath(readDashboardPath());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    document.title = path === '/status' ? '서버 상태 · DMNKX' : 'DMNKX';
+  }, [path]);
+
+  const navigate: Navigate = (event, destination) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (path === destination) return;
+    window.history.pushState(null, '', destination);
+    setPath(destination);
+  };
 
   useEffect(() => {
     let controller: AbortController;
@@ -279,7 +313,7 @@ function App() {
 
   const identity = (
     <div className="identity">
-      <Brand />
+      <Brand navigate={navigate} />
       <Button type="button" variant="outline" size="sm" disabled={authenticating}
         aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
         onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
@@ -289,7 +323,7 @@ function App() {
   );
 
   return <>
-    {isStatusPage ? <StatusPage admin={admin} identity={identity} /> : <HomePage admin={admin} identity={identity} />}
+    <DashboardLayout admin={admin} identity={identity} path={path} navigate={navigate} />
     {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
     <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
       onClose={() => { setCode(''); setAuthError(''); }}>
