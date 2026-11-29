@@ -17,7 +17,11 @@ services:
       DASHBOARD_PROC: /host
       DASHBOARD_DISK: /dashboard-volume
     volumes:
+      - dashboard-secrets:/run/dashboard-secrets:ro
       - /proc/stat:/host/stat:ro
       - /proc/meminfo:/host/meminfo:ro
       - /proc/uptime:/host/uptime:ro
       - ./backend:/dashboard-volume:ro
+
+volumes:
+  dashboard-secrets:

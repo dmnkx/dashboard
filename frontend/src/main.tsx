@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ArrowUpRight, RefreshCw } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -9,6 +9,7 @@ import './style.css';
 type Usage = { used: number; total: number };
 type Service = 'postgresql' | 'proxy' | 'portainer';
 type AdminUrls = Partial<Record<Exclude<Service, 'postgresql'>, string | null>>;
+type AdminSession = { expiresIn: number; serviceHost: string | null; adminUrls: AdminUrls };
 type Metrics = {
   cpu: number | null;
   memory: Usage;
@@ -99,27 +100,79 @@ function RefreshButton({ label, seconds, cycle }: {
 function Dashboard() {
   const metrics = useRefresh<Metrics>('/api/metrics');
   const status = useRefresh<ServerStatus>('/api/services');
-  const [adminUrls, setAdminUrls] = useState<AdminUrls>({});
-  const [serviceHost, setServiceHost] = useState(window.location.hostname);
+  const [admin, setAdmin] = useState<AdminSession | null>(null);
+  const [authenticating, setAuthenticating] = useState(true);
+  const [authError, setAuthError] = useState('');
+  const [code, setCode] = useState('');
+  const otpDialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     fetch('/api/config', { signal: controller.signal })
       .then((response) => response.ok ? response.json() : null)
-      .then((config) => {
-        if (config?.serviceHost) setServiceHost(config.serviceHost);
-        if (config?.adminUrls) setAdminUrls(config.adminUrls);
-      })
-      .catch(() => {});
+      .then(setAdmin)
+      .catch(() => {})
+      .finally(() => { if (!controller.signal.aborted) setAuthenticating(false); });
     return () => controller.abort();
   }, []);
+
+  useEffect(() => {
+    if (!admin) return;
+    const timer = window.setTimeout(() => setAdmin(null), admin.expiresIn * 1000);
+    return () => window.clearTimeout(timer);
+  }, [admin]);
+
+  async function verifyOtp(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthenticating(true);
+    setAuthError('');
+    try {
+      const response = await fetch('/api/admin/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        setAuthError(typeof result.detail === 'string' ? result.detail : 'OTP 인증에 실패했습니다.');
+        return;
+      }
+      setAdmin(result);
+      otpDialog.current?.close();
+    } catch {
+      setAuthError('서버에 연결하지 못했습니다. 다시 시도하세요.');
+    } finally {
+      setAuthenticating(false);
+    }
+  }
+
+  async function endAdminSession() {
+    setAuthenticating(true);
+    setAuthError('');
+    try {
+      const response = await fetch('/api/admin/session', { method: 'DELETE' });
+      if (!response.ok) throw new Error();
+      setAdmin(null);
+    } catch {
+      setAuthError('로그아웃에 실패했습니다. 다시 시도하세요.');
+    } finally {
+      setAuthenticating(false);
+    }
+  }
 
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
 
   return <main>
     <header className="top">
-      <div className="identity"><span className="mark" aria-hidden="true">D</span><span>DMNKX</span></div>
+      <div className="identity">
+        <span className="mark" aria-hidden="true">D</span><span>DMNKX</span>
+        <Button type="button" variant="outline" size="sm" disabled={authenticating}
+          aria-label={admin ? '관리자 로그아웃' : 'OTP 관리자 인증'}
+          onClick={admin ? endAdminSession : () => otpDialog.current?.showModal()}>
+          {admin ? '로그아웃' : 'OTP'}
+        </Button>
+      </div>
       <dl className="top-metrics" aria-label="서버 공인 IP 및 시스템 리소스">
         <div className="top-metric public-ip">
           <dt>공인 IP</dt>
@@ -132,6 +185,22 @@ function Dashboard() {
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
     </header>
+    {admin && authError && <p className="resource-error" role="alert">{authError}</p>}
+    <dialog ref={otpDialog} className="otp-dialog" aria-labelledby="otp-title"
+      onClose={() => { setCode(''); setAuthError(''); }}>
+      <form onSubmit={verifyOtp}>
+        <h2 id="otp-title">관리자 인증</h2>
+        <label htmlFor="otp-code">인증 앱의 6자리 코드</label>
+        <input id="otp-code" type="text" inputMode="numeric" autoComplete="one-time-code"
+          required pattern="[0-9]{6}" maxLength={6} value={code}
+          onChange={(event) => setCode(event.target.value.replace(/[^0-9]/g, ''))} />
+        {authError && <p className="resource-error" role="alert">{authError}</p>}
+        <div className="otp-actions">
+          <Button type="button" variant="outline" onClick={() => otpDialog.current?.close()}>취소</Button>
+          <Button type="submit" disabled={authenticating || code.length !== 6}>인증</Button>
+        </div>
+      </form>
+    </dialog>
     <div className="heading">
       <div className="status-overview"><h1>서버 상태</h1><p className={status.error ? 'update resource-error' : 'update'} role="status">
         {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
@@ -147,8 +216,8 @@ function Dashboard() {
           <Badge variant="outline" className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>
             <span className="dot" aria-hidden="true" />{reachable === undefined ? '확인 중' : reachable ? '정상' : '오프라인'}
           </Badge>
-          {'port' in service && (
-            <a className="service-link" href={adminUrls[service.id] ?? `${service.scheme}://${serviceHost}:${service.port}/`}
+          {admin && 'port' in service && (
+            <a className="service-link" href={admin.adminUrls[service.id] ?? `${service.scheme}://${admin.serviceHost ?? window.location.hostname}:${service.port}/`}
               aria-label={`${service.name} 관리 화면`} target="_blank" rel="noreferrer">관리 화면</a>
           )}
         </li>;

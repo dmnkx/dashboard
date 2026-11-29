@@ -34,3 +34,9 @@ docker compose -f compose.yaml -f compose.proxy.yaml up -d --build
 Set the Nginx Proxy Manager upstream scheme to `http`, host to `dashboard`, and port to `3000`.
 
 For normal access, bookmark the HTTPS URL configured on the proxy host. Users can open that URL without Tailscale and sign in with the proxy access-list credentials. Set `DASHBOARD_PROXY_URL` and `DASHBOARD_PORTAINER_URL` to the full HTTPS URLs of the two management proxy hosts. Where a URL is unset, its link uses the corresponding management port on `DASHBOARD_SERVICE_HOST` or on the dashboard hostname. Keep the dashboard container port private when exposing the proxy publicly.
+
+## Dashboard administrator mode
+
+The OTP button accepts a six-digit TOTP from your authenticator. The HTTPS dashboard session lasts one hour. The logout button ends it immediately. Management links appear only during that session. The management services still enforce their own login and proxy access rules for anyone visiting them directly.
+
+Store a randomly generated Base32 TOTP secret in a password manager and place a copy in the Compose `dashboard-secrets` volume as `totp`. The file must be readable by the container user (UID 65534). The dashboard mounts the volume read-only and reads the secret at startup. Restart the dashboard after rotating the secret in the volume and authenticator.

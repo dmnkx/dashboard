@@ -1,5 +1,9 @@
+import base64
+import binascii
 import errno
+import hmac
 import os
+import secrets
 import shutil
 import socket
 import time
@@ -7,9 +11,10 @@ from pathlib import Path
 from threading import Lock
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
 
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
@@ -23,6 +28,51 @@ SERVICES = {
 }
 
 app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None)
+
+OTP_FILE = Path('/run/dashboard-secrets/totp')
+ADMIN_COOKIE = 'dashboard_admin'
+SESSION_SECONDS = 3600
+ATTEMPT_LIMIT = 5
+ATTEMPT_WINDOW = 60
+admin_lock = Lock()
+admin_sessions = {}
+otp_attempts = []
+last_accepted_step = -1
+no_store = {'Cache-Control': 'no-store'}
+
+
+def load_otp_secret():
+    try:
+        encoded = OTP_FILE.read_text().strip().upper()
+        decoded = base64.b32decode(encoded + '=' * (-len(encoded) % 8))
+        return decoded if len(decoded) >= 16 else None
+    except (OSError, ValueError, binascii.Error):
+        return None
+
+
+otp_secret = load_otp_secret()
+
+
+class OtpLogin(BaseModel):
+    code: str = Field(pattern=r'^[0-9]{6}$')
+
+
+def totp_code(secret, step):
+    digest = hmac.digest(secret, step.to_bytes(8, 'big'), 'sha1')
+    offset = digest[-1] & 0x0F
+    number = int.from_bytes(digest[offset:offset + 4], 'big') & 0x7FFFFFFF
+    return f'{number % 1_000_000:06d}'
+
+
+def admin_config(expires_in):
+    return {
+        'expiresIn': expires_in,
+        'serviceHost': SERVICE_HOST or None,
+        'adminUrls': {
+            'proxy': os.environ.get('DASHBOARD_PROXY_URL') or None,
+            'portainer': os.environ.get('DASHBOARD_PORTAINER_URL') or None,
+        },
+    }
 
 
 def cpu_times():
@@ -104,14 +154,56 @@ def status():
 
 
 @app.get('/api/config')
-def config():
-    return JSONResponse({
-        'serviceHost': SERVICE_HOST or None,
-        'adminUrls': {
-            'proxy': os.environ.get('DASHBOARD_PROXY_URL') or None,
-            'portainer': os.environ.get('DASHBOARD_PORTAINER_URL') or None,
-        },
-    }, headers={'Cache-Control': 'no-store'})
+def config(request: Request):
+    token = request.cookies.get(ADMIN_COOKIE)
+    with admin_lock:
+        remaining = int(admin_sessions.get(token, 0) - time.monotonic())
+        if remaining <= 0:
+            admin_sessions.pop(token, None)
+    return JSONResponse(admin_config(remaining) if remaining > 0 else None, headers=no_store)
+
+
+@app.post('/api/admin/session')
+def login(body: OtpLogin, request: Request):
+    global last_accepted_step
+    if otp_secret is None:
+        return JSONResponse({'detail': '관리자 OTP가 설정되지 않았습니다.'}, status_code=503, headers=no_store)
+
+    with admin_lock:
+        now = time.monotonic()
+        otp_attempts[:] = [attempt for attempt in otp_attempts if now - attempt < ATTEMPT_WINDOW]
+        if len(otp_attempts) >= ATTEMPT_LIMIT:
+            return JSONResponse({'detail': '잠시 후 다시 시도하세요.'}, status_code=429, headers=no_store)
+
+        step = int(time.time()) // 30
+        accepted_step = next((
+            candidate for candidate in (step, step - 1, step + 1)
+            if candidate > last_accepted_step and hmac.compare_digest(body.code, totp_code(otp_secret, candidate))
+        ), None)
+        if accepted_step is None:
+            otp_attempts.append(now)
+            return JSONResponse({'detail': '유효한 새 OTP 코드를 입력하세요.'}, status_code=401, headers=no_store)
+
+        last_accepted_step = accepted_step
+        for token, expiration in list(admin_sessions.items()):
+            if expiration <= now:
+                del admin_sessions[token]
+        admin_sessions.pop(request.cookies.get(ADMIN_COOKIE), None)
+        token = secrets.token_urlsafe(32)
+        admin_sessions[token] = now + SESSION_SECONDS
+
+    response = JSONResponse(admin_config(SESSION_SECONDS), headers=no_store)
+    response.set_cookie(ADMIN_COOKIE, token, max_age=SESSION_SECONDS, secure=True, httponly=True, samesite='strict')
+    return response
+
+
+@app.delete('/api/admin/session')
+def logout(request: Request):
+    with admin_lock:
+        admin_sessions.pop(request.cookies.get(ADMIN_COOKIE), None)
+    response = JSONResponse(None, headers=no_store)
+    response.delete_cookie(ADMIN_COOKIE, secure=True, httponly=True, samesite='strict')
+    return response
 
 
 if DIST.is_dir():
