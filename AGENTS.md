@@ -23,4 +23,8 @@ The repository has no automated test runner, coverage threshold, or dedicated li
 
 ## Issues, Commits, and Pull Requests
 
-Open a GitHub issue before starting each requested dashboard change. Use concise, imperative commit subjects, such as `Smooth the dashboard refresh gauge`. After validation, push the commit, post the result and commit link on the issue, and close it. Leave blocked work open. If opening a pull request, link the issue, summarize the change, report verification, and include screenshots for visual changes when available.
+Open a GitHub issue before starting each requested dashboard change. Write issue titles, bodies, completion comments, and commit subjects and bodies in Korean. Keep commit subjects concise, such as `새로고침 게이지 애니메이션 개선`.
+
+Make the issue understandable on its own. Record the affected area, observed behavior or request context, reproduction steps when applicable, expected behavior, and acceptance criteria. After validation, push the commit and add a Korean completion comment describing the cause if confirmed, what changed, verification steps and results, outstanding limitations if any, and a commit link. Close completed issues and leave blocked issues open with the blocker recorded.
+
+If opening a pull request, link the issue, summarize the change, report verification, and include screenshots for visual changes when available.
