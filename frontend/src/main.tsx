@@ -162,7 +162,7 @@ function Dashboard() {
     </section>
     <section aria-labelledby="repository">
       <h2 id="repository">저장소</h2>
-      <Card className="repository-card" size="sm"><CardContent className="repository-content"><div className="service-icon">GH</div>
+      <Card className="repository-card ring-0" size="sm"><CardContent className="repository-content"><div className="service-icon">GH</div>
         <div className="repository-name"><CardTitle>GitHub</CardTitle><p>dmnkx/dashboard</p></div>
         <Button variant="outline" size="sm" render={<a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer" />}>저장소 열기<ArrowUpRight size={14} /></Button>
       </CardContent></Card>
