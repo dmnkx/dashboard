@@ -21,6 +21,8 @@ button:disabled { opacity: .8; cursor: progress; }
 .heading { margin: clamp(2rem, 6vw, 4.8rem) 0 2.35rem; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.1rem; }
 h1 { margin: 0; font-size: clamp(2.5rem, 7vw, 4.6rem); line-height: 1.08; letter-spacing: -.065em; }
 .update { margin: .7rem 0 0; color: #adc0c1; }
+.status-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem; }
+.resource-error { color: #ffc0b2; font-size: .875rem; }
 .summary, .connection { display: inline-flex; align-items: center; gap: .55rem; color: #adc0c1; }
 .summary { padding: .5rem .8rem; border: 1px solid #3b5054; border-radius: 3rem; }
 .dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
@@ -43,7 +45,7 @@ h2 { margin: 2.3rem 0 .8rem; font-size: 1.1rem; }
 @media (max-width: 36rem) {
   .top { display: grid; grid-template-columns: 1fr auto; gap: .55rem; padding: .7rem 0; }
   .top button { grid-column: 2; grid-row: 1; }
-  .top-metrics { grid-column: 1 / -1; margin: 0; }
+  .top-metrics, .resource-error { grid-column: 1 / -1; margin: 0; }
   .services li { grid-template-columns: minmax(0, 1fr) auto; }
   .services a { grid-column: 1; justify-self: start; }
 }

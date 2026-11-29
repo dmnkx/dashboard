@@ -5,10 +5,12 @@ import './style.css';
 type Usage = { used: number; total: number };
 type Service = 'postgresql' | 'proxy' | 'portainer';
 type AdminUrls = Partial<Record<Exclude<Service, 'postgresql'>, string | null>>;
-type Snapshot = {
+type Metrics = {
   cpu: number | null;
   memory: Usage;
   disk: Usage;
+};
+type ServerStatus = {
   uptime: number;
   services: Record<Service, boolean>;
 };
@@ -18,7 +20,8 @@ const serviceList = [
   { id: 'proxy', name: 'Nginx Proxy Manager', role: '리버스 프록시', scheme: 'http', port: 81 },
   { id: 'portainer', name: 'Portainer', role: '컨테이너 관리', scheme: 'https', port: 9443 },
 ] as const;
-const refreshSeconds = 5;
+const metricsRefreshSeconds = 5;
+const statusRefreshSeconds = 60;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -37,12 +40,60 @@ function Metric({ label, percent, detail }: { label: string; percent: number | n
   </div>;
 }
 
-function Dashboard() {
-  const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
+function useRefresh<T>(endpoint: string) {
+  const [snapshot, setSnapshot] = useState<T | null>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      setLoading(true);
+      try {
+        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+        const response = await fetch(endpoint, { signal, cache: 'no-store' });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const next: T = await response.json();
+        if (controller.signal.aborted) return;
+        setSnapshot(next);
+        setUpdated(new Date());
+        setError(false);
+      } catch {
+        if (!controller.signal.aborted) setError(true);
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [endpoint, refresh]);
+
+  const requestRefresh = () => setRefresh((value) => value + 1);
+  return { snapshot, updated, error, loading, refresh, requestRefresh };
+}
+
+function RefreshButton({ label, seconds, cycle }: {
+  label: string;
+  seconds: number;
+  cycle: ReturnType<typeof useRefresh<unknown>>;
+}) {
+  return <button className="refresh-button" type="button" onClick={cycle.requestRefresh}
+    disabled={cycle.loading} aria-label={label}>
+    {cycle.loading ? '갱신 중' : label}
+    <span className="refresh-track" aria-hidden="true">
+      {cycle.loading ? <span className="refresh-fill" /> : (
+        <span key={cycle.refresh} className="refresh-fill refresh-countdown"
+          style={{ animationDuration: `${seconds}s` }} onAnimationEnd={cycle.requestRefresh} />
+      )}
+    </span>
+  </button>;
+}
+
+function Dashboard() {
+  const metrics = useRefresh<Metrics>('/api/metrics');
+  const status = useRefresh<ServerStatus>('/api/services');
   const [adminUrls, setAdminUrls] = useState<AdminUrls>({});
   const [serviceHost, setServiceHost] = useState(window.location.hostname);
 
@@ -58,31 +109,7 @@ function Dashboard() {
     return () => controller.abort();
   }, []);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      setLoading(true);
-      try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
-        const response = await fetch('/api/status', { signal, cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const next: Snapshot = await response.json();
-        if (controller.signal.aborted) return;
-        setSnapshot(next);
-        setUpdated(new Date());
-        setError(false);
-      } catch {
-        if (!controller.signal.aborted) setError(true);
-      } finally {
-        if (!controller.signal.aborted) setLoading(false);
-      }
-    }
-    void load();
-    return () => controller.abort();
-  }, [refresh]);
-
-  const requestRefresh = () => setRefresh((value) => value + 1);
-  const responsive = snapshot ? Object.values(snapshot.services).filter(Boolean).length : null;
+  const responsive = status.snapshot ? Object.values(status.snapshot.services).filter(Boolean).length : null;
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
 
@@ -90,35 +117,31 @@ function Dashboard() {
     <header className="top">
       <div className="identity"><span className="mark" aria-hidden="true">D</span> DMNKX</div>
       <dl className="top-metrics" aria-label="시스템 리소스">
-        <Metric label="CPU" percent={snapshot?.cpu ?? null} />
-        <Metric label="메모리" percent={ratio(snapshot?.memory)} detail={capacity(snapshot?.memory)} />
-        <Metric label="디스크" percent={ratio(snapshot?.disk)} detail={capacity(snapshot?.disk)} />
+        <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
+        <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
+        <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />
       </dl>
-      <button className="refresh-button" type="button" onClick={requestRefresh} disabled={loading}>
-        {loading ? '갱신 중' : '새로고침'}
-        <span className="refresh-track" aria-hidden="true">
-          {loading ? <span className="refresh-fill refresh-full" /> : (
-            <span key={refresh} className="refresh-fill refresh-countdown"
-              style={{ animationDuration: `${refreshSeconds}s` }} onAnimationEnd={requestRefresh} />
-          )}
-        </span>
-      </button>
+      {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
+      <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
     </header>
     <div className="heading">
       <div><h1>서버 상태</h1><p className="update" role="status">
-        {error ? (updated ? `갱신 실패 · 마지막 응답 ${clock.format(updated)}` : '서버 상태를 불러오지 못했습니다.')
-          : updated ? `마지막 갱신 ${clock.format(updated)} · 자동 갱신 ${refreshSeconds}초` : '서버 상태 확인 중'}
+        {status.error ? (status.updated ? `갱신 실패 · 마지막 응답 ${clock.format(status.updated)}` : '서버 상태를 불러오지 못했습니다.')
+          : status.updated ? `마지막 갱신 ${clock.format(status.updated)} · 자동 갱신 1분` : '서버 상태 확인 중'}
       </p></div>
-      <div className="summary"><span className={`dot ${!error && responsive === 3 ? 'healthy' : ''}`} />
-        {responsive === null ? '서비스 확인 중' : `${responsive} / 3 서비스 연결 가능`}
+      <div className="status-actions">
+        <div className="summary"><span className={`dot ${!status.error && responsive === serviceList.length ? 'healthy' : ''}`} />
+          {responsive === null ? '서비스 확인 중' : `${responsive} / ${serviceList.length} 서비스 연결 가능`}
+        </div>
+        <RefreshButton label="서버 상태 새로고침" seconds={statusRefreshSeconds} cycle={status} />
       </div>
     </div>
-    <p className="uptime">가동 시간 <strong>{snapshot ? formatUptime(snapshot.uptime) : '—'}</strong></p>
+    <p className="uptime">가동 시간 <strong>{status.snapshot ? formatUptime(status.snapshot.uptime) : '—'}</strong></p>
     <section aria-labelledby="services">
       <h2 id="services">서비스</h2>
       <ul className="services">
         {serviceList.map((service) => {
-          const reachable = snapshot?.services[service.id];
+          const reachable = status.snapshot?.services[service.id];
           return <li key={service.id}>
             <div className="service-name"><strong>{service.name}</strong><span>{service.role}</span></div>
             <span className={`connection ${reachable === true ? 'connected' : reachable === false ? 'offline' : ''}`}>

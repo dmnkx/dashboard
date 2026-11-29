@@ -61,19 +61,38 @@ def accepts_connections(address):
         return False
 
 
-@app.get('/api/status')
-def status():
+def read_metrics():
     memory = dict(line.split(':', 1) for line in (PROC / 'meminfo').read_text().splitlines())
     total = int(memory['MemTotal'].split()[0]) * 1024
     available = int(memory['MemAvailable'].split()[0]) * 1024
     disk = shutil.disk_usage(DISK)
-    return JSONResponse({
+    return {
         'cpu': cpu.read(),
         'memory': {'used': total - available, 'total': total},
         'disk': {'used': disk.used, 'total': disk.total},
+    }
+
+
+def read_server_status():
+    return {
         'uptime': int(float((PROC / 'uptime').read_text().split()[0])),
         'services': {name: accepts_connections(address) for name, address in SERVICES.items()},
-    }, headers={'Cache-Control': 'no-store'})
+    }
+
+
+@app.get('/api/metrics')
+def metrics():
+    return JSONResponse(read_metrics(), headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/api/services')
+def services():
+    return JSONResponse(read_server_status(), headers={'Cache-Control': 'no-store'})
+
+
+@app.get('/api/status')
+def status():
+    return JSONResponse({**read_metrics(), **read_server_status()}, headers={'Cache-Control': 'no-store'})
 
 
 @app.get('/api/config')
