@@ -67,6 +67,35 @@ main { width: min(72rem, 100%); margin: auto; padding: 0 clamp(.75rem, 4vw, 2rem
 
 .refresh-button:hover { background: #171717; color: #fff; }
 
+.refresh-button-circle {
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.refresh-ring {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-width: 1.75;
+  transform: rotate(-90deg);
+}
+
+.refresh-ring-track { stroke: #525252; }
+.refresh-ring-fill { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: 0; stroke-linecap: round; }
+.refresh-ring-countdown { animation: refresh-ring-countdown linear both; }
+
+@keyframes refresh-ring-countdown {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
 .refresh-track {
   position: absolute;
   inset: auto .55rem .24rem;
@@ -214,7 +243,6 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
   border-top: 1px solid #292929;
 }
 .home-status-bar .top-metrics { margin: 0; }
-.home-status-bar .refresh-button { min-height: 2rem; padding-block: .2rem .4rem; font-size: .75rem; }
 
 .dashboard-link {
   display: flex;

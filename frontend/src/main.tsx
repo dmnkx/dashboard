@@ -84,20 +84,32 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
   return { snapshot, updated, error, loading, refresh, requestRefresh };
 }
 
-function RefreshButton({ label, seconds, cycle }: {
+function RefreshButton({ label, seconds, cycle, circular = false }: {
   label: string;
   seconds: number;
   cycle: ReturnType<typeof useRefresh<unknown>>;
+  circular?: boolean;
 }) {
-  return <Button className="refresh-button" variant="outline" type="button" onClick={cycle.requestRefresh}
-    disabled={cycle.loading} aria-label={label}>
-    <RefreshCw size={14} aria-hidden="true" />{cycle.loading ? '갱신 중' : label}
-    <span className="refresh-track" aria-hidden="true">
-      {cycle.loading ? <span className="refresh-fill" /> : (
-        <span key={cycle.refresh} className="refresh-fill refresh-countdown"
+  return <Button className={circular ? 'refresh-button refresh-button-circle' : 'refresh-button'}
+    variant="outline" size={circular ? 'icon' : 'default'} type="button" onClick={cycle.requestRefresh}
+    disabled={cycle.loading} aria-label={label} aria-busy={cycle.loading} title={circular ? label : undefined}>
+    <RefreshCw size={14} aria-hidden="true" />
+    {circular ? (
+      <svg className="refresh-ring" viewBox="0 0 32 32" aria-hidden="true">
+        <circle className="refresh-ring-track" cx="16" cy="16" r="13" />
+        <circle key={cycle.refresh} cx="16" cy="16" r="13" pathLength={1}
+          className={cycle.loading ? 'refresh-ring-fill' : 'refresh-ring-fill refresh-ring-countdown'}
           style={{ animationDuration: `${seconds}s` }} onAnimationEnd={cycle.requestRefresh} />
-      )}
-    </span>
+      </svg>
+    ) : <>
+      {cycle.loading ? '갱신 중' : label}
+      <span className="refresh-track" aria-hidden="true">
+        {cycle.loading ? <span className="refresh-fill" /> : (
+          <span key={cycle.refresh} className="refresh-fill refresh-countdown"
+            style={{ animationDuration: `${seconds}s` }} onAnimationEnd={cycle.requestRefresh} />
+        )}
+      </span>
+    </>}
   </Button>;
 }
 
@@ -169,7 +181,7 @@ function DashboardLayout({ admin, identity, path, navigate }: {
         <Metric label="디스크" percent={ratio(metrics.snapshot?.disk)} detail={capacity(metrics.snapshot?.disk)} />
       </dl>
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
-      <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
+      <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} circular />
     </footer>
   </div>;
 }
