@@ -2,13 +2,18 @@ import base64
 import binascii
 import errno
 import hmac
+import json
 import os
+import re
 import secrets
 import shutil
 import socket
 import time
 from pathlib import Path
 from threading import Lock
+from urllib.error import HTTPError, URLError
+from urllib.parse import quote, urlencode
+from urllib.request import Request as HttpRequest, urlopen
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -51,6 +56,122 @@ def load_otp_secret():
 
 
 otp_secret = load_otp_secret()
+
+TODOIST_FILE = Path('/run/dashboard-secrets/todoist')
+TODOIST_API = 'https://api.todoist.com/api/v1'
+TODOIST_FILTER = os.environ.get('DASHBOARD_TODOIST_FILTER') or 'today | overdue'
+TODOIST_PUBLIC_LABEL = os.environ.get('DASHBOARD_TODOIST_PUBLIC_LABEL') or '공개'
+TODOIST_TASK_SECONDS = 30
+TODOIST_PROJECT_SECONDS = 300
+TODOIST_MAX_PAGES = 5
+TODOIST_TASK_ID = re.compile(r'^[0-9A-Za-z_-]{1,64}$')
+todoist_lock = Lock()
+todoist_cache = {}
+
+
+def load_todoist_token():
+    try:
+        token = TODOIST_FILE.read_text().strip()
+        return token or None
+    except OSError:
+        return None
+
+
+todoist_token = load_todoist_token()
+
+
+class TodoistError(Exception):
+    def __init__(self, detail, status_code=502):
+        super().__init__(detail)
+        self.detail = detail
+        self.status_code = status_code
+
+
+def todoist_request(path, params=None, method='GET'):
+    url = f'{TODOIST_API}{path}' + (f'?{urlencode(params)}' if params else '')
+    request = HttpRequest(url, method=method, headers={'Authorization': f'Bearer {todoist_token}'})
+    try:
+        with urlopen(request, timeout=8) as response:
+            body = response.read()
+    except HTTPError as error:
+        if error.code in (401, 403):
+            raise TodoistError('Todoist 토큰이 거부되었습니다. 토큰을 확인하세요.') from None
+        if error.code == 404:
+            raise TodoistError('Todoist에서 해당 할 일을 찾지 못했습니다.', 404) from None
+        if error.code == 429:
+            raise TodoistError('Todoist 요청 한도를 넘었습니다. 잠시 후 다시 시도하세요.', 429) from None
+        raise TodoistError(f'Todoist 응답 오류 (HTTP {error.code})') from None
+    except (URLError, TimeoutError, OSError):
+        raise TodoistError('Todoist에 연결하지 못했습니다.') from None
+    return json.loads(body) if body else None
+
+
+def todoist_paginated(path, params=None):
+    results, cursor = [], None
+    for _ in range(TODOIST_MAX_PAGES):
+        page = todoist_request(path, {**(params or {}), 'limit': 200, **({'cursor': cursor} if cursor else {})})
+        results.extend(page.get('results', []))
+        cursor = page.get('next_cursor')
+        if not cursor:
+            break
+    return results
+
+
+def todoist_cached(key, seconds, load):
+    now = time.monotonic()
+    with todoist_lock:
+        cached = todoist_cache.get(key)
+        if cached and now - cached[0] < seconds:
+            return cached[1]
+    value = load()
+    with todoist_lock:
+        todoist_cache[key] = (now, value)
+    return value
+
+
+def todoist_label_filter(label):
+    # 라벨 이름의 공백과 특수 문자는 Todoist 필터 문법에서 역슬래시로 이스케이프합니다.
+    return '@' + re.sub(r'([\\\s&|!(),])', r'\\\1', label)
+
+
+def todoist_query(admin):
+    return TODOIST_FILTER if admin else f'({TODOIST_FILTER}) & {todoist_label_filter(TODOIST_PUBLIC_LABEL)}'
+
+
+def todoist_task_view(task, projects):
+    due = task.get('due') or None
+    deadline = task.get('deadline') or None
+    return {
+        'id': task['id'],
+        'content': task.get('content', ''),
+        'description': task.get('description') or '',
+        'priority': task.get('priority', 1),
+        'due': due and {
+            'date': due.get('date'),
+            'string': due.get('string'),
+            'isRecurring': bool(due.get('is_recurring')),
+        },
+        'deadline': deadline and deadline.get('date'),
+        'project': projects.get(task.get('project_id')),
+        'labels': task.get('labels', []),
+        'public': TODOIST_PUBLIC_LABEL in task.get('labels', []),
+        'order': task.get('day_order', 0) if task.get('day_order', -1) >= 0 else task.get('child_order', 0),
+    }
+
+
+def read_todoist_tasks(admin):
+    query = todoist_query(admin)
+    tasks = todoist_cached(('tasks', query), TODOIST_TASK_SECONDS,
+                           lambda: todoist_paginated('/tasks/filter', {'query': query}))
+    projects = todoist_cached('projects', TODOIST_PROJECT_SECONDS,
+                              lambda: {project['id']: project.get('name') for project in todoist_paginated('/projects')})
+    return [todoist_task_view(task, projects) for task in tasks if not task.get('checked')]
+
+
+def clear_todoist_tasks():
+    with todoist_lock:
+        for key in [key for key in todoist_cache if key != 'projects']:
+            del todoist_cache[key]
 
 
 class OtpLogin(BaseModel):
@@ -211,12 +332,51 @@ def logout(request: Request):
     return response
 
 
+@app.get('/api/todoist/tasks')
+def todoist_tasks(request: Request):
+    admin = admin_session_remaining(request) > 0
+    base = {'admin': admin, 'publicLabel': TODOIST_PUBLIC_LABEL}
+    if todoist_token is None:
+        return JSONResponse({**base, 'configured': False, 'tasks': []}, headers=no_store)
+    try:
+        return JSONResponse({**base, 'configured': True, 'tasks': read_todoist_tasks(admin)}, headers=no_store)
+    except TodoistError as error:
+        return JSONResponse({'detail': error.detail}, status_code=error.status_code, headers=no_store)
+
+
+def change_todoist_task(request, task_id, action):
+    if admin_session_remaining(request) <= 0:
+        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
+    if todoist_token is None:
+        return JSONResponse({'detail': 'Todoist 토큰이 설정되지 않았습니다.'}, status_code=503, headers=no_store)
+    if not TODOIST_TASK_ID.match(task_id):
+        return JSONResponse({'detail': '잘못된 할 일 id입니다.'}, status_code=400, headers=no_store)
+    try:
+        todoist_request(f'/tasks/{quote(task_id, safe="")}/{action}', method='POST')
+    except TodoistError as error:
+        return JSONResponse({'detail': error.detail}, status_code=error.status_code, headers=no_store)
+    finally:
+        clear_todoist_tasks()
+    return JSONResponse(None, headers=no_store)
+
+
+@app.post('/api/todoist/tasks/{task_id}/close')
+def close_todoist_task(task_id: str, request: Request):
+    return change_todoist_task(request, task_id, 'close')
+
+
+@app.post('/api/todoist/tasks/{task_id}/reopen')
+def reopen_todoist_task(task_id: str, request: Request):
+    return change_todoist_task(request, task_id, 'reopen')
+
+
 if DIST.is_dir():
     app.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')
 
     @app.get('/')
     @app.get('/status')
     @app.get('/github')
+    @app.get('/todoist')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

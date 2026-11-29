@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, LogOut, RefreshCw, Search, Server,
+  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, RefreshCw, Search, Server,
   ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
+import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import './shadcn.css';
@@ -43,6 +44,7 @@ const dashboardRepositoryUrl = 'https://github.com/dmnkx/dashboard';
 const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noreferrer');
 const metricsRefreshSeconds = 5;
 const statusRefreshSeconds = 60;
+const todoistRefreshSeconds = 60;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -65,6 +67,7 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
   const [snapshot, setSnapshot] = useState<T | null>(null);
   const [updated, setUpdated] = useState<Date | null>(null);
   const [error, setError] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [refresh, setRefresh] = useState(0);
 
@@ -75,14 +78,21 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
         const response = await fetch(endpoint, { signal, cache: 'no-store' });
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        if (!response.ok) {
+          const body = await response.json().catch(() => null);
+          throw new Error(typeof body?.detail === 'string' ? body.detail : `HTTP ${response.status}`);
+        }
         const next: T = await response.json();
         if (controller.signal.aborted) return;
         setSnapshot(next);
         setUpdated(new Date());
         setError(false);
-      } catch {
-        if (!controller.signal.aborted) setError(true);
+        setErrorMessage(null);
+      } catch (reason) {
+        if (controller.signal.aborted) return;
+        setError(true);
+        setErrorMessage(reason instanceof Error && !reason.message.startsWith('HTTP') && reason.name !== 'TimeoutError'
+          ? reason.message : null);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -92,7 +102,7 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
   }, [endpoint, refresh, authenticated]);
 
   const requestRefresh = useCallback(() => setRefresh((value) => value + 1), []);
-  return { snapshot, updated, error, loading, refresh, requestRefresh };
+  return { snapshot, updated, error, errorMessage, loading, refresh, requestRefresh };
 }
 
 function RefreshButton({ label, seconds, cycle, circular = false }: {
@@ -128,6 +138,7 @@ const dashboardViews = {
   '/': { label: '홈', icon: House, keywords: ['home', '시작'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
+  '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
@@ -291,6 +302,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
       <div className="vsc-content">
         {path === '/status' && <StatusPanel admin={admin} refreshSignal={statusRefreshSignal} />}
         {path === '/github' && <GitHubPanel />}
+        {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
       </div>
     </main>
@@ -335,6 +347,25 @@ function WelcomePanel({ navigate }: { navigate: Navigate }) {
       </ul>
     </section>
   </div>;
+}
+
+function TodoistView({ admin }: { admin: AdminSession | null }) {
+  const todoist = useRefresh<TodoistSnapshot>('/api/todoist/tasks', Boolean(admin));
+  const message = todoist.error
+    ? `${todoist.errorMessage ?? '할 일을 불러오지 못했습니다.'}${todoist.updated ? ` · 마지막 응답 ${clock.format(todoist.updated)}` : ''}`
+    : null;
+  // 관리자 세션이 바뀌면 이전 권한으로 받은 목록을 보여 주지 않습니다.
+  const snapshot = todoist.snapshot && todoist.snapshot.admin === Boolean(admin) ? todoist.snapshot : null;
+
+  return <>
+    <div className="heading">
+      <p className="update" role="status">
+        {snapshot?.configured ? `할 일 ${snapshot.tasks.length}개` : todoist.loading ? '할 일 확인 중' : ''}
+      </p>
+      <RefreshButton label="할 일 새로고침" seconds={todoistRefreshSeconds} cycle={todoist} />
+    </div>
+    <TodoistPanel snapshot={snapshot} error={message} onChanged={todoist.requestRefresh} />
+  </>;
 }
 
 function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; refreshSignal: number }) {
