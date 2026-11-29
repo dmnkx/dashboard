@@ -7,7 +7,19 @@ main { width: min(72rem, 100%); margin: auto; padding: 0 clamp(1.2rem, 5vw, 3.5r
 .mark { display: grid; place-items: center; width: 2rem; height: 2rem; background: #a1eac4; color: #172c22; border-radius: .45rem; }
 button, a { color: #a1eac4; }
 button { background: #203035; border: 1px solid #42595b; border-radius: .45rem; padding: .45rem .9rem; cursor: pointer; font: inherit; }
-button:disabled { opacity: .65; cursor: progress; }
+button:disabled { opacity: .8; cursor: progress; }
+.refresh-button { position: relative; min-width: 6rem; padding-bottom: .65rem; }
+.refresh-track { position: absolute; inset: auto .55rem .28rem; height: 3px; overflow: hidden; border-radius: 2px; background: #42595b; }
+.refresh-fill { display: block; height: 100%; background: #a1eac4; transform-origin: left; }
+.refresh-countdown { animation: refresh-countdown linear both; }
+@keyframes refresh-countdown {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .refresh-countdown { animation-timing-function: steps(5, end); }
+}
+
 :focus-visible { outline: 2px solid #a1eac4; outline-offset: 4px; }
 .heading { margin: clamp(2rem, 6vw, 4.8rem) 0 2.35rem; display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.1rem; }
 h1 { margin: 0; font-size: clamp(2.5rem, 7vw, 4.6rem); line-height: 1.08; letter-spacing: -.065em; }

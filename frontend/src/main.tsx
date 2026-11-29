@@ -54,10 +54,7 @@ function Dashboard() {
 
   useEffect(() => {
     const controller = new AbortController();
-    let running = false;
     async function load() {
-      if (running) return;
-      running = true;
       setLoading(true);
       try {
         const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
@@ -71,15 +68,14 @@ function Dashboard() {
       } catch {
         if (!controller.signal.aborted) setError(true);
       } finally {
-        running = false;
         if (!controller.signal.aborted) setLoading(false);
       }
     }
     void load();
-    const interval = window.setInterval(load, refreshSeconds * 1000);
-    return () => { controller.abort(); window.clearInterval(interval); };
+    return () => controller.abort();
   }, [refresh]);
 
+  const requestRefresh = () => setRefresh((value) => value + 1);
   const responsive = snapshot ? Object.values(snapshot.services).filter(Boolean).length : null;
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
@@ -92,12 +88,20 @@ function Dashboard() {
         <Metric label="메모리" percent={ratio(snapshot?.memory)} detail={capacity(snapshot?.memory)} />
         <Metric label="디스크" percent={ratio(snapshot?.disk)} detail={capacity(snapshot?.disk)} />
       </dl>
-      <button type="button" onClick={() => setRefresh((value) => value + 1)} disabled={loading}>새로고침</button>
+      <button className="refresh-button" type="button" onClick={requestRefresh} disabled={loading}>
+        {loading ? '갱신 중' : '새로고침'}
+        <span className="refresh-track" aria-hidden="true">
+          {loading ? <span className="refresh-fill refresh-full" /> : (
+            <span key={refresh} className="refresh-fill refresh-countdown"
+              style={{ animationDuration: `${refreshSeconds}s` }} onAnimationEnd={requestRefresh} />
+          )}
+        </span>
+      </button>
     </header>
     <div className="heading">
       <div><h1>서버 상태</h1><p className="update" role="status">
         {error ? (updated ? `갱신 실패 · 마지막 응답 ${clock.format(updated)}` : '서버 상태를 불러오지 못했습니다.')
-          : updated ? `마지막 갱신 ${clock.format(updated)} · ${refreshSeconds}초 간격` : '서버 상태 확인 중'}
+          : updated ? `마지막 갱신 ${clock.format(updated)} · 자동 갱신 ${refreshSeconds}초` : '서버 상태 확인 중'}
       </p></div>
       <div className="summary"><span className={`dot ${!error && responsive === 3 ? 'healthy' : ''}`} />
         {responsive === null ? '서비스 확인 중' : `${responsive} / 3 서비스 연결 가능`}
