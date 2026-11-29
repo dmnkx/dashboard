@@ -126,9 +126,72 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
   text-decoration: none;
 }
 .service-link:hover { text-decoration: underline; }
-.repository-section { margin-top: .8rem; }
-.repository-section h2 { margin: 0 0 .35rem; font-size: .875rem; }
-.home-nav { display: grid; gap: .4rem; margin-top: .8rem; }
+.home-shell {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: clamp(11rem, 22vw, 15rem) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: "header header" "menu content" "status status";
+}
+
+.home-header {
+  grid-area: header;
+  padding: .65rem 1rem;
+  background: #101010;
+  border-bottom: 1px solid #292929;
+}
+
+.home-nav {
+  grid-area: menu;
+  display: grid;
+  align-content: start;
+  gap: .3rem;
+  padding: .8rem .65rem;
+  background: #101010;
+  border-inline-end: 1px solid #292929;
+}
+
+.home-menu-link {
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  padding: .5rem .65rem;
+  border-radius: .35rem;
+  color: #d4d4d4;
+  font-size: .875rem;
+  text-decoration: none;
+}
+.home-menu-link svg { flex: none; }
+.home-menu-link:hover { background: #202020; color: #fff; }
+.home-menu-link[aria-current="page"] { background: #292929; color: #fff; font-weight: 650; }
+.home-menu-external { margin-inline-start: auto; }
+
+.home-content {
+  grid-area: content;
+  width: min(100%, 54rem);
+  margin: 0 auto;
+  padding: clamp(1rem, 4vw, 2rem);
+}
+.home-content h1 { font-size: 1.5rem; }
+.repository-section { margin-top: 1.3rem; }
+.repository-section h2 { margin: 0 0 .45rem; font-size: .875rem; }
+
+.home-status-bar {
+  grid-area: status;
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: .3rem 1rem;
+  padding: .3rem 1rem;
+  background: #101010;
+  border-top: 1px solid #292929;
+}
+.home-status-bar .top-metrics { margin: 0; }
+.home-status-bar .refresh-button { min-height: 2rem; padding-block: .2rem .4rem; font-size: .75rem; }
+
 .dashboard-link {
   display: flex;
   align-items: center;
@@ -149,6 +212,13 @@ h1 { margin: 0; font-size: 1.125rem; line-height: 1.35; }
   .top .refresh-button { grid-area: 1 / 2; }
   .top-metrics, .top .resource-error { grid-column: 1 / -1; margin: 0; }
   .top-metrics { gap: .2rem .65rem; }
+  .home-shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "header" "menu" "content" "status";
+  }
+  .home-nav { display: flex; flex-wrap: wrap; padding: .4rem .65rem; border-inline-end: 0; border-bottom: 1px solid #292929; }
+  .home-status-bar { justify-content: space-between; padding-inline: .65rem; }
 }
 
 @media (max-width: 24rem) {

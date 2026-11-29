@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ArrowUpRight, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Gauge, House, RefreshCw, Terminal, type LucideIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import './shadcn.css';
@@ -108,15 +108,41 @@ function Brand() {
 }
 
 type PageProps = { admin: AdminSession | null; identity: ReactNode };
+type HomeMenuItem = { href: string; label: string; icon: LucideIcon; current?: boolean; external?: boolean };
 
 function HomePage({ admin, identity }: PageProps) {
   const metrics = useRefresh<Metrics>('/api/metrics');
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
+  const cockpitUrl = admin?.adminUrls.cockpit;
+  const menu: HomeMenuItem[] = [
+    { href: '/', label: '홈', icon: House, current: true },
+    { href: '/status', label: '서버 상태', icon: Gauge },
+    ...(cockpitUrl ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal, external: true }] : []),
+  ];
 
-  return <main>
-    <header className="top">
-      {identity}
+  return <div className="home-shell">
+    <header className="home-header">{identity}</header>
+    <nav className="home-nav" aria-label="기능 메뉴">
+      {menu.map(({ href, label, icon: Icon, current, external }) => (
+        <a className="home-menu-link" href={href} key={label} aria-current={current ? 'page' : undefined}
+          target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+          <Icon size={16} aria-hidden="true" />
+          <span>{label}</span>
+          {external && <ArrowUpRight className="home-menu-external" size={13} aria-hidden="true" />}
+        </a>
+      ))}
+    </nav>
+    <main className="home-content">
+      <h1>홈</h1>
+      <section className="repository-section" aria-labelledby="repository-title">
+        <h2 id="repository-title">GitHub 저장소</h2>
+        <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
+          dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
+        </a>
+      </section>
+    </main>
+    <footer className="home-status-bar" aria-label="시스템 리소스 상태">
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
         <Metric label="메모리" percent={ratio(metrics.snapshot?.memory)} detail={capacity(metrics.snapshot?.memory)} />
@@ -124,24 +150,8 @@ function HomePage({ admin, identity }: PageProps) {
       </dl>
       {metrics.error && <span className="resource-error" role="status">리소스 갱신 실패</span>}
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} />
-    </header>
-    <nav className="home-nav" aria-label="대시보드 메뉴">
-      <a className="dashboard-link" href="/status">
-        서버 상태<ArrowUpRight size={14} aria-hidden="true" />
-      </a>
-      {admin?.adminUrls.cockpit && (
-        <a className="dashboard-link" href={admin.adminUrls.cockpit} target="_blank" rel="noreferrer">
-          Cockpit 관리 화면<ArrowUpRight size={14} aria-hidden="true" />
-        </a>
-      )}
-    </nav>
-    <section className="repository-section" aria-labelledby="repository-title">
-      <h2 id="repository-title">GitHub 저장소</h2>
-      <a className="dashboard-link" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-        dmnkx/dashboard<ArrowUpRight size={14} aria-hidden="true" />
-      </a>
-    </section>
-  </main>;
+    </footer>
+  </div>;
 }
 
 function StatusPage({ admin, identity }: PageProps) {
