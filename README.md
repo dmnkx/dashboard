@@ -10,6 +10,14 @@ docker compose up -d --build
 
 Open `http://127.0.0.1:3000/` on the Linux host. The service listens on loopback by default. To make it available on Tailscale, set `DASHBOARD_BIND` to the host's Tailscale IPv4 address. `DASHBOARD_PORT` can override the listening port and `DASHBOARD_SERVICE_HOST` can override the hostname used in the admin links.
 
+## Install as an app (PWA)
+
+The dashboard is a Progressive Web App. Over HTTPS, such as `https://dmnkx.com`, Chrome and Edge offer to install it from the address bar, and the command palette (`Ctrl+K`) lists **앱 설치** while installation is available. On iOS, open it in Safari and choose Share → Add to Home Screen.
+
+- `frontend/public/manifest.webmanifest` sets the name, the standalone display mode, the VSCode-style theme colors, the icons in `frontend/public/icons/`, and shortcuts to the 서버 상태, 할 일, 최신뉴스, and 포트폴리오 views.
+- `frontend/public/sw.js` serves hashed `/assets/*` files and icons cache-first and keeps the 60 newest assets. Navigation goes to the network first and falls back to the last fetched page when the device is offline. The service worker never handles `/api/`, `/mcp`, `/oauth/`, `/.well-known/`, or `/portfolio-files/` requests, so administrator data and tokens never reach the device cache.
+- The backend serves `/manifest.webmanifest` and `/sw.js` with `Cache-Control: no-cache` so that new deployments take effect immediately. To clear old caches, change `CACHE` in `sw.js`.
+
 ## Deploy with 1Password CLI
 
 The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` vault instead of a `.env` file. `dashboard.op.env` holds only `op://` secret references and the Compose file list, so it is safe to commit. The `DMNKX 대시보드 설정` item stores `DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, and `DASHBOARD_PORTAINER_URL`. The `DMNKX 대시보드 관리자 OTP` item stores the administrator TOTP secret, and the password field of the `Todoist Token` item stores the Todoist API token.

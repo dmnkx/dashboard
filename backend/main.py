@@ -646,6 +646,19 @@ if PORTFOLIO.is_dir():
 
 if DIST.is_dir():
     app.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')
+    if (DIST / 'icons').is_dir():
+        app.mount('/icons', StaticFiles(directory=DIST / 'icons'), name='icons')
+
+    # PWA: 매니페스트와 서비스 워커는 배포 즉시 반영되도록 매번 확인(no-cache)하게 합니다.
+    @app.get('/manifest.webmanifest')
+    def manifest():
+        return FileResponse(DIST / 'manifest.webmanifest', media_type='application/manifest+json',
+                            headers={'Cache-Control': 'no-cache'})
+
+    @app.get('/sw.js')
+    def service_worker():
+        return FileResponse(DIST / 'sw.js', media_type='text/javascript',
+                            headers={'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/'})
 
     @app.get('/')
     @app.get('/status')

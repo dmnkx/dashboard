@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "DMNKX 대시보드",
+  "short_name": "DMNKX",
+  "description": "MINIPC 서버 상태, 할 일, 최신뉴스, 포트폴리오를 보는 대시보드",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1f1f1f",
+  "theme_color": "#181818",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "서버 상태", "url": "/status", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "할 일", "url": "/todoist", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "최신뉴스", "url": "/news", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "포트폴리오", "url": "/portfolio", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

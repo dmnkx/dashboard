@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
+  ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
   ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
@@ -94,8 +94,10 @@ function useRefresh<T>(endpoint: string, authenticated = false) {
       } catch (reason) {
         if (controller.signal.aborted) return;
         setError(true);
-        setErrorMessage(reason instanceof Error && !reason.message.startsWith('HTTP') && reason.name !== 'TimeoutError'
-          ? reason.message : null);
+        // fetch가 TypeError를 던지면 네트워크 문제(오프라인 등)라 브라우저 영문 메시지 대신 안내 문구를 씁니다.
+        setErrorMessage(reason instanceof TypeError ? '서버에 연결할 수 없습니다. 네트워크 연결을 확인하세요.'
+          : reason instanceof Error && !reason.message.startsWith('HTTP') && reason.name !== 'TimeoutError'
+            ? reason.message : null);
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
@@ -179,6 +181,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   go: Go;
 }) {
   const metrics = useRefresh<Metrics>('/api/metrics');
+  const install = useInstallPrompt();
   const portfolio = useRefresh<{ items: PortfolioItem[] }>('/api/portfolio');
   const portfolioItems = portfolio.snapshot?.items ?? null;
   const readPortfolioId = () => new URLSearchParams(window.location.search).get('p');
@@ -222,6 +225,10 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   const requestMetricsRefresh = metrics.requestRefresh;
 
   const commands: PaletteCommand[] = [
+    ...(install ? [{
+      id: 'action:install', group: '동작', icon: Download, label: '앱 설치',
+      keywords: ['pwa', '설치', 'install', '홈 화면'], run: () => { void install(); },
+    }] : []),
     ...paths.map((destination) => {
       const view = dashboardViews[destination];
       return {
@@ -478,6 +485,34 @@ function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; ref
   </>;
 }
 
+type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
+
+// 브라우저가 PWA 설치를 제안할 수 있을 때만 설치 함수를 돌려줍니다(Chrome·Edge 등).
+function useInstallPrompt() {
+  const [promptEvent, setPromptEvent] = useState<InstallPromptEvent | null>(null);
+
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      setPromptEvent(event as InstallPromptEvent);
+    };
+    const onInstalled = () => setPromptEvent(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  if (!promptEvent) return null;
+  return async () => {
+    await promptEvent.prompt();
+    await promptEvent.userChoice.catch(() => undefined);
+    setPromptEvent(null);
+  };
+}
+
 function readDashboardPath(): DashboardPath {
   const pathname = window.location.pathname.replace(/\/$/, '');
   return Object.hasOwn(dashboardViews, pathname) ? pathname as DashboardPath : '/';
@@ -619,3 +654,10 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// PWA: HTTPS(또는 localhost)에서만 서비스 워커를 등록합니다. 데이터·인증 요청은 서비스 워커가 캐시하지 않습니다.
+if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
