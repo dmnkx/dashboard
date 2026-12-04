@@ -108,9 +108,14 @@ class TodoistError(Exception):
         self.status_code = status_code
 
 
-def todoist_request(path, params=None, method='GET'):
+def todoist_request(path, params=None, method='GET', body=None):
     url = f'{TODOIST_API}{path}' + (f'?{urlencode(params)}' if params else '')
-    request = HttpRequest(url, method=method, headers={'Authorization': f'Bearer {todoist_token}'})
+    headers = {'Authorization': f'Bearer {todoist_token}'}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers['Content-Type'] = 'application/json'
+    request = HttpRequest(url, data=data, method=method, headers=headers)
     try:
         with urlopen(request, timeout=8) as response:
             body = response.read()
@@ -170,19 +175,53 @@ def todoist_task_view(task, projects, public_ids):
         },
         'deadline': deadline and deadline.get('date'),
         'project': projects.get(task.get('project_id')),
+        'projectId': task.get('project_id'),
+        'sectionId': task.get('section_id') or None,
         'labels': task.get('labels', []),
         'public': task['id'] in public_ids,
         'order': task.get('day_order', 0) if task.get('day_order', -1) >= 0 else task.get('child_order', 0),
     }
 
 
+def todoist_projects():
+    return todoist_cached('projects', TODOIST_PROJECT_SECONDS,
+                          lambda: {project['id']: project.get('name') for project in todoist_paginated('/projects')})
+
+
+def todoist_sections():
+    return todoist_cached('sections', TODOIST_PROJECT_SECONDS, lambda: [
+        section for section in todoist_paginated('/sections')
+        if not section.get('is_archived') and not section.get('is_deleted')
+    ])
+
+
+def filter_project_names(query):
+    # `#이름`, `##이름` 형태로 필터에 적힌 프로젝트 이름을 꺼냅니다. 빈 섹션도 칸반 열로 보여 주기 위해 씁니다.
+    return {name.strip().lower() for name in re.findall(r'#{1,2}([^&|!()#]+)', query) if name.strip()}
+
+
+def board_sections(query, tasks, projects):
+    """칸반 열이 될 섹션을 돌려줍니다. 필터에 적힌 프로젝트와 할 일이 속한 프로젝트의 섹션만 씁니다."""
+    names = filter_project_names(query)
+    project_ids = {task.get('project_id') for task in tasks}
+    project_ids |= {project_id for project_id, name in projects.items() if (name or '').lower() in names}
+    sections = [section for section in todoist_sections() if section.get('project_id') in project_ids]
+    # Todoist 앱과 같은 순서: section_order, 같으면 order_key(분수 인덱스 문자열) 순입니다.
+    sections.sort(key=lambda section: ((projects.get(section['project_id']) or ''), section.get('section_order', 0),
+                                       section.get('order_key') or ''))
+    return [{'id': section['id'], 'name': section.get('name') or '', 'projectId': section['project_id'],
+             'project': projects.get(section['project_id'])} for section in sections]
+
+
 def read_todoist_tasks(admin):
     public_tasks = todoist_filter_tasks(TODOIST_PUBLIC_FILTER)
     tasks = todoist_filter_tasks(TODOIST_FILTER) if admin else public_tasks
     public_ids = {task['id'] for task in public_tasks}
-    projects = todoist_cached('projects', TODOIST_PROJECT_SECONDS,
-                              lambda: {project['id']: project.get('name') for project in todoist_paginated('/projects')})
-    return [todoist_task_view(task, projects, public_ids) for task in tasks if not task.get('checked')]
+    projects = todoist_projects()
+    open_tasks = [task for task in tasks if not task.get('checked')]
+    query = TODOIST_FILTER if admin else TODOIST_PUBLIC_FILTER
+    return ([todoist_task_view(task, projects, public_ids) for task in open_tasks],
+            board_sections(query, open_tasks, projects))
 
 
 def clear_todoist_tasks():
@@ -537,7 +576,8 @@ def todoist_tasks(request: Request):
     if todoist_token is None:
         return JSONResponse({**base, 'configured': False, 'tasks': []}, headers=no_store)
     try:
-        return JSONResponse({**base, 'configured': True, 'tasks': read_todoist_tasks(admin)}, headers=no_store)
+        tasks, sections = read_todoist_tasks(admin)
+        return JSONResponse({**base, 'configured': True, 'tasks': tasks, 'sections': sections}, headers=no_store)
     except TodoistError as error:
         return JSONResponse({'detail': error.detail}, status_code=error.status_code, headers=no_store)
 
@@ -561,6 +601,39 @@ def change_todoist_task(request, task_id, action):
 @app.post('/api/todoist/tasks/{task_id}/close')
 def close_todoist_task(task_id: str, request: Request):
     return change_todoist_task(request, task_id, 'close')
+
+
+class TodoistMove(BaseModel):
+    # sectionId가 없으면 섹션 밖(projectId 프로젝트 바로 아래)으로 옮깁니다.
+    sectionId: str | None = Field(default=None, max_length=64)
+    projectId: str = Field(min_length=1, max_length=64)
+
+
+@app.post('/api/todoist/tasks/{task_id}/move')
+def move_todoist_task(task_id: str, body: TodoistMove, request: Request):
+    if admin_session_remaining(request) <= 0:
+        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
+    if todoist_token is None:
+        return JSONResponse({'detail': 'Todoist 토큰이 설정되지 않았습니다.'}, status_code=503, headers=no_store)
+    if not TODOIST_TASK_ID.match(task_id):
+        return JSONResponse({'detail': '잘못된 할 일 id입니다.'}, status_code=400, headers=no_store)
+    try:
+        # 칸반에 보이는 섹션·프로젝트로만 옮기게 합니다.
+        if body.sectionId is not None:
+            section = next((section for section in todoist_sections() if section['id'] == body.sectionId), None)
+            if section is None or section.get('project_id') != body.projectId:
+                return JSONResponse({'detail': '알 수 없는 섹션입니다.'}, status_code=400, headers=no_store)
+            target = {'section_id': body.sectionId}
+        else:
+            if body.projectId not in todoist_projects():
+                return JSONResponse({'detail': '알 수 없는 프로젝트입니다.'}, status_code=400, headers=no_store)
+            target = {'project_id': body.projectId}
+        todoist_request(f'/tasks/{quote(task_id, safe="")}/move', method='POST', body=target)
+    except TodoistError as error:
+        return JSONResponse({'detail': error.detail}, status_code=error.status_code, headers=no_store)
+    finally:
+        clear_todoist_tasks()
+    return JSONResponse(None, headers=no_store)
 
 
 @app.post('/api/todoist/tasks/{task_id}/reopen')

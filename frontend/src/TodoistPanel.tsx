@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
 import { ArrowUpRight, CalendarClock, Circle, CircleCheck, Eye, Flag, Repeat, Undo2 } from 'lucide-react';
 
 export type TodoistTask = {
@@ -9,6 +9,8 @@ export type TodoistTask = {
   due: { date: string | null; string: string | null; isRecurring: boolean } | null;
   deadline: string | null;
   project: string | null;
+  projectId: string | null;
+  sectionId: string | null;
   labels: string[];
   public: boolean;
   order: number;
@@ -19,7 +21,12 @@ export type TodoistSnapshot = {
   configured: boolean;
   allPublic: boolean;
   tasks: TodoistTask[];
+  sections?: TodoistSection[];
 };
+
+export type TodoistSection = { id: string; name: string; projectId: string; project: string | null };
+
+type Column = { key: string; title: string; sectionId: string | null; tasks: TodoistTask[] };
 
 const todoistAppUrl = 'https://app.todoist.com/app/today';
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' });
@@ -54,6 +61,16 @@ function isOverdue(task: TodoistTask, today: string) {
 
 const dueKey = (task: TodoistTask) => task.due?.date ? localDateKey(parseDue(task.due.date)) : null;
 
+// Todoist 설명은 마크다운이라 카드에는 링크·강조·제목 기호를 걷어 낸 글자만 보여 줍니다.
+function plainText(markdown: string) {
+  return markdown
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/(\*\*|__|`)/g, '')
+    .replace(/^\s*[-*]\s+(\[[ x]\]\s+)?/gm, '· ')
+    .trim();
+}
+
 function sortTasks(tasks: TodoistTask[]) {
   return [...tasks].sort((a, b) =>
     (dueKey(a) ?? '').localeCompare(dueKey(b) ?? '')
@@ -69,6 +86,9 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   const [completed, setCompleted] = useState<TodoistTask[]>([]);
   const [pending, setPending] = useState<string | null>(null);
   const [actionError, setActionError] = useState('');
+  // 서버 응답이 오기 전에 옮긴 위치를 먼저 보여 줍니다(낙관적 갱신).
+  const [moved, setMoved] = useState<Record<string, string | null>>({});
+  const [dropTarget, setDropTarget] = useState<string | null>(null);
   const admin = snapshot?.admin ?? false;
   const wasAdmin = useRef(admin);
 
@@ -98,6 +118,37 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
     }
   }, [onChanged]);
 
+  const move = useCallback(async (task: TodoistTask, sectionId: string | null, projectId: string | null) => {
+    if (!projectId || (moved[task.id] ?? task.sectionId) === sectionId) return;
+    setPending(task.id);
+    setActionError('');
+    setMoved((map) => ({ ...map, [task.id]: sectionId }));
+    try {
+      const response = await fetch(`/api/todoist/tasks/${encodeURIComponent(task.id)}/move`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sectionId, projectId }),
+      });
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(typeof result?.detail === 'string' ? result.detail : '할 일을 옮기지 못했습니다.');
+      }
+      onChanged();
+    } catch (reason) {
+      setMoved((map) => {
+        const next = { ...map };
+        delete next[task.id];
+        return next;
+      });
+      setActionError(reason instanceof Error ? reason.message : '할 일을 옮기지 못했습니다.');
+    } finally {
+      setPending(null);
+    }
+  }, [moved, onChanged]);
+
+  // 새 목록을 받으면 낙관적 위치를 지웁니다.
+  useEffect(() => { setMoved({}); }, [snapshot]);
+
   if (!snapshot) {
     return <p className="update" role="status">{error ?? '할 일을 불러오는 중'}</p>;
   }
@@ -112,18 +163,45 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
 
   const today = localDateKey();
   const completedIds = new Set(completed.map((task) => task.id));
-  const tasks = sortTasks(snapshot.tasks.filter((task) => !completedIds.has(task.id)));
-  const groups = [
-    { id: 'overdue', title: '지난 할 일', tasks: tasks.filter((task) => isOverdue(task, today)) },
-    { id: 'today', title: '오늘', tasks: tasks.filter((task) => dueKey(task) === today) },
-    { id: 'upcoming', title: '예정', tasks: tasks.filter((task) => (dueKey(task) ?? '') > today) },
-    { id: 'no-date', title: '날짜 없음', tasks: tasks.filter((task) => !dueKey(task)) },
-  ].filter((group) => group.tasks.length);
+  const sections = snapshot.sections ?? [];
+  const sectionIds = new Set(sections.map((section) => section.id));
+  const placed = snapshot.tasks
+    .filter((task) => !completedIds.has(task.id))
+    .map((task) => ({ ...task, sectionId: task.id in moved ? moved[task.id] : task.sectionId }));
+  const projectCount = new Set(sections.map((section) => section.projectId)).size;
+  const unsectioned = sortTasks(placed.filter((task) => !task.sectionId || !sectionIds.has(task.sectionId)));
+  const columns: Column[] = [
+    ...(unsectioned.length || !sections.length
+      ? [{ key: 'none', title: '섹션 없음', sectionId: null, tasks: unsectioned }] : []),
+    ...sections.map((section) => ({
+      key: section.id,
+      title: projectCount > 1 && section.project ? `${section.project} / ${section.name}` : section.name,
+      sectionId: section.id,
+      tasks: sortTasks(placed.filter((task) => task.sectionId === section.id)),
+    })),
+  ];
+  const targetProject = (task: TodoistTask, column: Column) => column.sectionId
+    ? sections.find((section) => section.id === column.sectionId)?.projectId ?? null
+    : task.projectId;
+
+  function onDrop(event: DragEvent<HTMLElement>, column: Column) {
+    event.preventDefault();
+    setDropTarget(null);
+    const task = placed.find((item) => item.id === event.dataTransfer.getData('text/plain'));
+    if (task) void move(task, column.sectionId, targetProject(task, column));
+  }
 
   const renderTask = (task: TodoistTask, done = false) => {
     const due = dueLabel(task, today);
     const priority = priorityNames[task.priority];
-    return <li key={task.id} className={done ? 'todoist-task todoist-task-done' : 'todoist-task'}>
+    const current = columns.find((column) => column.sectionId === task.sectionId) ?? columns[0];
+    return <li key={task.id} className={done ? 'todoist-task todoist-task-done' : 'todoist-task'}
+      draggable={admin && !done && pending === null}
+      onDragStart={(event) => {
+        event.dataTransfer.setData('text/plain', task.id);
+        event.dataTransfer.effectAllowed = 'move';
+      }}
+      aria-busy={pending === task.id}>
       {admin ? (
         done ? <CircleCheck className="todoist-check-icon" size={20} aria-hidden="true" /> : (
           <button type="button" className={`todoist-check priority-${task.priority}`} disabled={pending !== null}
@@ -135,7 +213,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
       ) : <Circle className={`todoist-check-icon priority-${task.priority}`} size={20} aria-hidden="true" />}
       <div className="todoist-body">
         <span className="todoist-content">{task.content}</span>
-        {task.description && !done && <span className="todoist-description">{task.description}</span>}
+        {task.description && !done && <span className="todoist-description">{plainText(task.description)}</span>}
         <span className="todoist-meta">
           {due && <span className={isOverdue(task, today) ? 'todoist-due todoist-overdue' : 'todoist-due'}>
             <CalendarClock size={13} aria-hidden="true" />{due}
@@ -145,8 +223,15 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
           {priority && <span className={`priority-${task.priority}`}><Flag size={13} aria-hidden="true" />{priority}</span>}
           {task.labels.map((label) => <span key={label} className="todoist-label">@{label}</span>)}
           {admin && task.public && !snapshot.allPublic && <span className="todoist-public"><Eye size={13} aria-hidden="true" />공개</span>}
-          {task.project && <span className="todoist-project">{task.project}</span>}
         </span>
+        {admin && !done && columns.length > 1 && <select className="todoist-move" aria-label={`${task.content} 열 이동`}
+          value={current?.key} disabled={pending !== null}
+          onChange={(event) => {
+            const column = columns.find((item) => item.key === event.target.value);
+            if (column) void move(task, column.sectionId, targetProject(task, column));
+          }}>
+          {columns.map((column) => <option key={column.key} value={column.key}>{column.title}</option>)}
+        </select>}
       </div>
       {done && (task.due?.isRecurring
         ? <span className="todoist-note">다음 반복으로 넘어감</span>
@@ -160,22 +245,30 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   return <div className="todoist-panel">
     <p className="todoist-scope">
       {snapshot.allPublic
-        ? <>방문자도 같은 목록을 볼 수 있습니다. 완료 체크는 관리자만 할 수 있습니다.</>
+        ? <>방문자도 같은 보드를 볼 수 있습니다. 카드 이동과 완료 체크는 관리자만 할 수 있습니다.</>
         : admin
           ? <>관리자용 전체 목록입니다. <Eye size={13} aria-label="공개" /> 표시가 있는 항목만 방문자에게 보입니다.</>
           : <>공개로 지정된 할 일만 표시합니다. 완료 체크는 관리자만 할 수 있습니다.</>}
     </p>
     {error && <p className="resource-error" role="status">{error}</p>}
     {actionError && <p className="resource-error" role="alert">{actionError}</p>}
-    {!groups.length && <p className="update">표시할 할 일이 없습니다.</p>}
-    {groups.map((group) => <section key={group.id} className="todoist-group" aria-labelledby={`todoist-${group.id}`}>
-      <h2 id={`todoist-${group.id}`}>{group.title}<span className="todoist-count">{group.tasks.length}</span></h2>
-      <ul className="todoist-list">{group.tasks.map((task) => renderTask(task))}</ul>
-    </section>)}
-    {admin && completed.length > 0 && <section className="todoist-group" aria-labelledby="todoist-completed">
-      <h2 id="todoist-completed">방금 완료<span className="todoist-count">{completed.length}</span></h2>
-      <ul className="todoist-list">{completed.map((task) => renderTask(task, true))}</ul>
-    </section>}
+    <div className="todoist-board" aria-label="할 일 칸반 보드">
+      {columns.map((column) => <section key={column.key} aria-labelledby={`todoist-column-${column.key}`}
+        className={dropTarget === column.key ? 'todoist-column todoist-column-drop' : 'todoist-column'}
+        onDragOver={admin ? (event) => { event.preventDefault(); setDropTarget(column.key); } : undefined}
+        onDragLeave={admin ? (event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
+        } : undefined}
+        onDrop={admin ? (event) => onDrop(event, column) : undefined}>
+        <h2 id={`todoist-column-${column.key}`}>{column.title}<span className="todoist-count">{column.tasks.length}</span></h2>
+        <ul className="todoist-list">{column.tasks.map((task) => renderTask(task))}</ul>
+        {!column.tasks.length && <p className="todoist-empty">{admin ? '여기로 끌어 놓기' : '비어 있음'}</p>}
+      </section>)}
+      {admin && completed.length > 0 && <section className="todoist-column todoist-column-done" aria-labelledby="todoist-completed">
+        <h2 id="todoist-completed">방금 완료<span className="todoist-count">{completed.length}</span></h2>
+        <ul className="todoist-list">{completed.map((task) => renderTask(task, true))}</ul>
+      </section>}
+    </div>
     <a className="dashboard-link todoist-open" href={todoistAppUrl} target="_blank" rel="noreferrer">
       Todoist에서 열기<ArrowUpRight size={14} aria-hidden="true" />
     </a>

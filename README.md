@@ -57,7 +57,7 @@ Store a randomly generated Base32 TOTP secret in the one-time password field of 
 
 ## Todoist tasks
 
-The `할 일` view shows the Todoist tasks that match a filter, grouped as overdue, today, upcoming, and no date. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks that match the public filter and cannot change them. During an OTP administrator session, the view shows every task that matches the administrator filter and lets you complete a task or undo a non-recurring completion.
+The `할 일` view shows the Todoist tasks that match a filter as a kanban board. Each column is a Todoist section, in the same order as the Todoist app. Tasks without a section go in a leading `섹션 없음` column, and empty sections still appear as columns. During an OTP administrator session, you can move a card by dragging it to another column or by choosing a column from its select box. `POST /api/todoist/tasks/{id}/move` then moves the task in Todoist, and the backend accepts only sections and projects that appear on the board. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks that match the public filter and cannot change them. During an OTP administrator session, the view shows every task that matches the administrator filter and lets you complete a task or undo a non-recurring completion.
 
 Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the password field of the 1Password `Todoist Token` item in the `MINIPC` vault, then run `./deploy.sh restart`.
 

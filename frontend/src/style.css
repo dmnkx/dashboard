@@ -594,6 +594,74 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .todoist-note { flex: none; color: var(--vsc-muted); font-size: .8125rem; }
 .todoist-open { justify-self: start; }
 
+/* 할 일 칸반 보드: Todoist 섹션 = 열 */
+.vsc-content > .todoist-panel { max-width: none; }
+.todoist-board {
+  display: flex;
+  align-items: flex-start;
+  gap: .75rem;
+  overflow-x: auto;
+  padding-bottom: .5rem;
+  scroll-snap-type: x proximity;
+}
+.todoist-column {
+  display: flex;
+  flex: 0 0 clamp(16rem, 24vw, 20rem);
+  flex-direction: column;
+  gap: .6rem;
+  min-height: 9rem;
+  padding: .75rem;
+  border: 1px solid var(--vsc-border);
+  border-radius: .375rem;
+  background: var(--vsc-bar);
+  scroll-snap-align: start;
+  transition: border-color .15s, background .15s;
+}
+.todoist-column h2 { display: flex; align-items: center; gap: .5rem; margin: 0; padding: 0 .15rem; font-size: .9375rem; }
+.todoist-column-drop { border-color: var(--vsc-accent); background: #04395e55; }
+.todoist-column-done { opacity: .85; }
+.todoist-column .todoist-list { display: grid; gap: .5rem; border: 0; background: none; }
+.todoist-column .todoist-task {
+  padding: .7rem .75rem;
+  border: 1px solid var(--vsc-border);
+  border-radius: .25rem;
+  background: var(--vsc-bg);
+}
+.todoist-column .todoist-task + .todoist-task { border-top: 1px solid var(--vsc-border); }
+.todoist-column .todoist-task[draggable="true"] { cursor: grab; }
+.todoist-column .todoist-task[draggable="true"]:hover { border-color: #3c3c3c; }
+.todoist-column .todoist-task[aria-busy="true"] { opacity: .6; }
+.todoist-column .todoist-description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.todoist-empty {
+  margin: 0;
+  padding: 1rem .5rem;
+  border: 1px dashed #3c3c3c;
+  border-radius: .25rem;
+  color: var(--vsc-muted);
+  font-size: .8125rem;
+  text-align: center;
+}
+.todoist-move {
+  justify-self: start;
+  margin-top: .35rem;
+  padding: .15rem .35rem;
+  border: 1px solid #3c3c3c;
+  border-radius: .2rem;
+  background: var(--vsc-widget);
+  color: var(--vsc-fg);
+  font: inherit;
+  font-size: .8125rem;
+}
+
+@media (max-width: 48rem) {
+  .todoist-column { flex-basis: min(85%, 20rem); }
+}
+
 /* 최신뉴스 화면 */
 .news-panel { display: grid; gap: 1.25rem; }
 .news-list {
