@@ -28,6 +28,7 @@ from pydantic import BaseModel, Field
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
 DIST = Path(__file__).with_name('dist')
+PORTFOLIO = Path(__file__).with_name('portfolio')
 SERVICE_HOST = os.environ.get('DASHBOARD_SERVICE_HOST')
 PUBLIC_IP_HOST = os.environ.get('DASHBOARD_PUBLIC_IP_HOST')
 SERVICES = {
@@ -452,6 +453,35 @@ def news():
     return JSONResponse({**cached['data'], 'fetchedAgo': age, 'error': error}, headers=no_store)
 
 
+PORTFOLIO_CATALOG = PORTFOLIO / 'assets' / 'js' / 'catalog.js'
+PORTFOLIO_FIELDS = ('id', 'file', 'label', 'group', 'desc', 'icon')
+PORTFOLIO_FILE = re.compile(r'^pages/[A-Za-z0-9_-]+\.html$')
+
+
+def read_portfolio_catalog():
+    # catalog.js는 `window.PORTFOLIOS = [ { id: "...", ... }, ... ];` 형식입니다.
+    # 브라우저에서 실행하지 않고, 키에 따옴표를 붙여 JSON으로 읽습니다.
+    source = PORTFOLIO_CATALOG.read_text()
+    start, end = source.index('['), source.rindex(']') + 1
+    literal = re.sub(r'([{,]\s*)([A-Za-z_]\w*)\s*:', r'\1"\2":', source[start:end])
+    literal = re.sub(r',\s*([}\]])', r'\1', literal)
+    items = []
+    for entry in json.loads(literal):
+        item = {field: str(entry.get(field) or '') for field in PORTFOLIO_FIELDS}
+        if item['id'] and PORTFOLIO_FILE.match(item['file']) and (PORTFOLIO / item['file']).is_file():
+            items.append(item)
+    return items
+
+
+@app.get('/api/portfolio')
+def portfolio():
+    try:
+        items = read_portfolio_catalog()
+    except (OSError, ValueError):
+        return JSONResponse({'detail': '포트폴리오 목록을 읽지 못했습니다.'}, status_code=503, headers=no_store)
+    return JSONResponse({'items': items}, headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/api/todoist/tasks')
 def todoist_tasks(request: Request):
     admin = admin_session_remaining(request) > 0
@@ -490,6 +520,9 @@ def reopen_todoist_task(task_id: str, request: Request):
     return change_todoist_task(request, task_id, 'reopen')
 
 
+if PORTFOLIO.is_dir():
+    app.mount('/portfolio-files', StaticFiles(directory=PORTFOLIO), name='portfolio-files')
+
 if DIST.is_dir():
     app.mount('/assets', StaticFiles(directory=DIST / 'assets'), name='assets')
 
@@ -498,6 +531,7 @@ if DIST.is_dir():
     @app.get('/github')
     @app.get('/todoist')
     @app.get('/news')
+    @app.get('/portfolio')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

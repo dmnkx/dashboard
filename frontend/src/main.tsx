@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
+  ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
   ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
+import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -142,6 +143,7 @@ const dashboardViews = {
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
+  '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
@@ -177,6 +179,20 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   go: Go;
 }) {
   const metrics = useRefresh<Metrics>('/api/metrics');
+  const portfolio = useRefresh<{ items: PortfolioItem[] }>('/api/portfolio');
+  const portfolioItems = portfolio.snapshot?.items ?? null;
+  const readPortfolioId = () => new URLSearchParams(window.location.search).get('p');
+  const [portfolioId, setPortfolioId] = useState(readPortfolioId);
+
+  useEffect(() => {
+    const onPopState = () => setPortfolioId(readPortfolioId());
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+  const openPortfolio = (id: string) => {
+    window.history.pushState(null, '', `/portfolio?p=${encodeURIComponent(id)}`);
+    window.dispatchEvent(new PopStateEvent('popstate'));
+  };
   const [statusRefreshSignal, setStatusRefreshSignal] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
 
@@ -230,6 +246,10 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         keywords: ['콕핏', '터미널', 'terminal', '관리'], run: () => openExternal(cockpitUrl),
       }] : []),
     ] : []),
+    ...(portfolioItems ?? []).map((item) => ({
+      id: `portfolio:${item.id}`, group: '포트폴리오', icon: BriefcaseBusiness, label: item.label,
+      keywords: [item.desc, item.group, '포트폴리오'], run: () => openPortfolio(item.id),
+    })),
     { id: 'github:profile', group: 'GitHub', icon: GitFork, label: 'GitHub 프로필 열기',
       keywords: ['깃허브', 'dmnkx'], run: () => openExternal(profileUrl) },
     { id: 'github:dashboard', group: 'GitHub', icon: GitBranch, label: 'dmnkx/dashboard',
@@ -281,6 +301,22 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
           })}
         </ul>
       </section>
+      {portfolioItems && portfolioItems.length > 0 && <section className="vsc-tree-section">
+        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />포트폴리오</h3>
+        <ul className="vsc-tree">
+          {portfolioItems.map((item) => <li key={item.id}>
+            <a className="vsc-tree-item" href={`/portfolio?p=${encodeURIComponent(item.id)}`}
+              aria-current={path === '/portfolio' && portfolioId === item.id ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                openPortfolio(item.id);
+              }}>
+              <BriefcaseBusiness size={18} aria-hidden="true" /><span>{item.label}</span>
+            </a>
+          </li>)}
+        </ul>
+      </section>}
       {externalMenu.length > 0 && <section className="vsc-tree-section">
         <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />원격 관리</h3>
         <ul className="vsc-tree">
@@ -307,11 +343,13 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         <span>DMNKX</span><span aria-hidden="true">›</span>
         <h1 className="vsc-breadcrumb-current"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
       </div>
-      <div className="vsc-content">
+      <div className={path === '/portfolio' ? 'vsc-content vsc-content-full' : 'vsc-content'}>
         {path === '/status' && <StatusPanel admin={admin} refreshSignal={statusRefreshSignal} />}
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
+        {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
+          error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
       </div>
     </main>
@@ -464,9 +502,11 @@ function App() {
   }, [path]);
 
   const go = useCallback<Go>((destination) => {
-    if (readDashboardPath() === destination) return;
+    if (window.location.pathname + window.location.search === destination) return;
     window.history.pushState(null, '', destination);
     setPath(destination);
+    // 같은 화면 안의 하위 상태(예: 포트폴리오 상세)도 주소에 맞춰 바뀌게 알립니다.
+    window.dispatchEvent(new PopStateEvent('popstate'));
   }, []);
 
   const navigate: Navigate = (event, destination) => {

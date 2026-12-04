@@ -623,6 +623,99 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .news-meta > * { display: inline-flex; align-items: center; gap: .3rem; }
 .news-open { justify-self: start; }
 
+/* 포트폴리오 화면 */
+.vsc-content-full { display: flex; flex-direction: column; padding: 0; }
+.vsc-content.vsc-content-full > * { max-width: none; }
+.portfolio-landing {
+  display: grid;
+  align-content: start;
+  gap: 2rem;
+  padding: clamp(1.5rem, 3vw, 2.75rem) clamp(1.25rem, 5vw, 4.5rem);
+}
+.portfolio-intro { display: grid; gap: .35rem; max-width: 60rem; }
+.portfolio-name { margin: 0; color: var(--vsc-link); font: 500 2.5rem/1.1 var(--vsc-mono); letter-spacing: -.03em; }
+.portfolio-github { justify-self: start; color: var(--vsc-muted); font: .9375rem var(--vsc-mono); text-decoration: none; }
+.portfolio-github:hover { color: var(--vsc-link); text-decoration: underline; }
+.portfolio-intro p { margin: .5rem 0 0; color: var(--vsc-fg); font-size: 1.0625rem; }
+
+.portfolio-group { max-width: 72rem; }
+.portfolio-group h3 {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 0 .75rem;
+  color: var(--vsc-muted);
+  font-size: .8125rem;
+  font-weight: 600;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+.portfolio-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.portfolio-card {
+  display: grid;
+  gap: .35rem;
+  height: 100%;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--vsc-border);
+  border-radius: .375rem;
+  background: var(--vsc-bar);
+  color: var(--vsc-fg);
+  text-decoration: none;
+  transition: border-color .15s, background .15s;
+}
+.portfolio-card:hover { border-color: var(--vsc-accent); background: var(--vsc-hover); }
+.portfolio-card strong { color: var(--vsc-fg-strong); font-weight: 600; }
+.portfolio-card-icon {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-bottom: .25rem;
+  border-radius: .375rem;
+  background: #0078d424;
+  color: var(--vsc-link);
+}
+.portfolio-card-desc { color: var(--vsc-muted); font-size: .875rem; }
+.portfolio-file { color: #6a9955; font: .8125rem var(--vsc-mono); overflow-wrap: anywhere; }
+
+.portfolio-viewer { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.portfolio-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  min-height: 2.25rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--vsc-border);
+  background: var(--vsc-bar);
+  font-size: .875rem;
+}
+.portfolio-back,
+.portfolio-external {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  color: var(--vsc-link);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.portfolio-back:hover,
+.portfolio-external:hover { text-decoration: underline; }
+.portfolio-toolbar .portfolio-file { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portfolio-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #0c1118; }
+
+@media (max-width: 30rem) {
+  .portfolio-toolbar .portfolio-file { display: none; }
+  .portfolio-toolbar { justify-content: space-between; }
+}
+
 /* OTP 대화상자 */
 .otp-dialog {
   width: min(24rem, calc(100% - 2rem));

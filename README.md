@@ -66,3 +66,9 @@ Copy the API token from Todoist under Settings → Integrations → Developer. P
 ## Latest news
 
 The `최신뉴스` view lists the latest GeekNews posts from `https://feeds.feedburner.com/geeknews-feed`. `DASHBOARD_NEWS_FEED_URL` can point it at another Atom feed. The backend fetches the feed so the browser avoids cross-origin restrictions, then caches it for ten minutes. It converts each post's HTML content to a plain-text summary of at most 200 characters, accepts only `http` and `https` links, and removes `utm_*` tracking parameters. If a refresh fails, the view keeps showing the last feed it fetched, adds a warning, and waits a minute before trying again.
+
+## Portfolio
+
+The `포트폴리오` view brings the portfolio site at `https://stat.dmnkx.com` into the dashboard. Each image build fetches the `master` branch of `dmnkx/dmnkx.github.io` and copies its `pages/` and `assets/` directories into the image, so run `./deploy.sh` to pick up portfolio changes. The backend serves those files under `/portfolio-files/`. `GET /api/portfolio` reads `assets/js/catalog.js` as data and returns the project list without running it.
+
+The list view groups the projects as cards, and the explorer and command palette list them too. Opening a project shows its page in a sandboxed iframe at `/portfolio?p=<id>`. The sandbox omits `allow-same-origin`, so third-party scripts on the page, such as the Mermaid CDN, cannot reach the dashboard or its administrator session.
