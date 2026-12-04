@@ -74,3 +74,16 @@ The `포트폴리오` view brings the portfolio site at `https://stat.dmnkx.com`
 The list view groups the projects as cards, and the explorer and command palette list them too. Opening a project shows its page in a sandboxed iframe at `/portfolio?p=<id>`. The sandbox omits `allow-same-origin`, so third-party scripts on the page, such as the Mermaid CDN, cannot reach the dashboard or its administrator session.
 
 When the dashboard serves a portfolio page, it inserts `backend/portfolio-theme.css` before `</head>`. That stylesheet maps the portfolio's CSS variables, hardcoded colors, and inline SVG `fill`/`stroke` colors to the dashboard's VSCode Dark Modern palette. It also fixes a few layouts that overflow horizontally. The original site at stat.dmnkx.com keeps its own design.
+
+## Toss Securities MCP server
+
+`https://dmnkx.com/mcp` serves a read-only Model Context Protocol (MCP) server for the Toss Securities Open API over Streamable HTTP. `backend/toss_mcp.py` builds one tool for each `GET /api/...` operation in the Toss OpenAPI document, which the image build downloads. That gives 36 tools for quotes, stock information, exchange rates, market calendars, rankings, indices, sectors, accounts, holdings, transactions, order and conditional-order history, buying power, sellable quantity, and commissions. The server exposes no tool that creates, modifies, or cancels orders or conditional orders.
+
+Clients must send `Authorization: Bearer <token>`, using the password of the 1Password `DMNKX MCP Token` item. The server compares it in constant time. After 20 failed attempts within a minute, it returns 429. It returns 503 until the token is configured.
+
+```sh
+claude mcp add --transport http tossinvest https://dmnkx.com/mcp \
+  --header "Authorization: Bearer $(op read 'op://MINIPC/DMNKX MCP Token/password')"
+```
+
+Issue a `client_id` and `client_secret` in the Toss Securities web trading system under Settings → Open API. Register the server's public IP address, the address `dmnkx.com` resolves to, in the allowed IP list. Store the credentials in the `client_id` and `client_secret` fields of the 1Password `Toss Invest Open API` item, then run `./deploy.sh restart`. The server keeps a single shared access token, because Toss allows only one valid token per client. It renews the token 60 seconds before expiry, or once after an `expired-token`, `token-revoked`, or `invalid-token` response, and retries a 429 response once after `Retry-After`. Account tools use the first account unless the caller passes `account` or `DASHBOARD_TOSS_ACCOUNT` sets an `accountSeq`. `DASHBOARD_MCP_ALLOWED_HOSTS` lists the `Host` header values the endpoint accepts.

@@ -24,6 +24,9 @@ from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.routing import Route
+
+import toss_mcp
 
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
@@ -38,7 +41,9 @@ SERVICES = {
     'portainer': (os.environ.get('DASHBOARD_PORTAINER_HOST', '127.0.0.1'), 9443),
 }
 
-app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=toss_mcp.lifespan)
+# 토스증권 조회 전용 MCP 서버 (Streamable HTTP, Bearer 토큰 인증)
+app.router.routes.append(Route('/mcp', toss_mcp.endpoint))
 
 OTP_FILE = Path('/run/dashboard-secrets/totp')
 ADMIN_COOKIE = 'dashboard_admin'

@@ -12,16 +12,25 @@ volume=dashboard_dashboard-secrets
 secrets='
 totp op://MINIPC/j3bhl5y3fv6eou4kz4akfwbobi/TOTP_dashboard-otp
 todoist op://MINIPC/wsnkgocnaeeid3hxl3vqkp252a/password
+mcp-token op://MINIPC/yg5ky4rcgitptipgdsxsd2ctd4/password
+toss-client-id op://MINIPC/ck7dinnsc7o5qtimdizser7bvm/client_id
+toss-client-secret op://MINIPC/ck7dinnsc7o5qtimdizser7bvm/client_secret
 '
 
 sync_secrets() {
   docker volume create "$volume" >/dev/null
   echo "$secrets" | while read -r name reference; do
     [ -n "$name" ] || continue
-    op read --no-newline "$reference" | docker run --rm -i -v "$volume:/secrets" alpine:3 \
+    # 값은 셸 변수와 파이프로만 다룹니다. printf는 내장 명령이라 프로세스 인자에 남지 않습니다.
+    if ! value=$(op read --no-newline "$reference" 2>/dev/null); then
+      echo "1Password 비밀값을 읽지 못해 비워 둡니다: $name" >&2
+      value=
+    fi
+    printf '%s' "$value" | docker run --rm -i -v "$volume:/secrets" alpine:3 \
       sh -c "umask 022; cat > /secrets/.$name.tmp && mv /secrets/.$name.tmp /secrets/$name"
-    echo "1Password 비밀값 동기화: $name"
+    [ -n "$value" ] && echo "1Password 비밀값 동기화: $name" || echo "1Password 비밀값 비어 있음: $name"
   done
+  unset value
 }
 
 if [ "$#" -eq 0 ]; then set -- up -d --build; fi
