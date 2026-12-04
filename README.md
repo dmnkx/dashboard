@@ -75,9 +75,18 @@ The list view groups the projects as cards, and the explorer and command palette
 
 When the dashboard serves a portfolio page, it inserts `backend/portfolio-theme.css` before `</head>`. That stylesheet maps the portfolio's CSS variables, hardcoded colors, and inline SVG `fill`/`stroke` colors to the dashboard's VSCode Dark Modern palette. It also fixes a few layouts that overflow horizontally. The original site at stat.dmnkx.com keeps its own design.
 
-## Toss Securities MCP server
+## MCP servers
 
-`https://dmnkx.com/mcp` serves a read-only Model Context Protocol (MCP) server for the Toss Securities Open API over Streamable HTTP. `backend/toss_mcp.py` builds one tool for each `GET /api/...` operation in the Toss OpenAPI document, which the image build downloads. That gives 36 tools for quotes, stock information, exchange rates, market calendars, rankings, indices, sectors, accounts, holdings, transactions, order and conditional-order history, buying power, sellable quantity, and commissions. The server exposes no tool that creates, modifies, or cancels orders or conditional orders.
+The dashboard serves each Model Context Protocol (MCP) server on its own path, `https://dmnkx.com/mcp/<service>`. All services share one OAuth authorization server. Each service registers its own protected resource URL and scopes through `oauth.register_resource()`. A token issued for one service is rejected by every other service.
+
+| Path | Service | Scope |
+|---|---|---|
+| `/mcp/toss` | Toss Securities, read-only | `toss:read` |
+| `/mcp` | Deprecated alias of `/mcp/toss` with its own resource URL, kept for existing connections | `toss:read` |
+
+### Toss Securities MCP server
+
+`https://dmnkx.com/mcp/toss` serves a read-only MCP server for the Toss Securities Open API over Streamable HTTP. `backend/toss_mcp.py` builds one tool for each `GET /api/...` operation in the Toss OpenAPI document, which the image build downloads. That gives 36 tools for quotes, stock information, exchange rates, market calendars, rankings, indices, sectors, accounts, holdings, transactions, order and conditional-order history, buying power, sellable quantity, and commissions. The server exposes no tool that creates, modifies, or cancels orders or conditional orders.
 
 Clients authenticate with `Authorization: Bearer <token>` in one of two ways:
 
@@ -88,15 +97,15 @@ After 20 failed attempts within a minute, the endpoint returns 429. A 401 respon
 
 ### OAuth for ChatGPT
 
-- Discovery: `/.well-known/oauth-protected-resource` (RFC 9728) points to the authorization server, and `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
+- Discovery: `/.well-known/oauth-protected-resource/<service path>` (RFC 9728 path insertion, such as `/.well-known/oauth-protected-resource/mcp/toss`) describes each service and points to the authorization server. The path-less document describes the legacy `/mcp` resource. 401 responses name the service's document in `resource_metadata`. The authorization server metadata, `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
 - Clients: the server supports Client ID Metadata Documents for HTTPS `client_id` URLs on `DASHBOARD_OAUTH_CIMD_HOSTS`, which defaults to `chatgpt.com,openai.com,claude.ai`. It also supports dynamic client registration at `/oauth/register`, which returns a signed `client_id` instead of storing state. Every client is public: it uses `token_endpoint_auth_method=none` with PKCE `S256`.
-- Consent: `/oauth/authorize` shows the client name, the redirect host, and the `toss:read` scope. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
-- Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour with audience `https://dmnkx.com/mcp`, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the 1Password `DMNKX OAuth Signing Key` item. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
+- Consent: `/oauth/authorize` reads the `resource` parameter, rejects unknown resources and scopes from other services, and shows the client name, redirect host, service, and scope. A request without `resource` targets the legacy `/mcp` resource. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
+- Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour whose audience is the requested service's resource URL, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the 1Password `DMNKX OAuth Signing Key` item. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
 
-To add the server in ChatGPT, open Plugins, select **Add custom MCP server**, enter `https://dmnkx.com/mcp`, and choose OAuth. When ChatGPT opens the consent page, enter the dashboard OTP.
+To add a server in ChatGPT, open Plugins, select **Add custom MCP server**, enter the service URL such as `https://dmnkx.com/mcp/toss`, and choose OAuth. When ChatGPT opens the consent page, enter the dashboard OTP.
 
 ```sh
-claude mcp add --transport http tossinvest https://dmnkx.com/mcp \
+claude mcp add --transport http tossinvest https://dmnkx.com/mcp/toss \
   --header "Authorization: Bearer $(op read 'op://MINIPC/DMNKX MCP Token/password')"
 ```
 
