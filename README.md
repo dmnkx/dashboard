@@ -79,7 +79,21 @@ When the dashboard serves a portfolio page, it inserts `backend/portfolio-theme.
 
 `https://dmnkx.com/mcp` serves a read-only Model Context Protocol (MCP) server for the Toss Securities Open API over Streamable HTTP. `backend/toss_mcp.py` builds one tool for each `GET /api/...` operation in the Toss OpenAPI document, which the image build downloads. That gives 36 tools for quotes, stock information, exchange rates, market calendars, rankings, indices, sectors, accounts, holdings, transactions, order and conditional-order history, buying power, sellable quantity, and commissions. The server exposes no tool that creates, modifies, or cancels orders or conditional orders.
 
-Clients must send `Authorization: Bearer <token>`, using the password of the 1Password `DMNKX MCP Token` item. The server compares it in constant time. After 20 failed attempts within a minute, it returns 429. It returns 503 until the token is configured.
+Clients authenticate with `Authorization: Bearer <token>` in one of two ways:
+
+- **Static token** for clients that can send custom headers, such as Claude Code or Cursor: the password of the 1Password `DMNKX MCP Token` item. The server compares it in constant time.
+- **OAuth 2.1** for clients that support only OAuth, such as ChatGPT: `backend/oauth.py` runs a minimal authorization server. The administrator approves each connection with the dashboard OTP.
+
+After 20 failed attempts within a minute, the endpoint returns 429. A 401 response carries `resource_metadata` in its `WWW-Authenticate` header so that clients can discover OAuth.
+
+### OAuth for ChatGPT
+
+- Discovery: `/.well-known/oauth-protected-resource` (RFC 9728) points to the authorization server, and `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
+- Clients: the server supports Client ID Metadata Documents for HTTPS `client_id` URLs on `DASHBOARD_OAUTH_CIMD_HOSTS`, which defaults to `chatgpt.com,openai.com,claude.ai`. It also supports dynamic client registration at `/oauth/register`, which returns a signed `client_id` instead of storing state. Every client is public: it uses `token_endpoint_auth_method=none` with PKCE `S256`.
+- Consent: `/oauth/authorize` shows the client name, the redirect host, and the `toss:read` scope. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
+- Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour with audience `https://dmnkx.com/mcp`, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the 1Password `DMNKX OAuth Signing Key` item. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
+
+To add the server in ChatGPT, open Plugins, select **Add custom MCP server**, enter `https://dmnkx.com/mcp`, and choose OAuth. When ChatGPT opens the consent page, enter the dashboard OTP.
 
 ```sh
 claude mcp add --transport http tossinvest https://dmnkx.com/mcp \

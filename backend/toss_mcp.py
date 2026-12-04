@@ -17,6 +17,8 @@ from threading import Lock
 from urllib.parse import quote
 
 import httpx
+
+import oauth
 from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.streamable_http_manager import StreamableHTTPSessionManager
@@ -312,7 +314,7 @@ class McpEndpoint:
     """`/mcp` 요청을 Bearer 토큰으로 확인한 뒤 MCP 세션 관리자에 넘기는 ASGI 앱입니다."""
 
     async def __call__(self, scope, receive, send):
-        if MCP_TOKEN is None:
+        if MCP_TOKEN is None and not oauth.SIGNING_KEY:
             await send_json(send, 503, {'error': 'MCP 토큰이 설정되지 않았습니다.'})
             return
         now = time.monotonic()
@@ -324,11 +326,17 @@ class McpEndpoint:
             return
         header = dict(scope.get('headers') or []).get(b'authorization', b'').decode('latin-1')
         scheme, _, token = header.partition(' ')
-        if scheme.lower() != 'bearer' or not hmac.compare_digest(token.strip().encode(), MCP_TOKEN.encode()):
+        token = token.strip()
+        # 고정 토큰(Claude Code 등) 또는 OAuth 액세스 토큰(ChatGPT 등)을 받습니다.
+        valid = scheme.lower() == 'bearer' and token and (
+            (MCP_TOKEN is not None and hmac.compare_digest(token.encode(), MCP_TOKEN.encode())) or oauth.validate_access_token(token))
+        if not valid:
             with auth_lock:
                 auth_failures.append(now)
+            metadata = f'{oauth.ISSUER}/.well-known/oauth-protected-resource'
+            challenge = f'Bearer realm="dmnkx-mcp", resource_metadata="{metadata}", scope="{oauth.SCOPE}"'
             await send_json(send, 401, {'error': '유효한 Bearer 토큰이 필요합니다.'},
-                            [(b'www-authenticate', b'Bearer realm="dmnkx-mcp"')])
+                            [(b'www-authenticate', challenge.encode())])
             return
         await session_manager.handle_request(scope, receive, send)
 

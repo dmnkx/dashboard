@@ -26,6 +26,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.routing import Route
 
+import oauth
 import toss_mcp
 
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
@@ -44,6 +45,8 @@ SERVICES = {
 app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=toss_mcp.lifespan)
 # 토스증권 조회 전용 MCP 서버 (Streamable HTTP, Bearer 토큰 인증)
 app.router.routes.append(Route('/mcp', toss_mcp.endpoint))
+# ChatGPT 등 원격 MCP 클라이언트용 OAuth 2.1 (관리자 OTP로 승인)
+app.include_router(oauth.router)
 
 OTP_FILE = Path('/run/dashboard-secrets/totp')
 ADMIN_COOKIE = 'dashboard_admin'
@@ -301,28 +304,45 @@ def config(request: Request):
     return JSONResponse(admin_config(remaining) if remaining > 0 else None, headers=no_store)
 
 
-@app.post('/api/admin/session')
-def login(body: OtpLogin, request: Request):
+def verify_otp_code(code):
+    """관리자 OTP를 확인합니다. 대시보드 로그인과 OAuth 승인이 재사용 방지와 시도 제한을 함께 씁니다.
+
+    성공하면 None, 실패하면 (HTTP 상태, 안내 문구)를 돌려줍니다. 호출하는 쪽은 admin_lock을 잡지 않아야 합니다.
+    """
     global last_accepted_step
     if otp_secret is None:
-        return JSONResponse({'detail': '관리자 OTP가 설정되지 않았습니다.'}, status_code=503, headers=no_store)
-
+        return 503, '관리자 OTP가 설정되지 않았습니다.'
+    if not re.fullmatch(r'[0-9]{6}', code or ''):
+        return 400, '인증 앱의 6자리 코드를 입력하세요.'
     with admin_lock:
         now = time.monotonic()
         otp_attempts[:] = [attempt for attempt in otp_attempts if now - attempt < ATTEMPT_WINDOW]
         if len(otp_attempts) >= ATTEMPT_LIMIT:
-            return JSONResponse({'detail': '잠시 후 다시 시도하세요.'}, status_code=429, headers=no_store)
-
+            return 429, '잠시 후 다시 시도하세요.'
         step = int(time.time()) // 30
         accepted_step = next((
             candidate for candidate in (step, step - 1, step + 1)
-            if candidate > last_accepted_step and hmac.compare_digest(body.code, totp_code(otp_secret, candidate))
+            if candidate > last_accepted_step and hmac.compare_digest(code, totp_code(otp_secret, candidate))
         ), None)
         if accepted_step is None:
             otp_attempts.append(now)
-            return JSONResponse({'detail': '유효한 새 OTP 코드를 입력하세요.'}, status_code=401, headers=no_store)
-
+            return 401, '유효한 새 OTP 코드를 입력하세요.'
         last_accepted_step = accepted_step
+    return None
+
+
+oauth.verify_otp = verify_otp_code
+
+
+@app.post('/api/admin/session')
+def login(body: OtpLogin, request: Request):
+    failure = verify_otp_code(body.code)
+    if failure:
+        status, detail = failure
+        return JSONResponse({'detail': detail}, status_code=status, headers=no_store)
+
+    with admin_lock:
+        now = time.monotonic()
         for token, expiration in list(admin_sessions.items()):
             if expiration <= now:
                 del admin_sessions[token]

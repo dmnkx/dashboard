@@ -13,6 +13,7 @@ secrets='
 totp op://MINIPC/j3bhl5y3fv6eou4kz4akfwbobi/TOTP_dashboard-otp
 todoist op://MINIPC/wsnkgocnaeeid3hxl3vqkp252a/password
 mcp-token op://MINIPC/yg5ky4rcgitptipgdsxsd2ctd4/password
+oauth-signing-key op://MINIPC/ilehjczdhjli3mc6zpxjc7jzti/password
 toss-client-id op://MINIPC/ng7fjadu6gm3f4fhagtybea3yu/ivh4lk7fhprmzi4b7tbziewu7m
 toss-client-secret op://MINIPC/ng7fjadu6gm3f4fhagtybea3yu/o6cnjmbpywulp4dcgjq656cjcm
 '
