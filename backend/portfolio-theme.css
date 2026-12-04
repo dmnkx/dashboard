@@ -1,0 +1,144 @@
+/* 대시보드에서 포트폴리오 상세 페이지를 열 때만 끼워 넣는 테마입니다.
+   원본(dmnkx/dmnkx.github.io)의 CSS 변수와 직접 적힌 색을 VSCode Dark Modern 팔레트로 덮어씁니다. */
+
+:root {
+  --bg: #1f1f1f;
+  --surface: #181818;
+  --surface-2: #252526;
+  --border: #2b2b2b;
+  --text: #cccccc;
+  --muted: #9d9d9d;
+  --accent: #4daafc;
+  --accent-2: #4ec9b0;
+  --accent-3: #c586c0;
+  --accent-soft: rgba(0, 120, 212, 0.16);
+  --success: #89d185;
+  --danger: #f48771;
+  --warning: #cca700;
+  --orange: #ce9178;
+  --font: system-ui, -apple-system, "Segoe UI", "Noto Sans KR", sans-serif;
+  --mono: "Cascadia Code", "JetBrains Mono", Consolas, "D2Coding", monospace;
+  --radius: 6px;
+  --hero: #181818;
+
+  /* structure.css 전용 계층 색 */
+  --proxy: #4daafc;
+  --auto: #0078d4;
+  --browser: #cca700;
+  --legal: #c586c0;
+  --obs: #f48771;
+  --ui: #4ec9b0;
+
+  color-scheme: dark;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+::selection { background: #264f78; }
+:focus-visible { outline: 1px solid #0078d4; outline-offset: 1px; }
+a { color: var(--accent); }
+
+/* 스크롤바 */
+* { scrollbar-color: #4a4a4a transparent; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: #4a4a4a66; }
+::-webkit-scrollbar-thumb:hover { background: #4a4a4aaa; }
+
+/* 본문 글자 */
+p, li, td { color: var(--text); }
+h1, h2, h4, section > h2, h3.doc-title { color: #ffffff; }
+h3 { color: var(--accent-2); }
+
+/* 히어로: 그라데이션과 장식 원 대신 편집기 패널처럼 */
+.hero {
+  background: var(--hero);
+  border-color: var(--border);
+  border-top: 2px solid #0078d4;
+}
+.hero::after { display: none; }
+.hero .badge,
+.hero-badge,
+.flow-boxes .b {
+  border-color: rgba(0, 120, 212, 0.45);
+  border-radius: 4px;
+}
+.chip { border-radius: 4px; }
+
+/* 목차: VSCode 탐색기의 선택 표시 */
+aside.toc nav a { border-radius: 0; }
+aside.toc nav a:hover { background: #2a2d2e; }
+aside.toc nav a.active {
+  color: #ffffff;
+  border-left-color: #0078d4;
+  background: #37373d;
+}
+
+/* 표 */
+th { background: var(--surface-2); color: var(--accent); }
+tr:nth-child(even) td { background: rgba(255, 255, 255, 0.02); }
+
+/* 코드 */
+code, .mono { background: #2b2b2b; color: #9cdcfe; border-radius: 3px; }
+pre { background: #181818; color: #d4d4d4; border-radius: 4px; font-family: var(--mono); }
+pre code { background: none; }
+
+/* batch.css에 직접 적힌 색 */
+.file-tree .comment { color: #6a9955; }
+.fbox.java { border-color: #ce9178; color: #ce9178; }
+.fbox.py { border-color: #4daafc; color: #4daafc; }
+.layer.l3 .tag,
+.layer.l5 .tag { color: #1f1f1f; }
+.iam-matrix .c.n { color: #4a4a4a; }
+
+/* Mermaid 다이어그램 배경 */
+.mermaid { background: transparent; }
+
+/* structure.css의 2열 배치는 1fr(최소 폭 auto)라 다이어그램과 표의 최소 폭 때문에
+   본문이 편집기 폭보다 넓어지므로, 열이 줄어들 수 있게 하고 넘치는 부분은 각 블록 안에서 스크롤합니다. */
+.layout > .wrap { width: 100%; }
+.split.side-by-side { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.split > * { min-width: 0; }
+
+/* 인라인 SVG 다이어그램에 직접 적힌 남색 계열을 대시보드 회색 계열로 바꿉니다.
+   (CSS가 SVG의 fill/stroke 속성보다 우선합니다. 계층별 색조는 유지합니다.) */
+svg [fill="#0c1118" i], svg [fill="#101820" i] { fill: #1f1f1f; }
+svg [fill="#151c28" i], svg [fill="#141c24" i] { fill: #181818; }
+svg [fill="#1e2a3a" i] { fill: #252526; }
+svg [stroke="#1e2a3a" i] { stroke: #3c3c3c; }
+svg [fill="#2a3a4f" i] { fill: #3c3c3c; }
+svg [stroke="#2a3a4f" i] { stroke: #3c3c3c; }
+svg [fill="#8a9bb0" i], svg [fill="#8fa89a" i] { fill: #9d9d9d; }
+svg [stroke="#8a9bb0" i], svg [stroke="#8fa89a" i] { stroke: #6e6e6e; }
+svg [fill="#e6edf5" i], svg [fill="#e8f0eb" i] { fill: #cccccc; }
+svg [fill="#3d8bfd" i] { fill: #4daafc; }
+svg [stroke="#3d8bfd" i] { stroke: #0078d4; }
+svg [fill="#22d3ee" i] { fill: #4ec9b0; }
+svg [stroke="#22d3ee" i] { stroke: #4ec9b0; }
+svg [fill="#a78bfa" i] { fill: #c586c0; }
+svg [stroke="#a78bfa" i] { stroke: #c586c0; }
+svg [fill="#34d399" i] { fill: #89d185; }
+svg [stroke="#34d399" i] { stroke: #89d185; }
+
+/* 직접 적힌 반투명 강조색을 대시보드 강조색으로 */
+.hero-badge,
+.aws-chip.primary,
+.layer.l1,
+.tag-auto { background: rgba(0, 120, 212, 0.14); }
+.env-shared,
+.highlight-box { background: rgba(0, 120, 212, 0.08); }
+.layer.l1 { border-color: rgba(0, 120, 212, 0.45); }
+.fbox.hl { box-shadow: none; }
+.env-col ul li { border-bottom-color: var(--border); }
+body::before { background: none !important; }
+
+/* 좁은 화면: 표는 블록 안에서 가로 스크롤하고, 긴 인라인 코드는 줄바꿈합니다. */
+@media (max-width: 640px) {
+  table { display: block; max-width: 100%; overflow-x: auto; }
+  p code, li code, td code { overflow-wrap: anywhere; }
+}

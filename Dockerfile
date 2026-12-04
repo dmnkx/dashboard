@@ -14,7 +14,7 @@ FROM python:3.13-alpine
 WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY backend/main.py ./
+COPY backend/main.py backend/portfolio-theme.css ./
 COPY --from=frontend /build/dist ./dist
 COPY --from=portfolio /pages ./portfolio/pages
 COPY --from=portfolio /assets ./portfolio/assets

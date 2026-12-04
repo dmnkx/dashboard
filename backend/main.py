@@ -21,7 +21,7 @@ from xml.etree import ElementTree
 
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -29,6 +29,7 @@ PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
 DISK = Path(os.environ.get('DASHBOARD_DISK', Path.cwd()))
 DIST = Path(__file__).with_name('dist')
 PORTFOLIO = Path(__file__).with_name('portfolio')
+PORTFOLIO_THEME = Path(__file__).with_name('portfolio-theme.css')
 SERVICE_HOST = os.environ.get('DASHBOARD_SERVICE_HOST')
 PUBLIC_IP_HOST = os.environ.get('DASHBOARD_PUBLIC_IP_HOST')
 SERVICES = {
@@ -471,6 +472,26 @@ def read_portfolio_catalog():
         if item['id'] and PORTFOLIO_FILE.match(item['file']) and (PORTFOLIO / item['file']).is_file():
             items.append(item)
     return items
+
+
+PORTFOLIO_THEME_LINK = '<link rel="stylesheet" href="/portfolio-files/dashboard-theme.css" />'
+
+
+@app.get('/portfolio-files/dashboard-theme.css')
+def portfolio_theme():
+    return FileResponse(PORTFOLIO_THEME, media_type='text/css', headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/portfolio-files/pages/{name}.html')
+def portfolio_page(name: str):
+    # 대시보드에서 열 때만 원본 CSS 뒤에 대시보드 테마를 끼워 넣습니다. 원본 사이트는 바뀌지 않습니다.
+    path = PORTFOLIO / 'pages' / f'{name}.html'
+    if not re.fullmatch(r'[A-Za-z0-9_-]+', name) or not path.is_file():
+        return JSONResponse({'detail': 'Not Found'}, status_code=404)
+    page = path.read_text()
+    index = page.lower().rfind('</head>')
+    page = page[:index] + PORTFOLIO_THEME_LINK + '\n' + page[index:] if index >= 0 else PORTFOLIO_THEME_LINK + page
+    return Response(page, media_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/api/portfolio')
