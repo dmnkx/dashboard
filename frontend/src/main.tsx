@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, RefreshCw, Search, Server,
+  ArrowUpRight, BookMarked, ChevronDown, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
   ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
+import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ const openExternal = (url: string) => window.open(url, '_blank', 'noopener,noref
 const metricsRefreshSeconds = 5;
 const statusRefreshSeconds = 60;
 const todoistRefreshSeconds = 60;
+const newsRefreshSeconds = 600;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -139,6 +141,7 @@ const dashboardViews = {
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
+  '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
@@ -176,6 +179,11 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   const metrics = useRefresh<Metrics>('/api/metrics');
   const [statusRefreshSignal, setStatusRefreshSignal] = useState(0);
   const [paletteOpen, setPaletteOpen] = useState(false);
+
+  // 좁은 화면에서 탭 줄이 넘쳐도 현재 화면의 탭이 보이게 합니다.
+  useEffect(() => {
+    document.querySelector('.vsc-tab[aria-current="page"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [path]);
 
   useEffect(() => {
     function onKeyDown(event: globalThis.KeyboardEvent) {
@@ -303,6 +311,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/status' && <StatusPanel admin={admin} refreshSignal={statusRefreshSignal} />}
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
+        {path === '/news' && <NewsView />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
       </div>
     </main>
@@ -347,6 +356,23 @@ function WelcomePanel({ navigate }: { navigate: Navigate }) {
       </ul>
     </section>
   </div>;
+}
+
+function NewsView() {
+  const news = useRefresh<NewsSnapshot>('/api/news');
+  const message = news.error
+    ? `${news.errorMessage ?? '피드를 불러오지 못했습니다.'}${news.updated ? ` · 마지막 응답 ${clock.format(news.updated)}` : ''}`
+    : null;
+
+  return <>
+    <div className="heading">
+      <p className="update" role="status">
+        {news.snapshot ? `GeekNews 최신 글 ${news.snapshot.items.length}개` : news.loading ? '피드 확인 중' : ''}
+      </p>
+      <RefreshButton label="뉴스 새로고침" seconds={newsRefreshSeconds} cycle={news} />
+    </div>
+    <NewsPanel snapshot={news.snapshot} error={message} />
+  </>;
 }
 
 function TodoistView({ admin }: { admin: AdminSession | null }) {

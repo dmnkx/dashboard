@@ -2,6 +2,7 @@ import base64
 import binascii
 import errno
 import hmac
+import html
 import json
 import os
 import re
@@ -9,11 +10,14 @@ import secrets
 import shutil
 import socket
 import time
+from html.parser import HTMLParser
+from http.client import HTTPException
 from pathlib import Path
 from threading import Lock
 from urllib.error import HTTPError, URLError
-from urllib.parse import parse_qs, quote, urlencode, urlparse
+from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlparse, urlunparse
 from urllib.request import Request as HttpRequest, urlopen
+from xml.etree import ElementTree
 
 import uvicorn
 from fastapi import FastAPI, Request
@@ -333,6 +337,121 @@ def logout(request: Request):
     return response
 
 
+NEWS_FEED_URL = os.environ.get('DASHBOARD_NEWS_FEED_URL') or 'https://feeds.feedburner.com/geeknews-feed'
+NEWS_SECONDS = 600
+NEWS_RETRY_SECONDS = 60
+NEWS_SUMMARY_LENGTH = 200
+NEWS_MAX_BYTES = 2 * 1024 * 1024
+ATOM = '{http://www.w3.org/2005/Atom}'
+news_lock = Lock()
+news_cache = {'fetched': 0.0, 'attempted': 0.0, 'data': None}
+
+
+class TextExtractor(HTMLParser):
+    skipped_tags = ('script', 'style')
+
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.skipping = 0
+
+    def handle_data(self, data):
+        if not self.skipping:
+            self.parts.append(data)
+
+    def handle_starttag(self, tag, attrs):
+        if tag in self.skipped_tags:
+            self.skipping += 1
+        elif tag in ('br', 'li', 'p', 'div'):
+            self.parts.append(' ')
+
+    def handle_endtag(self, tag):
+        if tag in self.skipped_tags and self.skipping:
+            self.skipping -= 1
+
+
+def html_to_text(markup):
+    extractor = TextExtractor()
+    extractor.feed(markup or '')
+    extractor.close()
+    return ' '.join(html.unescape(''.join(extractor.parts)).split())
+
+
+def clean_link(link):
+    # http(s) 링크만 허용하고 utm_* 추적 파라미터를 지웁니다.
+    parsed = urlparse(link or '')
+    if parsed.scheme not in ('http', 'https') or not parsed.netloc:
+        return None
+    query = [(key, value) for key, value in parse_qsl(parsed.query) if not key.startswith('utm_')]
+    return urlunparse(parsed._replace(query=urlencode(query)))
+
+
+def entry_text(entry, name):
+    element = entry.find(ATOM + name)
+    return (element.text or '').strip() if element is not None else ''
+
+
+def parse_news(body):
+    root = ElementTree.fromstring(body)
+    items = []
+    for entry in root.findall(ATOM + 'entry'):
+        link = next((element.get('href') for element in entry.findall(ATOM + 'link')
+                     if element.get('rel', 'alternate') == 'alternate'), None)
+        link = clean_link(link)
+        title = ' '.join(entry_text(entry, 'title').split())
+        if not link or not title:
+            continue
+        summary = html_to_text(entry_text(entry, 'content') or entry_text(entry, 'summary'))
+        if len(summary) > NEWS_SUMMARY_LENGTH:
+            summary = summary[:NEWS_SUMMARY_LENGTH].rstrip() + '…'
+        author = entry.find(f'{ATOM}author/{ATOM}name')
+        items.append({
+            'id': entry_text(entry, 'id') or link,
+            'title': title,
+            'link': link,
+            'summary': summary,
+            'author': (author.text or '').strip() if author is not None else None,
+            'published': entry_text(entry, 'published') or entry_text(entry, 'updated') or None,
+        })
+    return {'title': ' '.join(entry_text(root, 'title').split()) or None, 'items': items}
+
+
+def fetch_news():
+    request = HttpRequest(NEWS_FEED_URL, headers={'User-Agent': 'MINIPC-Dashboard/1.0', 'Accept': 'application/atom+xml'})
+    with urlopen(request, timeout=8) as response:
+        body = response.read(NEWS_MAX_BYTES + 1)
+    if len(body) > NEWS_MAX_BYTES:
+        raise ValueError('feed too large')
+    return parse_news(body)
+
+
+@app.get('/api/news')
+def news():
+    now = time.monotonic()
+    with news_lock:
+        cached = dict(news_cache)
+    fresh = cached['data'] is not None and now - cached['fetched'] < NEWS_SECONDS
+    # 실패 직후에는 잠깐 다시 시도하지 않아 피드 서버에 요청이 몰리지 않게 합니다.
+    retry_wait = cached['data'] is not None and now - cached['attempted'] < NEWS_RETRY_SECONDS
+    error = None
+    if not fresh and not retry_wait:
+        try:
+            data = fetch_news()
+            with news_lock:
+                news_cache.update(fetched=now, attempted=now, data=data)
+            cached['data'], cached['fetched'] = data, now
+        except (OSError, ValueError, ElementTree.ParseError, HTTPException):
+            with news_lock:
+                news_cache['attempted'] = now
+            error = '피드를 가져오지 못했습니다.'
+    elif not fresh:
+        error = '피드를 가져오지 못했습니다.'
+    if cached['data'] is None:
+        return JSONResponse({'detail': error or '피드를 가져오지 못했습니다.'}, status_code=502, headers=no_store)
+    age = int(now - cached['fetched'])
+    return JSONResponse({**cached['data'], 'fetchedAgo': age, 'error': error}, headers=no_store)
+
+
 @app.get('/api/todoist/tasks')
 def todoist_tasks(request: Request):
     admin = admin_session_remaining(request) > 0
@@ -378,6 +497,7 @@ if DIST.is_dir():
     @app.get('/status')
     @app.get('/github')
     @app.get('/todoist')
+    @app.get('/news')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

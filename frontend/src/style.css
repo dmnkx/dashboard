@@ -594,6 +594,35 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .todoist-note { flex: none; color: var(--vsc-muted); font-size: .8125rem; }
 .todoist-open { justify-self: start; }
 
+/* 최신뉴스 화면 */
+.news-panel { display: grid; gap: 1.25rem; }
+.news-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--vsc-border);
+  border-radius: .25rem;
+  background: var(--vsc-bar);
+}
+.news-item { display: grid; gap: .3rem; padding: .85rem 1.1rem; }
+.news-item + .news-item { border-top: 1px solid var(--vsc-border); }
+.news-title { color: var(--vsc-fg-strong); font-weight: 500; text-decoration: none; overflow-wrap: anywhere; }
+.news-title:hover { color: var(--vsc-link); text-decoration: underline; }
+.news-title:visited { color: var(--vsc-muted); }
+.news-summary {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--vsc-muted);
+  font-size: .875rem;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.news-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; color: var(--vsc-muted); font-size: .8125rem; }
+.news-meta > * { display: inline-flex; align-items: center; gap: .3rem; }
+.news-open { justify-self: start; }
+
 /* OTP 대화상자 */
 .otp-dialog {
   width: min(24rem, calc(100% - 2rem));

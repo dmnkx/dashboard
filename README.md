@@ -62,3 +62,7 @@ The `할 일` view shows the Todoist tasks that match a filter, grouped as overd
 Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the password field of the 1Password `Todoist Token` item in the `MINIPC` vault, then run `./deploy.sh restart`.
 
 `DASHBOARD_TODOIST_FILTER` sets the administrator filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_FILTER` sets the visitor filter, which defaults to `(today | overdue) & @공개`. The MINIPC deployment sets both to `##MINIPC` in `dashboard.op.env`, so everyone sees the tasks in the MINIPC project and its subprojects. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
+
+## Latest news
+
+The `최신뉴스` view lists the latest GeekNews posts from `https://feeds.feedburner.com/geeknews-feed`. `DASHBOARD_NEWS_FEED_URL` can point it at another Atom feed. The backend fetches the feed so the browser avoids cross-origin restrictions, then caches it for ten minutes. It converts each post's HTML content to a plain-text summary of at most 200 characters, accepts only `http` and `https` links, and removes `utm_*` tracking parameters. If a refresh fails, the view keeps showing the last feed it fetched, adds a warning, and waits a minute before trying again.
