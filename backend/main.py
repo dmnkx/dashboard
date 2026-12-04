@@ -43,8 +43,10 @@ SERVICES = {
 }
 
 app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=toss_mcp.lifespan)
-# 토스증권 조회 전용 MCP 서버 (Streamable HTTP, Bearer 토큰 인증)
-app.router.routes.append(Route('/mcp', toss_mcp.endpoint))
+# MCP 서버는 서비스별 경로(/mcp/<서비스>)에 둡니다. Streamable HTTP, Bearer 토큰(고정 또는 OAuth) 인증.
+app.router.routes.append(Route('/mcp/toss', toss_mcp.endpoint))
+# 서비스별 경로로 옮기기 전 주소. 기존 연결을 위해 토스증권 MCP의 별칭으로 남겨 둡니다.
+app.router.routes.append(Route('/mcp', toss_mcp.legacy_endpoint))
 # ChatGPT 등 원격 MCP 클라이언트용 OAuth 2.1 (관리자 OTP로 승인)
 app.include_router(oauth.router)
 

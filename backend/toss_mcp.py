@@ -1,8 +1,9 @@
-"""토스증권 Open API 조회 전용 MCP 서버.
+"""토스증권 Open API 조회 전용 MCP 서버 (https://dmnkx.com/mcp/toss).
 
 빌드할 때 받은 토스증권 OpenAPI 명세에서 `GET /api/...` 작업만 골라 MCP 도구로 만듭니다.
 주문·조건주문을 생성·정정·취소하는 쓰기 API는 도구로 만들지 않습니다.
-대시보드 FastAPI의 `/mcp` 경로에서 Streamable HTTP로 제공하고, 고정 Bearer 토큰으로 인증합니다.
+대시보드 FastAPI의 `/mcp/toss` 경로에서 Streamable HTTP로 제공합니다. 이전 주소 `/mcp`는 별칭으로 남겨 둡니다.
+고정 Bearer 토큰 또는 이 서비스용 OAuth 액세스 토큰으로 인증합니다.
 """
 
 import asyncio
@@ -33,6 +34,11 @@ ALLOWED_HOSTS = [host.strip() for host in (
     os.environ.get('DASHBOARD_MCP_ALLOWED_HOSTS') or 'dmnkx.com,www.dmnkx.com,localhost:*,127.0.0.1:*'
 ).split(',') if host.strip()]
 MAX_RESULT_CHARS = 100_000
+SCOPES = ['toss:read']
+CONSENT = '승인하면 이 앱이 시세와 내 계좌·보유 주식·주문 내역을 조회할 수 있습니다. 주문은 할 수 없습니다.'
+RESOURCE = oauth.register_resource('/mcp/toss', SCOPES, '토스증권 조회', CONSENT)
+# 서비스별 경로로 옮기기 전의 주소입니다. 기존 연결(고정 토큰, aud=/mcp 토큰)이 끊기지 않게 남겨 둡니다.
+LEGACY_RESOURCE = oauth.register_resource('/mcp', SCOPES, '토스증권 조회 (이전 주소)', CONSENT)
 AUTH_FAILURE_LIMIT = 20
 AUTH_FAILURE_WINDOW = 60
 
@@ -311,7 +317,14 @@ async def send_json(send, status, body, headers=()):
 
 
 class McpEndpoint:
-    """`/mcp` 요청을 Bearer 토큰으로 확인한 뒤 MCP 세션 관리자에 넘기는 ASGI 앱입니다."""
+    """요청을 Bearer 토큰으로 확인한 뒤 MCP 세션 관리자에 넘기는 ASGI 앱입니다.
+    OAuth 액세스 토큰은 이 엔드포인트의 리소스용으로 발급된 것만 받습니다."""
+
+    def __init__(self, resource):
+        self.resource = resource
+        metadata = oauth.metadata_url(resource)
+        scopes = ' '.join(oauth.RESOURCES[resource]['scopes'])
+        self.challenge = f'Bearer realm="dmnkx-mcp", resource_metadata="{metadata}", scope="{scopes}"'.encode()
 
     async def __call__(self, scope, receive, send):
         if MCP_TOKEN is None and not oauth.SIGNING_KEY:
@@ -329,16 +342,16 @@ class McpEndpoint:
         token = token.strip()
         # 고정 토큰(Claude Code 등) 또는 OAuth 액세스 토큰(ChatGPT 등)을 받습니다.
         valid = scheme.lower() == 'bearer' and token and (
-            (MCP_TOKEN is not None and hmac.compare_digest(token.encode(), MCP_TOKEN.encode())) or oauth.validate_access_token(token))
+            (MCP_TOKEN is not None and hmac.compare_digest(token.encode(), MCP_TOKEN.encode()))
+            or oauth.validate_access_token(token, self.resource))
         if not valid:
             with auth_lock:
                 auth_failures.append(now)
-            metadata = f'{oauth.ISSUER}/.well-known/oauth-protected-resource'
-            challenge = f'Bearer realm="dmnkx-mcp", resource_metadata="{metadata}", scope="{oauth.SCOPE}"'
             await send_json(send, 401, {'error': '유효한 Bearer 토큰이 필요합니다.'},
-                            [(b'www-authenticate', challenge.encode())])
+                            [(b'www-authenticate', self.challenge)])
             return
         await session_manager.handle_request(scope, receive, send)
 
 
-endpoint = McpEndpoint()
+endpoint = McpEndpoint(RESOURCE)
+legacy_endpoint = McpEndpoint(LEGACY_RESOURCE)

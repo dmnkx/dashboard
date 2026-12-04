@@ -1,4 +1,4 @@
-"""MCP용 최소 OAuth 2.1 인가 서버.
+"""MCP용 최소 OAuth 2.1 인가 서버. 여러 MCP 서비스(/mcp/<서비스>)가 이 인가 서버를 함께 씁니다.
 
 ChatGPT 같은 원격 MCP 클라이언트는 고정 API 키를 쓸 수 없고 authorization code + PKCE만 지원합니다.
 이 모듈은 대시보드의 관리자 OTP를 로그인 수단으로 써서 토큰을 발급합니다.
@@ -26,8 +26,9 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 
 ISSUER = (os.environ.get('DASHBOARD_PUBLIC_URL') or 'https://dmnkx.com').rstrip('/')
-RESOURCE = f'{ISSUER}/mcp'
-SCOPE = 'toss:read'
+# MCP 서비스마다 보호 리소스(주소)와 권한을 등록합니다. 인가 서버(OTP 승인)는 하나를 함께 씁니다.
+RESOURCES = {}
+EXTRA_SCOPES = {'openid', 'offline_access'}
 CIMD_HOSTS = {host.strip().lower() for host in (
     os.environ.get('DASHBOARD_OAUTH_CIMD_HOSTS') or 'chatgpt.com,openai.com,claude.ai'
 ).split(',') if host.strip()}
@@ -112,9 +113,31 @@ def use_once(claims):
     return True
 
 
-def validate_access_token(token):
+def register_resource(path, scopes, name, description):
+    """MCP 서비스를 보호 리소스로 등록하고 리소스 주소를 돌려줍니다. 예: '/mcp/toss' → 'https://dmnkx.com/mcp/toss'"""
+    url = ISSUER + path
+    RESOURCES[url] = {'path': path, 'scopes': list(scopes), 'name': name, 'description': description}
+    return url
+
+
+def metadata_url(resource):
+    # RFC 9728 경로 삽입: https://host/.well-known/oauth-protected-resource/<리소스 경로>
+    return f"{ISSUER}/.well-known/oauth-protected-resource{RESOURCES[resource]['path']}"
+
+
+def validate_access_token(token, resource):
+    """그 서비스(리소스)용으로 발급된 액세스 토큰인지 확인합니다. 다른 서비스의 토큰은 거부합니다."""
     claims = verify(token, 'access')
-    return bool(claims and claims.get('aud') == RESOURCE and SCOPE in str(claims.get('scope', '')).split())
+    if not claims or claims.get('aud') != resource or resource not in RESOURCES:
+        return False
+    return bool(set(str(claims.get('scope', '')).split()) & set(RESOURCES[resource]['scopes']))
+
+
+def find_resource(value):
+    if not value:
+        return None
+    value = value.rstrip('/')
+    return value if value in RESOURCES else None
 
 
 # ---------- 클라이언트 식별 (CIMD, DCR) ----------
@@ -180,32 +203,37 @@ def oauth_error(error):
                         status_code=error.status, headers=no_store)
 
 
-def protected_resource_metadata():
-    return {
-        'resource': RESOURCE,
-        'authorization_servers': [ISSUER],
-        'scopes_supported': [SCOPE],
-        'bearer_methods_supported': ['header'],
-        'resource_name': 'DMNKX 토스증권 조회 MCP',
-    }
+def all_scopes():
+    return sorted({scope for resource in RESOURCES.values() for scope in resource['scopes']})
 
 
 @router.get('/.well-known/oauth-protected-resource')
-@router.get('/.well-known/oauth-protected-resource/mcp')
-def resource_metadata():
-    return JSONResponse(protected_resource_metadata(), headers={'Cache-Control': 'no-cache'})
+@router.get('/.well-known/oauth-protected-resource/{path:path}')
+def resource_metadata(path: str = ''):
+    # 경로가 없으면 이전 주소(/mcp)의 메타데이터를 돌려줍니다.
+    resource = find_resource(f'{ISSUER}/{path or "mcp"}')
+    if resource is None:
+        return JSONResponse({'error': 'not_found'}, status_code=404)
+    entry = RESOURCES[resource]
+    return JSONResponse({
+        'resource': resource,
+        'authorization_servers': [ISSUER],
+        'scopes_supported': entry['scopes'],
+        'bearer_methods_supported': ['header'],
+        'resource_name': f"DMNKX {entry['name']} MCP",
+    }, headers={'Cache-Control': 'no-cache'})
 
 
 @router.get('/.well-known/oauth-authorization-server')
-@router.get('/.well-known/oauth-authorization-server/mcp')
+@router.get('/.well-known/oauth-authorization-server/{path:path}')
 @router.get('/.well-known/openid-configuration')
-def server_metadata():
+def server_metadata(path: str = ''):
     return JSONResponse({
         'issuer': ISSUER,
         'authorization_endpoint': f'{ISSUER}/oauth/authorize',
         'token_endpoint': f'{ISSUER}/oauth/token',
         'registration_endpoint': f'{ISSUER}/oauth/register',
-        'scopes_supported': [SCOPE],
+        'scopes_supported': all_scopes(),
         'response_types_supported': ['code'],
         'response_modes_supported': ['query'],
         'grant_types_supported': ['authorization_code', 'refresh_token'],
@@ -239,7 +267,7 @@ async def register(request: Request):
         'token_endpoint_auth_method': 'none',
         'grant_types': ['authorization_code', 'refresh_token'],
         'response_types': ['code'],
-        'scope': SCOPE,
+        'scope': ' '.join(all_scopes()),
     }, status_code=201, headers=no_store)
 
 
@@ -281,15 +309,17 @@ def error_page(message, status=400):
     return page('인증 오류', f'<h1>인증 요청을 처리할 수 없습니다</h1><p class="error">{html.escape(message)}</p>', status)
 
 
-def consent_page(request_token, client, redirect_uri, error=None, status=200):
+def consent_page(request_token, client, redirect_uri, resource, scope, error=None, status=200):
     host = urlparse(redirect_uri).hostname or redirect_uri
+    entry = RESOURCES[resource]
     error_html = f'<p class="error" role="alert">{html.escape(error)}</p>' if error else ''
     body = f'''<h1>MCP 연결 승인</h1>
 <dl><dt>앱</dt><dd>{html.escape(client["client_name"])}</dd>
 <dt>돌아갈 주소</dt><dd><code>{html.escape(host)}</code></dd>
-<dt>권한</dt><dd>토스증권 조회 전용 (<code>{SCOPE}</code>)</dd>
-<dt>리소스</dt><dd><code>{html.escape(RESOURCE)}</code></dd></dl>
-<p class="note">승인하면 이 앱이 시세와 내 계좌·보유 주식·주문 내역을 조회할 수 있습니다. 주문은 할 수 없습니다.</p>
+<dt>서비스</dt><dd>{html.escape(entry["name"])}</dd>
+<dt>권한</dt><dd><code>{html.escape(scope)}</code></dd>
+<dt>리소스</dt><dd><code>{html.escape(resource)}</code></dd></dl>
+<p class="note">{html.escape(entry["description"])}</p>
 {error_html}
 <form method="post" action="/oauth/authorize">
 <input type="hidden" name="request" value="{html.escape(request_token)}">
@@ -322,16 +352,20 @@ def authorize(request: Request):
     if method != 'S256' or not re.fullmatch(r'[A-Za-z0-9_-]{43}', challenge):
         return redirect_with(redirect_uri, {'error': 'invalid_request',
                                             'error_description': 'PKCE(S256) code_challenge가 필요합니다.', **extra})
-    resource = query.get('resource')
-    if resource and resource.rstrip('/') != RESOURCE:
+    # resource가 없으면 이전 주소(/mcp)로 간주합니다.
+    resource = find_resource(query.get('resource') or f'{ISSUER}/mcp')
+    if resource is None:
         return redirect_with(redirect_uri, {'error': 'invalid_target', **extra})
-    requested = set((query.get('scope') or SCOPE).split())
-    if not requested <= {SCOPE, 'openid', 'offline_access'}:
+    allowed = set(RESOURCES[resource]['scopes'])
+    requested = set((query.get('scope') or '').split())
+    if not requested <= allowed | EXTRA_SCOPES:
         return redirect_with(redirect_uri, {'error': 'invalid_scope', **extra})
+    scope = ' '.join(sorted(requested & allowed or allowed))
     # 승인 화면의 입력값을 서명해 두어, 폼을 보낼 때 요청 내용을 바꾸지 못하게 합니다.
     request_token = sign({'client_id': client['client_id'], 'redirect_uri': redirect_uri, 'state': state,
-                          'code_challenge': challenge, 'scope': SCOPE}, 'authreq', REQUEST_SECONDS)
-    return consent_page(request_token, client, redirect_uri)
+                          'code_challenge': challenge, 'scope': scope, 'resource': resource},
+                         'authreq', REQUEST_SECONDS)
+    return consent_page(request_token, client, redirect_uri, resource, scope)
 
 
 @router.post('/oauth/authorize')
@@ -346,6 +380,9 @@ async def approve(request: Request):
     extra = {'state': state} if state else {}
     if form.get('action') != 'approve':
         return redirect_with(redirect_uri, {'error': 'access_denied', **extra})
+    resource = find_resource(claims.get('resource'))
+    if resource is None:
+        return error_page('알 수 없는 MCP 서비스입니다.')
     try:
         client = resolve_client(claims['client_id'])
     except OAuthError as error:
@@ -353,17 +390,16 @@ async def approve(request: Request):
     failure = verify_otp(form.get('code', '').strip()) if verify_otp else (503, 'OTP 확인 기능이 준비되지 않았습니다.')
     if failure:
         status, detail = failure
-        return consent_page(form['request'], client, redirect_uri, detail, status)
-    code = sign({'client_id': claims['client_id'], 'redirect_uri': redirect_uri,
+        return consent_page(form['request'], client, redirect_uri, resource, claims['scope'], detail, status)
+    code = sign({'client_id': claims['client_id'], 'redirect_uri': redirect_uri, 'resource': resource,
                  'code_challenge': claims['code_challenge'], 'scope': claims['scope']}, 'code', CODE_SECONDS)
     return redirect_with(redirect_uri, {'code': code, **extra})
 
 
-def issue_tokens(client_id, scope):
-    access = sign({'aud': RESOURCE, 'client_id': client_id, 'scope': scope, 'sub': 'dmnkx-admin'}, 'access',
-                  ACCESS_SECONDS)
-    refresh = sign({'aud': RESOURCE, 'client_id': client_id, 'scope': scope, 'sub': 'dmnkx-admin'}, 'refresh',
-                   REFRESH_SECONDS)
+def issue_tokens(client_id, scope, resource):
+    claims = {'aud': resource, 'client_id': client_id, 'scope': scope, 'sub': 'dmnkx-admin'}
+    access = sign(claims, 'access', ACCESS_SECONDS)
+    refresh = sign(claims, 'refresh', REFRESH_SECONDS)
     return JSONResponse({'access_token': access, 'token_type': 'Bearer', 'expires_in': ACCESS_SECONDS,
                          'refresh_token': refresh, 'scope': scope}, headers=no_store)
 
@@ -377,9 +413,7 @@ async def token(request: Request):
         if form.get('client_secret') or request.headers.get('authorization'):
             # 공개 클라이언트만 지원합니다(token_endpoint_auth_method=none).
             raise OAuthError('invalid_client', '이 서버는 공개 클라이언트(PKCE)만 지원합니다.', 401)
-        resource = form.get('resource')
-        if resource and resource.rstrip('/') != RESOURCE:
-            raise OAuthError('invalid_target', '알 수 없는 리소스입니다.')
+        requested_resource = form.get('resource', '').rstrip('/') or None
         grant = form.get('grant_type')
         if grant == 'authorization_code':
             claims = verify(form.get('code'), 'code')
@@ -391,18 +425,24 @@ async def token(request: Request):
             if not re.fullmatch(r'[A-Za-z0-9._~-]{43,128}', verifier) or not hmac.compare_digest(
                     b64encode(hashlib.sha256(verifier.encode()).digest()), claims['code_challenge']):
                 raise OAuthError('invalid_grant', 'PKCE code_verifier가 맞지 않습니다.')
+            resource = find_resource(claims.get('resource'))
+            if resource is None or (requested_resource and requested_resource != resource):
+                raise OAuthError('invalid_target', '인가 요청과 다른 리소스입니다.')
             if not use_once(claims):
                 raise OAuthError('invalid_grant', '이미 사용한 인가 코드입니다.')
-            return issue_tokens(claims['client_id'], claims['scope'])
+            return issue_tokens(claims['client_id'], claims['scope'], resource)
         if grant == 'refresh_token':
             claims = verify(form.get('refresh_token'), 'refresh')
-            if not claims or claims.get('aud') != RESOURCE:
+            resource = find_resource(claims.get('aud')) if claims else None
+            if resource is None:
                 raise OAuthError('invalid_grant', '갱신 토큰이 만료되었거나 올바르지 않습니다.')
+            if requested_resource and requested_resource != resource:
+                raise OAuthError('invalid_target', '갱신 토큰과 다른 리소스입니다.')
             if form.get('client_id') and form['client_id'] != claims['client_id']:
                 raise OAuthError('invalid_grant', 'client_id가 갱신 토큰과 다릅니다.')
             if not use_once(claims):
                 raise OAuthError('invalid_grant', '이미 사용한 갱신 토큰입니다.')
-            return issue_tokens(claims['client_id'], claims['scope'])
+            return issue_tokens(claims['client_id'], claims['scope'], resource)
         raise OAuthError('unsupported_grant_type', 'authorization_code 또는 refresh_token만 지원합니다.')
     except OAuthError as error:
         return oauth_error(error)
