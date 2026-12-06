@@ -66,7 +66,7 @@ no_store = {'Cache-Control': 'no-store'}
 def load_otp_secret():
     try:
         encoded = OTP_FILE.read_text().strip()
-        # 1Password 일회용 암호 필드는 otpauth:// URI이므로 secret 값만 꺼냅니다.
+        # 일회용 암호 필드는 otpauth:// URI일 수 있으므로 secret 값만 꺼냅니다.
         if encoded.startswith('otpauth://'):
             encoded = parse_qs(urlparse(encoded).query).get('secret', [''])[0]
         encoded = encoded.replace(' ', '').upper()

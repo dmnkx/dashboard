@@ -11,7 +11,7 @@ services:
       DASHBOARD_BIND: '${DASHBOARD_BIND:-127.0.0.1}'
       DASHBOARD_PORT: '${DASHBOARD_PORT:-3000}'
       DASHBOARD_SERVICE_HOST: '${DASHBOARD_SERVICE_HOST:-}'
-      DASHBOARD_PUBLIC_IP_HOST: '${DASHBOARD_PUBLIC_IP_HOST:-dmnkx.duckdns.org}'
+      DASHBOARD_PUBLIC_IP_HOST: '${DASHBOARD_PUBLIC_IP_HOST:-}'
       DASHBOARD_PROXY_URL: '${DASHBOARD_PROXY_URL:-}'
       DASHBOARD_PORTAINER_URL: '${DASHBOARD_PORTAINER_URL:-}'
       DASHBOARD_COCKPIT_URL: '${DASHBOARD_COCKPIT_URL:-https://server.dmnkx.com/}'
@@ -26,6 +26,6 @@ services:
       - /proc/uptime:/host/uptime:ro
       - ./backend:/dashboard-volume:ro
 
-# ./deploy.sh가 배포할 때마다 1Password의 비밀값(totp, todoist)을 이 볼륨에 다시 씁니다.
+# ./deploy.sh가 배포할 때마다 비밀값(totp, todoist 등)을 이 볼륨에 다시 씁니다.
 volumes:
   dashboard-secrets:

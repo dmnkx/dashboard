@@ -11,12 +11,12 @@
 - `python -m venv .venv` creates a local backend environment. Activate it and run `pip install -r backend/requirements.txt`.
 - `uvicorn main:app --app-dir backend --port 8000` runs the API on a Linux host. Run `npm ci && npm run dev` from `frontend/` in another terminal. Vite forwards `/api` to port 8000.
 - `npm run build` from `frontend/` type-checks the TypeScript and builds production assets.
-- On the MINIPC host, `./deploy.sh` syncs secrets from 1Password and runs `docker compose up -d --build` through `op run --env-file=dashboard.op.env`. Pass other Compose commands as arguments, such as `./deploy.sh restart`. There is no `.env` file. Settings and secrets live in the 1Password `MINIPC` vault, and `dashboard.op.env` holds only `op://` references.
-- Without 1Password, `docker compose up -d --build` builds and runs the container with the defaults. For an explicit proxy deployment, add `-f compose.yaml -f compose.proxy.yaml` before `up`.
+- On the MINIPC host, `./deploy.sh` runs a private deployment script that syncs secrets and runs `docker compose up -d --build`. Pass other Compose commands as arguments, such as `./deploy.sh restart`. There is no `.env` file. Settings and secrets live outside this repository, so do not add values or references to it.
+- Without the private script, `./deploy.sh` runs `docker compose up -d --build` with the defaults. For an explicit proxy deployment, add `-f compose.yaml -f compose.proxy.yaml` before `up`.
 
 ## Coding Style
 
-Use two-space indentation in TypeScript and four spaces in Python. Follow the existing PascalCase React component names, camelCase TypeScript names, snake_case Python names, and kebab-case CSS classes. Keep UI copy in Korean. Keep deployment-specific addresses and credentials in 1Password, never in Git, and never print secret values to the terminal.
+Use two-space indentation in TypeScript and four spaces in Python. Follow the existing PascalCase React component names, camelCase TypeScript names, snake_case Python names, and kebab-case CSS classes. Keep UI copy in Korean. Keep deployment-specific addresses and credentials in the private secret settings, never in Git, and never print secret values to the terminal.
 
 ## Validation
 

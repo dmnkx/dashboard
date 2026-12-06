@@ -5,7 +5,7 @@ ChatGPT 같은 원격 MCP 클라이언트는 고정 API 키를 쓸 수 없고 au
 
 - 보호 리소스 메타데이터(RFC 9728)와 인가 서버 메타데이터(RFC 8414)를 제공합니다.
 - 클라이언트는 CIMD(Client ID Metadata Document) 또는 DCR(RFC 7591)로 식별합니다. DCR 결과는 저장하지 않고 서명해 돌려줍니다.
-- 인가 코드, 액세스 토큰, 갱신 토큰은 1Password에 보관한 키로 HMAC-SHA256 서명한 JWT라 서버를 다시 시작해도 유효합니다.
+- 인가 코드, 액세스 토큰, 갱신 토큰은 비밀 설정에 보관한 키로 HMAC-SHA256 서명한 JWT라 서버를 다시 시작해도 유효합니다.
 """
 
 import base64

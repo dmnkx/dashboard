@@ -18,11 +18,9 @@ The dashboard is a Progressive Web App. Over HTTPS, such as `https://dmnkx.com`,
 - `frontend/public/sw.js` serves hashed `/assets/*` files and icons cache-first and keeps the 60 newest assets. Navigation goes to the network first and falls back to the last fetched page when the device is offline. The service worker never handles `/api/`, `/mcp`, `/oauth/`, `/.well-known/`, or `/portfolio-files/` requests, so administrator data and tokens never reach the device cache.
 - The backend serves `/manifest.webmanifest` and `/sw.js` with `Cache-Control: no-cache` so that new deployments take effect immediately. To clear old caches, change `CACHE` in `sw.js`.
 
-## Deploy with 1Password CLI
+## Deploy
 
-The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` vault instead of a `.env` file. `dashboard.op.env` holds only `op://` secret references and the Compose file list, so it is safe to commit. The `DMNKX 대시보드 설정` item stores `DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, and `DASHBOARD_PORTAINER_URL`. The `DMNKX 대시보드 관리자 OTP` item stores the administrator TOTP secret, and the password field of the `Todoist Token` item stores the Todoist API token.
-
-`deploy.sh` requires a signed-in `op` CLI, such as one using a service account token in `OP_SERVICE_ACCOUNT_TOKEN`.
+The MINIPC deployment keeps its settings and secrets outside this repository instead of in a `.env` file. A private deployment script injects them when `./deploy.sh` runs. This repository holds none of the values or references.
 
 ```sh
 ./deploy.sh            # sync secrets, then build and start
@@ -30,7 +28,7 @@ The MINIPC deployment keeps its settings and secrets in the 1Password `MINIPC` v
 ./deploy.sh logs -f    # any other Compose command
 ```
 
-`./deploy.sh` runs `docker compose` through `op run --env-file=dashboard.op.env`, so 1Password fills in the settings. Before `up` and `restart`, it reads the TOTP secret and Todoist token with `op read` and writes them to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
+`./deploy.sh` calls the private script at `DEPLOY_SCRIPT` (default `/srv/deploy/dashboard-deploy.sh`). Without it, the script runs `docker compose` with the defaults in `compose.yaml`. The private script supplies the settings (`DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, `DASHBOARD_PUBLIC_IP_HOST`, and the Todoist filters), the Compose file list, and the secrets. Before `up` and `restart`, it writes the TOTP secret, Todoist token, MCP token, OAuth signing key, and Toss credentials to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
 
 ## Develop locally
 
@@ -61,15 +59,15 @@ For normal access, bookmark the HTTPS URL configured on the proxy host. Users ca
 
 The OTP button accepts a six-digit TOTP from your authenticator. The HTTPS dashboard session lasts one hour. The logout button ends it immediately. Management links appear only during that session. The management services still enforce their own login and proxy access rules for anyone visiting them directly.
 
-Store a randomly generated Base32 TOTP secret in the one-time password field of the 1Password OTP item. `./deploy.sh` copies it to the Compose `dashboard-secrets` volume as `totp`. The backend accepts either a raw Base32 secret or an `otpauth://` URI. The dashboard mounts the volume read-only and reads the secret at startup. After rotating the secret in 1Password and your authenticator, run `./deploy.sh restart`.
+Store a randomly generated Base32 TOTP secret in the administrator OTP secret. `./deploy.sh` copies it to the Compose `dashboard-secrets` volume as `totp`. The backend accepts either a raw Base32 secret or an `otpauth://` URI. The dashboard mounts the volume read-only and reads the secret at startup. After rotating the secret in your secret settings and your authenticator, run `./deploy.sh restart`.
 
 ## Todoist tasks
 
 The `할 일` view shows the Todoist tasks that match a filter as a kanban board. Each column is a Todoist section, in the same order as the Todoist app. Tasks without a section go in a leading `섹션 없음` column, and empty sections still appear as columns. During an OTP administrator session, you can move a card by dragging it to another column or by choosing a column from its select box. `POST /api/todoist/tasks/{id}/move` then moves the task in Todoist, and the backend accepts only sections and projects that appear on the board. The dashboard backend calls the Todoist API v1 with your personal API token, so the token never reaches the browser. Visitors see only tasks that match the public filter and cannot change them. During an OTP administrator session, the view shows every task that matches the administrator filter and lets you complete a task or undo a non-recurring completion.
 
-Copy the API token from Todoist under Settings → Integrations → Developer. Paste it into the password field of the 1Password `Todoist Token` item in the `MINIPC` vault, then run `./deploy.sh restart`.
+Copy the API token from Todoist under Settings → Integrations → Developer. Store it as the Todoist token in your secret settings, then run `./deploy.sh restart`.
 
-`DASHBOARD_TODOIST_FILTER` sets the administrator filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_FILTER` sets the visitor filter, which defaults to `(today | overdue) & @공개`. The MINIPC deployment sets both to `##MINIPC` in `dashboard.op.env`, so everyone sees the tasks in the MINIPC project and its subprojects. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
+`DASHBOARD_TODOIST_FILTER` sets the administrator filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_FILTER` sets the visitor filter, which defaults to `(today | overdue) & @공개`. The MINIPC deployment sets both to `##MINIPC` in the private deployment settings, so everyone sees the tasks in the MINIPC project and its subprojects. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
 
 ## Latest news
 
@@ -98,7 +96,7 @@ The dashboard serves each Model Context Protocol (MCP) server on its own path, `
 
 Clients authenticate with `Authorization: Bearer <token>` in one of two ways:
 
-- **Static token** for clients that can send custom headers, such as Claude Code or Cursor: the password of the 1Password `DMNKX MCP Token` item. The server compares it in constant time.
+- **Static token** for clients that can send custom headers, such as Claude Code or Cursor: the MCP token stored in your secret settings. The server compares it in constant time.
 - **OAuth 2.1** for clients that support only OAuth, such as ChatGPT: `backend/oauth.py` runs a minimal authorization server. The administrator approves each connection with the dashboard OTP.
 
 After 20 failed attempts within a minute, the endpoint returns 429. A 401 response carries `resource_metadata` in its `WWW-Authenticate` header so that clients can discover OAuth.
@@ -108,13 +106,13 @@ After 20 failed attempts within a minute, the endpoint returns 429. A 401 respon
 - Discovery: `/.well-known/oauth-protected-resource/<service path>` (RFC 9728 path insertion, such as `/.well-known/oauth-protected-resource/mcp/toss`) describes each service and points to the authorization server. The path-less document describes the legacy `/mcp` resource. 401 responses name the service's document in `resource_metadata`. The authorization server metadata, `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
 - Clients: the server supports Client ID Metadata Documents for HTTPS `client_id` URLs on `DASHBOARD_OAUTH_CIMD_HOSTS`, which defaults to `chatgpt.com,openai.com,claude.ai`. It also supports dynamic client registration at `/oauth/register`, which returns a signed `client_id` instead of storing state. Every client is public: it uses `token_endpoint_auth_method=none` with PKCE `S256`.
 - Consent: `/oauth/authorize` reads the `resource` parameter, rejects unknown resources and scopes from other services, and shows the client name, redirect host, service, and scope. A request without `resource` targets the legacy `/mcp` resource. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
-- Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour whose audience is the requested service's resource URL, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the 1Password `DMNKX OAuth Signing Key` item. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
+- Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour whose audience is the requested service's resource URL, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the OAuth signing key stored in your secret settings. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
 
 To add a server in ChatGPT, open Plugins, select **Add custom MCP server**, enter the service URL such as `https://dmnkx.com/mcp/toss`, and choose OAuth. When ChatGPT opens the consent page, enter the dashboard OTP.
 
 ```sh
 claude mcp add --transport http tossinvest https://dmnkx.com/mcp/toss \
-  --header "Authorization: Bearer $(op read 'op://MINIPC/DMNKX MCP Token/password')"
+  --header "Authorization: Bearer $MCP_TOKEN"
 ```
 
-Issue a `client_id` and `client_secret` in the Toss Securities web trading system under Settings → Open API. Register the server's public IP address, the address `dmnkx.com` resolves to, in the allowed IP list. Store the credentials in the `ClientID` and `ClientSecret` fields of the 1Password `Toss` item, then run `./deploy.sh restart`. The server keeps a single shared access token, because Toss allows only one valid token per client. It renews the token 60 seconds before expiry, or once after an `expired-token`, `token-revoked`, or `invalid-token` response, and retries a 429 response once after `Retry-After`. Account tools use the first account unless the caller passes `account` or `DASHBOARD_TOSS_ACCOUNT` sets an `accountSeq`. `DASHBOARD_MCP_ALLOWED_HOSTS` lists the `Host` header values the endpoint accepts.
+Issue a `client_id` and `client_secret` in the Toss Securities web trading system under Settings → Open API. Register the server's public IP address, the address `dmnkx.com` resolves to, in the allowed IP list. Store the credentials as the Toss `ClientID` and `ClientSecret` in your secret settings, then run `./deploy.sh restart`. The server keeps a single shared access token, because Toss allows only one valid token per client. It renews the token 60 seconds before expiry, or once after an `expired-token`, `token-revoked`, or `invalid-token` response, and retries a 429 response once after `Retry-After`. Account tools use the first account unless the caller passes `account` or `DASHBOARD_TOSS_ACCOUNT` sets an `accountSeq`. `DASHBOARD_MCP_ALLOWED_HOSTS` lists the `Host` header values the endpoint accepts.

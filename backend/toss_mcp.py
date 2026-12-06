@@ -159,7 +159,7 @@ class TossClient:
 
     async def access_token(self, refresh=False):
         if not TOSS_CLIENT_ID or not TOSS_CLIENT_SECRET:
-            raise TossError('토스증권 Open API 자격 증명이 설정되지 않았습니다. 1Password MINIPC 보관함의 Toss 항목에 '
+            raise TossError('토스증권 Open API 자격 증명이 설정되지 않았습니다. 서버 비밀 설정의 Toss 항목에 '
                             'ClientID와 ClientSecret을 넣고 서버에서 ./deploy.sh restart를 실행하세요.')
         async with self.lock:
             if not refresh and self.token and time.time() < self.expires_at - 60:
