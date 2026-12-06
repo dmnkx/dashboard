@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Skeleton, SkeletonRegion } from './Skeleton';
 import { CircleCheckBig, CircleDot, FolderPlus, GitCommitHorizontal, GitMerge, GitPullRequest, Rocket, type LucideIcon } from 'lucide-react';
 
 export type ActivityItem = { id: string; t: number; kind: string; repo: string; title: string; url: string | null; detail: string | null };
@@ -35,6 +36,9 @@ export function ActivityPanel({ snapshot, error }: { snapshot: ActivitySnapshot 
       <p>GitHub의 공개 저장소에서 있었던 최근 커밋, 이슈, PR을 시간순으로 모았습니다. 서버가 10분마다 수집해 PostgreSQL에 저장합니다.</p>
     </header>
     {error && <p className="update resource-error" role="status">{error}</p>}
+    {!snapshot && !error && <SkeletonRegion label="활동을 불러오는 중">
+      <ul className="activity-list" aria-hidden="true">{Array.from({ length: 8 }, (_, index) => <li key={index} className="activity-item"><Skeleton width="1.1rem" height="1.1rem" /><div><Skeleton height="1rem" width={`${55 + ((index * 13) % 35)}%`} /><Skeleton height=".7rem" width="25%" /></div><Skeleton width="2.4rem" height=".75rem" /></li>)}</ul>
+    </SkeletonRegion>}
     {snapshot && !snapshot.available && <p className="history-empty">기록 저장소(PostgreSQL)에 연결할 수 없어 활동을 보여 줄 수 없습니다.</p>}
     {snapshot?.available && <>
       <div className="history-ranges activity-filters" role="group" aria-label="활동 종류">

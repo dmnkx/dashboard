@@ -1,5 +1,7 @@
 import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, type LucideIcon } from 'lucide-react';
 
+import { Skeleton, SkeletonRegion } from './Skeleton';
+
 export type WeatherPart = { min: number; max: number; code: number | null; pop: number | null; precip: number } | null;
 export type WeatherDay = { date: string; am: WeatherPart; pm: WeatherPart; min: number; max: number };
 export type WeatherCurrent = {
@@ -61,6 +63,10 @@ export function WeatherPanel({ snapshot, error }: { snapshot: WeatherSnapshot | 
       <p>오늘 포함 7일의 예보를 오전(0~11시)과 오후(12~23시)로 나눠 보여 줍니다. 서버가 10분에 한 번 가져와 보관합니다.</p>
     </header>
     {error && <p className="update resource-error" role="status">{error}</p>}
+    {!snapshot && !error && <SkeletonRegion label="날씨를 불러오는 중">
+      <div className="weather-now" aria-hidden="true"><Skeleton width="2.5rem" height="2.5rem" /><Skeleton width="9rem" height="2.6rem" /><Skeleton width="14rem" height="2.2rem" /></div>
+      <ul className="weather-days" aria-hidden="true">{Array.from({ length: 7 }, (_, index) => <li key={index} className="weather-day"><Skeleton height="1rem" width="60%" /><Skeleton height="4.2rem" /><Skeleton height="4.2rem" /></li>)}</ul>
+    </SkeletonRegion>}
     {snapshot && !snapshot.available && <p className="update resource-error" role="status">날씨 정보를 아직 가져오지 못했습니다.</p>}
     {current && today && <section className="weather-now" aria-label="현재 날씨">
       <today.icon size={40} aria-hidden="true" />

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from 'react';
+import { SkeletonLines } from './Skeleton';
 import { ArrowUpRight, CalendarClock, Circle, CircleCheck, Eye, Flag, Repeat, Undo2 } from 'lucide-react';
 
 export type TodoistTask = {
@@ -155,7 +156,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   useEffect(() => { setMoved({}); }, [snapshot]);
 
   if (!snapshot) {
-    return <p className="update" role="status">{error ?? '할 일을 불러오는 중'}</p>;
+    return error ? <p className="update" role="status">{error}</p> : <SkeletonLines rows={7} label="할 일을 불러오는 중" />;
   }
 
   if (!snapshot.configured) {

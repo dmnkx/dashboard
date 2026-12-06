@@ -1,4 +1,5 @@
 import { ArrowUpRight, Clock, MessageSquare } from 'lucide-react';
+import { SkeletonNews } from './Skeleton';
 
 export type TechItem = {
   id: string; title: string; link: string; source: string; meta: string; published: string | null; discussion?: string;
@@ -27,7 +28,7 @@ export type TechKind = keyof typeof techSources;
 
 export function TechNewsPanel({ kind, snapshot, error }: { kind: TechKind; snapshot: TechSnapshot | null; error: string | null }) {
   const source = techSources[kind];
-  if (!snapshot) return <p className={error ? 'update resource-error' : 'update'} role="status">{error ?? '소식을 불러오는 중'}</p>;
+  if (!snapshot) return error ? <p className="update resource-error" role="status">{error}</p> : <SkeletonNews rows={kind === 'hn' ? 10 : 8} label="소식을 불러오는 중" />;
   return <div className="news-panel">
     <p className="update">{source.note}</p>
     {(error || snapshot.stale) && <p className="resource-error" role="status">{error ?? '최신 목록을 가져오지 못했습니다.'} 이전에 받은 목록을 보여 줍니다.</p>}

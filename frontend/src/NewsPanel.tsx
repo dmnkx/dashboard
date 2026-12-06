@@ -1,4 +1,5 @@
 import { ArrowUpRight, Clock, User } from 'lucide-react';
+import { SkeletonNews } from './Skeleton';
 
 export type NewsItem = {
   id: string;
@@ -30,7 +31,7 @@ function timeAgo(value: string, now: number) {
 }
 
 export function NewsPanel({ snapshot, error }: { snapshot: NewsSnapshot | null; error: string | null }) {
-  if (!snapshot) return <p className={error ? 'update resource-error' : 'update'} role="status">{error ?? '피드를 불러오는 중'}</p>;
+  if (!snapshot) return error ? <p className="update resource-error" role="status">{error}</p> : <SkeletonNews label="피드를 불러오는 중" />;
 
   const now = Date.now();
   const warning = error ?? snapshot.error;

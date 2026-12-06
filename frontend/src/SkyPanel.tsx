@@ -1,3 +1,5 @@
+import { Skeleton, SkeletonRegion } from './Skeleton';
+
 export type Aircraft = {
   callsign: string; country: string | null; lon: number; lat: number; altitude: number | null; onGround: boolean;
   speed: number | null; track: number | null; climb: number | null;
@@ -72,7 +74,10 @@ export function SkyPanel({ snapshot, error }: { snapshot: SkySnapshot | null; er
         서버가 출처별로 일정 시간 보관한 값을 15초마다 읽어 옵니다.</p>
     </header>
     {error && <p className="update resource-error" role="status">{error}</p>}
-    {!snapshot && !error && <p className="update" role="status">하늘 확인 중</p>}
+    {!snapshot && !error && <SkeletonRegion label="하늘 정보를 불러오는 중" className="sky-grid-cards">
+      <div className="sky-card sky-card-wide" aria-hidden="true"><Skeleton height="1rem" width="35%" /><div className="sky-aircraft"><Skeleton height="16rem" /><Skeleton height="16rem" /></div></div>
+      {[0, 1, 2].map((index) => <div key={index} className="sky-card" aria-hidden="true"><Skeleton height="1rem" width="50%" /><Skeleton height="9rem" /><Skeleton height=".75rem" width="70%" /></div>)}
+    </SkeletonRegion>}
     {snapshot && <div className="sky-grid-cards">
       <section className="sky-card sky-card-wide" aria-labelledby="sky-aircraft">
         <h3 id="sky-aircraft">서울 상공 항공기{aircraft ? ` · 비행 중 ${flying}대` : ''}<StaleNote source={snapshot.aircraft} /></h3>

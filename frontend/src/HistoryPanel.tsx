@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SkeletonCards } from './Skeleton';
 
 type Point = { t: number; cpu: number; memory: number; disk: number };
 type ServiceUptime = { name: string; checks: number; up: number; uptime: number | null; lastFailure: number | null };
@@ -73,6 +74,7 @@ export function HistoryPanel({ serviceNames }: { serviceNames: Record<string, st
           className={range === key ? 'history-range history-range-active' : 'history-range'} onClick={() => setRange(key)}>{label}</button>)}
       </div>
     </div>
+    {!history && !failed && <SkeletonCards count={3} height="5.5rem" label="이력을 불러오는 중" />}
     {failed && <p className="update resource-error" role="status">이력을 불러오지 못했습니다.</p>}
     {history && !history.available && <p className="history-empty">기록 저장소(PostgreSQL)에 연결할 수 없어 이력을 보여 줄 수 없습니다.</p>}
     {history?.available && <>

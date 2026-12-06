@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { SkeletonLines } from './Skeleton';
 
 export const profileUrl = 'https://github.com/dmnkx';
 const apiUrl = 'https://api.github.com/users/dmnkx';
@@ -52,7 +53,7 @@ export function GitHubPanel() {
         GitHub에서 열기<ArrowUpRight size={14} aria-hidden="true" />
       </a>
     </header>
-    {!data && <p className="update" role="status">{failed ? 'GitHub 정보를 불러오지 못했습니다.' : 'GitHub 정보를 불러오는 중'}</p>}
+    {!data && (failed ? <p className="update" role="status">GitHub 정보를 불러오지 못했습니다.</p> : <SkeletonLines rows={3} label="GitHub 정보를 불러오는 중" />)}
     <div className="repository-section">
       <h2>즐겨찾기 저장소</h2>
       <ul className="github-repositories">

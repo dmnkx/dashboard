@@ -1,3 +1,4 @@
+import { SkeletonCards } from './Skeleton';
 import { useEffect, useState } from 'react';
 import {
   ArrowLeft, BrainCircuit, Container, ExternalLink, FileInput, Globe, Layers, MessageSquareText, MonitorCheck, Play,
@@ -97,7 +98,7 @@ export function PortfolioPanel({ items, error }: { items: PortfolioItem[] | null
       <a className="portfolio-github" href={githubProfile} target="_blank" rel="noreferrer">github.com/dmnkx</a>
       <p>IaC·CI/CD·자동화 인프라, 웹·모바일 앱, ML 실험을 정리한 문서 모음입니다.</p>
     </header>
-    {!items && <p className={error ? 'update resource-error' : 'update'} role="status">{error ?? '포트폴리오를 불러오는 중'}</p>}
+    {!items && (error ? <p className="update resource-error" role="status">{error}</p> : <SkeletonCards count={6} height="4rem" label="포트폴리오를 불러오는 중" />)}
     {items && groups.map((group) => {
       const groupItems = items.filter((item) => groupOf(item) === group.id);
       if (!groupItems.length) return null;
