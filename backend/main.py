@@ -723,6 +723,7 @@ if DIST.is_dir():
     @app.get('/projects/{project}')
     @app.get('/portfolio')
     @app.get('/ops')
+    @app.get('/about')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

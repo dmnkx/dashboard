@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Mail, Network } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Mail, Network, UserRound } from 'lucide-react';
 
 type Card = { path: string; name: string; summary: string; stack?: string };
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
@@ -21,6 +21,8 @@ export function WelcomePanel({ navigate, projects, tools }: { navigate: Navigate
     <header>
       <h2 className="vsc-welcome-title">DMNKX</h2>
       <p className="vsc-welcome-subtitle">만들고, 직접 운영하는 개인 프로젝트 모음</p>
+      <p className="welcome-lead">모바일 앱 개발자입니다. 앱 개발부터 CI/CD·AWS 운영, AI 자동화까지 직접 합니다.
+        <a href="/about" onClick={(event) => navigate(event, '/about')}> 이력 보기</a></p>
     </header>
 
     <section aria-labelledby="welcome-contact">
@@ -54,6 +56,7 @@ export function WelcomePanel({ navigate, projects, tools }: { navigate: Navigate
     <section aria-labelledby="welcome-more">
       <h3 id="welcome-more">더 둘러보기</h3>
       <ul className="vsc-welcome-links">
+        <li><a href="/about" onClick={(event) => navigate(event, '/about')}><UserRound size={18} aria-hidden="true" />이력</a></li>
         <li><a href="/portfolio" onClick={(event) => navigate(event, '/portfolio')}><BriefcaseBusiness size={18} aria-hidden="true" />포트폴리오</a></li>
         <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={18} aria-hidden="true" />서버 상태</a></li>
         <li><a href="/ops" onClick={(event) => navigate(event, '/ops')}><Network size={18} aria-hidden="true" />운영 구조</a></li>

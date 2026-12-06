@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -17,6 +17,7 @@ import { ProjectsPanel, type ProjectItem } from './ProjectsPanel';
 import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
+import { AboutPanel } from './AboutPanel';
 import { OpsPanel } from './OpsPanel';
 import { WelcomePanel } from './WelcomePanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
@@ -153,6 +154,7 @@ function RefreshButton({ label, seconds, cycle, circular = false }: {
 
 const dashboardViews = {
   '/': { label: '홈', icon: House, keywords: ['home', '시작'] },
+  '/about': { label: '이력', icon: UserRound, keywords: ['about', '이력', '이력서', '경력', '기술', '스택', 'resume', 'skills', '소개'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
@@ -420,6 +422,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
           error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
         {path === '/ops' && <OpsPanel />}
+        {path === '/about' && <AboutPanel />}
         {path === '/' && <WelcomePanel projects={projectItems} tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
       </div>
