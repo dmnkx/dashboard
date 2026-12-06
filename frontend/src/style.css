@@ -1071,3 +1071,12 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-news ol { grid-template-columns: 1fr; }
 }
 @media (max-width: 36rem) { .board-rate, .board-server { grid-column: 1 / -1; } .board-facts { margin-left: 0; } .board-days ul { gap: .25rem; } }
+
+/* 상단 로고 옆 대시보드 링크, 대시보드 화면의 홈 링크 */
+.vsc-titlebar-brand { display: flex; align-items: center; gap: .6rem; min-width: 0; }
+.vsc-board-link { display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .6rem; border: 1px solid var(--vsc-border); border-radius: .3rem; color: var(--vsc-fg); text-decoration: none; font-size: .8125rem; white-space: nowrap; }
+.vsc-board-link:hover { background: var(--vsc-hover); color: var(--vsc-fg-strong); }
+@media (max-width: 30rem) { .vsc-board-link span { display: none; } .vsc-board-link { padding: .3rem; } }
+.board-actions { display: flex; gap: .5rem; align-items: center; }
+.board-home { display: inline-flex; align-items: center; gap: .4rem; text-decoration: none; font-size: .85em; }
+.board-home svg { width: 1.1rem; height: 1.1rem; }

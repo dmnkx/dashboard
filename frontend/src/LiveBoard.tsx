@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Droplets, Expand, Minimize, Wind } from 'lucide-react';
+import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { SkySnapshot } from './SkyPanel';
@@ -111,10 +111,13 @@ export function LiveBoard() {
         <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
         <p className="board-date">{date}</p>
       </div>
+      <div className="board-actions">
+      <a className="board-fullscreen board-home" href="/"><House aria-hidden="true" /><span>홈으로</span></a>
       <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
         onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }}>
         {fullscreen ? <Minimize aria-hidden="true" /> : <Expand aria-hidden="true" />}
       </button>
+      </div>
     </header>
 
     <Card title={`${weather.data?.city ?? '서울'} 날씨`} className="board-weather">

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { LiveBoard } from './LiveBoard';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -337,6 +337,8 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
       id: 'action:install', group: '동작', icon: Download, label: '앱 설치',
       keywords: ['pwa', '설치', 'install', '홈 화면'], run: () => { void install(); },
     }] : []),
+    { id: 'view:/dashboard', group: '화면', icon: MonitorPlay, label: '대시보드 화면으로 이동',
+      keywords: ['대시보드', 'dashboard', '시계', '전체 화면', '모니터', '상시'], run: () => window.location.assign('/dashboard') },
     ...paths.map((destination) => {
       const view = dashboardViews[destination];
       return {
@@ -377,7 +379,10 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
 
   return <div className="vsc-shell">
     <header className="vsc-titlebar">
-      <Brand navigate={navigate} />
+      <div className="vsc-titlebar-brand">
+        <Brand navigate={navigate} />
+        <a className="vsc-board-link" href="/dashboard" title="상시 표시용 대시보드 화면"><MonitorPlay size={15} aria-hidden="true" /><span>대시보드</span></a>
+      </div>
       <button type="button" className="vsc-command-center" onClick={() => setPaletteOpen(true)}
         aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K Control+Shift+P F1"
         aria-label={`명령 팔레트 열기 (${paletteShortcut}), 현재 화면: ${viewLabel}`}>
