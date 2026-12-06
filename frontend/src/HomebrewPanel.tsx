@@ -11,7 +11,7 @@ export function HomebrewPanel({ tools, navigate }: {
   return <article className="manual-panel">
     <header>
       <h2>Homebrew</h2>
-      <p>dmnkx가 만든 도구를 Homebrew로 설치할 수 있습니다. 도구를 고르면 설치와 사용 방법을 볼 수 있습니다.</p>
+      <p>직접 만든 도구를 Homebrew로 설치할 수 있습니다. 도구를 고르면 설치와 사용 방법을 볼 수 있습니다.</p>
     </header>
     {tools.map((tool) => <section key={tool.path} aria-label={tool.name}>
       <h3><a href={tool.path} onClick={(event) => navigate(event, tool.path)}>{tool.name}</a></h3>
