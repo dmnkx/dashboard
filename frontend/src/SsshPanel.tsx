@@ -61,12 +61,15 @@ export function SsshPanel() {
       <h3 id="sssh-install">다운로드 · 설치</h3>
       <h4>Homebrew</h4>
       <Code>{`brew tap dmnkx/sssh
+brew trust dmnkx/sssh
 brew install sssh`}</Code>
+      <p><code>brew trust</code> 단계를 건너뛰면 설치되지 않습니다. 반드시 <code>tap</code> → <code>trust</code> → <code>install</code> 순서로 실행하세요.</p>
       <p>예전 클론에 Formula가 없다면 탭을 다시 등록합니다.</p>
       <Code>{`brew untap dmnkx/sssh
 brew tap dmnkx/sssh
+brew trust dmnkx/sssh
 brew install sssh`}</Code>
-      <p>이미 탭해 두었다면 <code>brew update</code> 후 <code>brew install sssh</code>를 실행합니다. 로컬에 Go가 없어도 GitHub Releases 바이너리로 설치됩니다.</p>
+      <p>이미 tap과 trust를 마쳤다면 <code>brew update</code> 후 <code>brew install sssh</code>만 실행해도 됩니다. 로컬에 Go가 없어도 GitHub Releases 바이너리로 설치됩니다.</p>
       <h4>소스에서 빌드 (Go 1.24+)</h4>
       <Code>{`git clone ${repositoryUrl}.git
 cd homebrew-sssh

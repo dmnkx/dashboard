@@ -18,6 +18,7 @@ export function HomebrewPanel({ tools, navigate }: {
       <p>{tool.summary}</p>
       <Code>{tool.install}</Code>
     </section>)}
+    <p>모든 도구는 <code>brew tap</code> → <code>brew trust</code> → <code>brew install</code> 순서로 설치합니다. <code>trust</code>를 건너뛰면 설치되지 않습니다.</p>
     <p>Homebrew가 없다면 <a href="https://brew.sh" target="_blank" rel="noreferrer">brew.sh<ArrowUpRight size={12} aria-hidden="true" /></a>에서 먼저 설치하세요.</p>
   </article>;
 }

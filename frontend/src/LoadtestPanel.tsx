@@ -73,7 +73,10 @@ export function LoadtestPanel() {
     <section aria-labelledby="loadtest-install">
       <h3 id="loadtest-install">다운로드 · 설치</h3>
       <h4>Homebrew (macOS / Linux)</h4>
-      <Code>brew install dmnkx/loadtest/loadtest</Code>
+      <Code>{`brew tap dmnkx/loadtest
+brew trust dmnkx/loadtest
+brew install loadtest`}</Code>
+      <p><code>brew trust</code> 단계를 건너뛰면 설치되지 않습니다. 반드시 <code>tap</code> → <code>trust</code> → <code>install</code> 순서로 실행하세요.</p>
       <p>Formula는 소스를 받아 빌드하므로 Rust 빌드 도구(rust)가 함께 설치됩니다. 설치 확인:</p>
       <Code>loadtest --help</Code>
       <h4>소스에서 직접 빌드</h4>

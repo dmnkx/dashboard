@@ -161,10 +161,10 @@ type DashboardPath = keyof typeof dashboardViews;
 const homebrewParent: DashboardPath = '/homebrew';
 const isHomebrewTool = (path: DashboardPath) => path.startsWith('/homebrew/');
 const homebrewTools: HomebrewTool[] = [
-  { path: '/homebrew/loadtest', name: 'loadtest', summary: '지정한 URL을 한꺼번에/일정한 동시 수로/일정한 속도로 호출하는 Rust 부하 테스트 CLI', install: 'brew install dmnkx/loadtest/loadtest' },
-  { path: '/homebrew/easypad', name: 'EasyPad', summary: 'Windows 11 메모장을 macOS용으로 다시 만든 텍스트 편집기 (탭, 세션 유지, Markdown 서식)', install: 'brew install dmnkx/easypad/easypad' },
-  { path: '/homebrew/sssh', name: 'sssh', summary: '~/.ssh/config의 Host 별명을 골라 접속하고 호스트 블록을 관리하는 CLI', install: 'brew tap dmnkx/sssh\nbrew install sssh' },
-  { path: '/homebrew/myip', name: 'myip', summary: '로컬 IPv4와 공인 IPv4를 출력하는 작은 CLI', install: 'brew tap dmnkx/myip\nbrew install myip' },
+  { path: '/homebrew/loadtest', name: 'loadtest', summary: '지정한 URL을 한꺼번에/일정한 동시 수로/일정한 속도로 호출하는 Rust 부하 테스트 CLI', install: 'brew tap dmnkx/loadtest\nbrew trust dmnkx/loadtest\nbrew install loadtest' },
+  { path: '/homebrew/easypad', name: 'EasyPad', summary: 'Windows 11 메모장을 macOS용으로 다시 만든 텍스트 편집기 (탭, 세션 유지, Markdown 서식)', install: 'brew tap dmnkx/easypad\nbrew trust dmnkx/easypad\nbrew install easypad' },
+  { path: '/homebrew/sssh', name: 'sssh', summary: '~/.ssh/config의 Host 별명을 골라 접속하고 호스트 블록을 관리하는 CLI', install: 'brew tap dmnkx/sssh\nbrew trust dmnkx/sssh\nbrew install sssh' },
+  { path: '/homebrew/myip', name: 'myip', summary: '로컬 IPv4와 공인 IPv4를 출력하는 작은 CLI', install: 'brew tap dmnkx/myip\nbrew trust dmnkx/myip\nbrew install myip' },
 ];
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
 type Go = (path: DashboardPath) => void;

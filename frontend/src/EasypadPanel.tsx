@@ -64,10 +64,11 @@ export function EasypadPanel() {
       <h3 id="easypad-install">다운로드 · 설치</h3>
       <p>요구 사항: macOS 13 (Ventura) 이상, Homebrew로 설치할 경우 <a href="https://brew.sh" target="_blank" rel="noreferrer">Homebrew</a></p>
       <h4>Homebrew (권장)</h4>
-      <Code>brew install dmnkx/easypad/easypad</Code>
-      <p><code>/Applications/EasyPad.app</code>으로 설치됩니다. tap을 먼저 등록하면 이름만으로 설치할 수 있습니다.</p>
       <Code>{`brew tap dmnkx/easypad
+brew trust dmnkx/easypad
 brew install easypad`}</Code>
+      <p><code>/Applications/EasyPad.app</code>으로 설치됩니다.</p>
+      <p><code>brew trust</code> 단계를 건너뛰면 설치되지 않습니다. 반드시 <code>tap</code> → <code>trust</code> → <code>install</code> 순서로 실행하세요.</p>
       <h4>직접 내려받기</h4>
       <ol>
         <li><a href={`${repositoryUrl}/releases/latest`} target="_blank" rel="noreferrer">Releases</a>에서 <code>EasyPad.zip</code>을 내려받아 압축을 풉니다.</li>

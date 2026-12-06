@@ -13,7 +13,7 @@ export function MyipPanel() {
       <ul>
         <li><strong>로컬·공인 IPv4</strong> — 한 번 실행으로 둘 다 출력</li>
         <li><strong>조회 재시도</strong> — 공인 IP는 엔드포인트가 실패하면 다른 주소로 조회</li>
-        <li><strong>Homebrew 탭</strong> — <code>brew tap dmnkx/myip &amp;&amp; brew install myip</code></li>
+        <li><strong>Homebrew 탭</strong> — <code>brew tap</code> → <code>brew trust</code> → <code>brew install</code> 3단계</li>
         <li><strong>태그 릴리스</strong> — 테스트 통과 후 macOS(Apple Silicon·Intel)와 Linux(arm·x86_64) 바이너리 빌드</li>
       </ul>
     </section>
@@ -24,7 +24,9 @@ export function MyipPanel() {
       <Code>xcode-select --install</Code>
       <h4>Homebrew</h4>
       <Code>{`brew tap dmnkx/myip
+brew trust dmnkx/myip
 brew install myip`}</Code>
+      <p><code>brew trust</code> 단계를 건너뛰면 설치되지 않습니다. 반드시 <code>tap</code> → <code>trust</code> → <code>install</code> 순서로 실행하세요.</p>
       <p>설치 시 GitHub Releases의 미리 빌드된 바이너리를 받습니다.</p>
       <h4>소스에서 (Rust 툴체인 필요)</h4>
       <Code>{`git clone ${repositoryUrl}.git
