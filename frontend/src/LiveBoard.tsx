@@ -3,7 +3,7 @@ import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { SkySnapshot } from './SkyPanel';
-import type { TechSnapshot } from './TechNewsPanel';
+import type { NewsSnapshot } from './NewsPanel';
 import { Skeleton } from './Skeleton';
 
 type Rate = { value: number; change: number; changePercent: number; asOf: string; stale: boolean };
@@ -75,7 +75,7 @@ export function LiveBoard() {
   const weather = usePoll<WeatherSnapshot>('/api/weather', 600, (body) => (body?.available ? body : null));
   const rate = usePoll<Rate>('/api/market', 3600, (body) => body?.usdkrw ?? null);
   const metrics = usePoll<Metrics>('/api/metrics', 5);
-  const tech = usePoll<TechSnapshot>('/api/tech?source=hn', 600, (body) => (body?.items?.length ? body : null));
+  const news = usePoll<NewsSnapshot>('/api/news', 600, (body) => (body?.items?.length ? body : null));
   const sky = usePoll<SkySnapshot>('/api/sky', 60);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
 
@@ -182,11 +182,11 @@ export function LiveBoard() {
       </ul>}
     </Card>
 
-    <Card title="Hacker News" className="board-news">
-      {tech.data ? <ol>
-        {tech.data.items.slice(0, 8).map((item) => <li key={item.id}>
+    <Card title="GeekNews" className="board-news">
+      {news.data ? <ol>
+        {news.data.items.slice(0, 8).map((item) => <li key={item.id}>
           <a href={item.link} target="_blank" rel="noreferrer">{item.title}</a>
-          <span>{item.meta}</span>
+          <span>{item.published ? ago(new Date(item.published).getTime() / 1000) : ""}</span>
         </li>)}
       </ol> : <div aria-hidden="true"><Skeleton height="12rem" /></div>}
     </Card>
