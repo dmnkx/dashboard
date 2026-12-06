@@ -3,7 +3,9 @@ import { Cloud, CloudFog, CloudLightning, CloudRain, CloudSnow, CloudSun, Sun, t
 import { Skeleton, SkeletonRegion } from './Skeleton';
 
 export type WeatherPart = { min: number; max: number; code: number | null; pop: number | null; precip: number } | null;
-export type WeatherDay = { date: string; am: WeatherPart; pm: WeatherPart; min: number; max: number };
+export type WeatherDay = {
+  date: string; am: WeatherPart; pm: WeatherPart; min: number; max: number; sunrise?: string | null; sunset?: string | null;
+};
 export type WeatherCurrent = {
   time: string; temp: number; feels: number; code: number; precip: number; wind: number; humidity: number;
   pm10: number | null; pm25: number | null;

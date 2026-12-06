@@ -5,6 +5,7 @@ import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel
 import type { SkySnapshot } from './SkyPanel';
 import type { NewsSnapshot } from './NewsPanel';
 import { Skeleton } from './Skeleton';
+import { moonPhase, nextHoliday, zones } from './boardData';
 
 type Rate = { value: number; change: number; changePercent: number; asOf: string; stale: boolean };
 type Metrics = { cpu: number | null; memory: { used: number; total: number }; disk: { used: number; total: number } };
@@ -63,6 +64,10 @@ function Card({ title, children, className = '' }: { title: string; children: Re
   </section>;
 }
 
+function sunTime(value?: string | null) {
+  return value ? value.slice(11, 16) : '–';
+}
+
 function ago(seconds: number) {
   const diff = Math.max(0, Date.now() / 1000 - seconds);
   if (diff < 3600) return `${Math.max(1, Math.round(diff / 60))}분 전`;
@@ -101,6 +106,8 @@ export function LiveBoard() {
   const days = weather.data?.days ?? [];
   const currentView = current ? describeWeather(current.code) : null;
   const arrow = rate.data ? (rate.data.change > 0 ? '▲' : rate.data.change < 0 ? '▼' : '') : '';
+  const moon = moonPhase(now);
+  const holiday = nextHoliday(now);
   const quake = sky.data?.quakes.data?.[0];
   const iss = sky.data?.iss.data;
   const kp = sky.data?.kp.data;
@@ -111,6 +118,9 @@ export function LiveBoard() {
         <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
         <p className="board-date">{date}</p>
       </div>
+      <ul className="board-zones" aria-label="세계 시각">
+        {zones.map(({ label, zone }) => <li key={zone}><span>{label}</span><strong>{now.toLocaleTimeString('ko-KR', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false })}</strong></li>)}
+      </ul>
       <div className="board-actions">
       <a className="board-fullscreen board-home" href="/"><House aria-hidden="true" /><span>홈으로</span></a>
       <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
@@ -153,6 +163,22 @@ export function LiveBoard() {
           </li>;
         })}
       </ul>
+    </Card>
+
+    <Card title="해와 달" className="board-sun">
+      <ul>
+        <li><span>일출</span><strong>{sunTime(days[0]?.sunrise)}</strong></li>
+        <li><span>일몰</span><strong>{sunTime(days[0]?.sunset)}</strong></li>
+        <li><span>달</span><strong><span aria-hidden="true">{moon.emoji} </span>{moon.name} · {moon.illumination}%</strong></li>
+      </ul>
+    </Card>
+
+    <Card title="다음 공휴일" className="board-holiday">
+      {holiday ? <>
+        <p className="board-big">{holiday.days === 0 ? '오늘' : `D-${holiday.days}`}</p>
+        <p className="board-sub">{holiday.name}</p>
+        <p className="board-note">{holiday.date.replaceAll('-', '.')}</p>
+      </> : <p className="board-note">등록된 공휴일이 없습니다.</p>}
     </Card>
 
     <Card title="USD / KRW" className="board-rate">

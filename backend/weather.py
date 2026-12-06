@@ -44,6 +44,7 @@ def fetch_weather():
             **LOCATION, 'forecast_days': DAYS, 'wind_speed_unit': 'ms',
             'current': 'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,relative_humidity_2m',
             'hourly': 'temperature_2m,precipitation_probability,precipitation,weather_code',
+            'daily': 'sunrise,sunset',
         })
         response.raise_for_status()
         body = response.json()
@@ -62,11 +63,14 @@ def fetch_weather():
         by_day.setdefault(day, {'am': [], 'pm': []})['am' if hour < 12 else 'pm'].append({
             'temp': hourly['temperature_2m'][index], 'pop': hourly['precipitation_probability'][index],
             'precip': hourly['precipitation'][index], 'code': hourly['weather_code'][index]})
+    daily = body.get('daily') or {}
+    sun = {day: (rise, sset) for day, rise, sset in zip(daily.get('time', []), daily.get('sunrise', []), daily.get('sunset', []))}
     days = []
     for day in sorted(by_day)[:DAYS]:
         am, pm = summarize(by_day[day]['am']), summarize(by_day[day]['pm'])
         temps = [value for part in (am, pm) if part for value in (part['min'], part['max'])]
-        days.append({'date': day, 'am': am, 'pm': pm, 'min': min(temps), 'max': max(temps)})
+        rise, sset = sun.get(day, (None, None))
+        days.append({'date': day, 'am': am, 'pm': pm, 'min': min(temps), 'max': max(temps), 'sunrise': rise, 'sunset': sset})
     return {
         'city': '서울',
         'current': {
