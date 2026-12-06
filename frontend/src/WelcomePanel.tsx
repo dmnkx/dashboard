@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Network } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Mail, Network } from 'lucide-react';
 
 type Card = { path: string; name: string; summary: string; stack?: string };
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
@@ -22,6 +22,15 @@ export function WelcomePanel({ navigate, projects, tools }: { navigate: Navigate
       <h2 className="vsc-welcome-title">DMNKX</h2>
       <p className="vsc-welcome-subtitle">만들고, 직접 운영하는 개인 프로젝트 모음</p>
     </header>
+
+    <section aria-labelledby="welcome-contact">
+      <h3 id="welcome-contact">연락처</h3>
+      <ul className="vsc-welcome-links">
+        <li><a href="mailto:duefate@gmail.com"><Mail size={18} aria-hidden="true" />duefate@gmail.com</a></li>
+        <li><a href="https://github.com/dmnkx" target="_blank" rel="noreferrer">
+          <GitFork size={18} aria-hidden="true" />github.com/dmnkx<ArrowUpRight size={13} aria-hidden="true" /></a></li>
+      </ul>
+    </section>
 
     <section aria-labelledby="welcome-site">
       <h3 id="welcome-site">이 사이트는</h3>
