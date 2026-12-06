@@ -1,4 +1,5 @@
-import { Code, ManualHeader, Table } from './ManualKit';
+import { Code, ManualHeader, Screenshot, Table } from './ManualKit';
+import screenshot from './manuals/sssh.png';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-sssh';
 
@@ -38,6 +39,10 @@ export function SsshPanel() {
       <code>~/.ssh/config</code>의 Host 별명을 터미널에서 고른 뒤 SSH로 접속하고, 호스트 블록을 조회·추가·수정·삭제하는 CLI입니다.
       인자 없이 실행하면 호스트를 고르는 TUI가 열리고, 실제 접속은 시스템 <code>ssh</code>를 그대로 실행합니다(SSH를 다시 구현하지 않습니다).
     </ManualHeader>
+
+    <Screenshot src={screenshot} alt="sssh 실행 화면: list, show, --print-cmd 명령 출력"
+      caption="실행 예 — 예시 config로 실행한 list, show, --print-cmd 결과" />
+
 
     <section aria-labelledby="sssh-about">
       <h3 id="sssh-about">sssh란?</h3>

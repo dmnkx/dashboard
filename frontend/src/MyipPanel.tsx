@@ -1,4 +1,5 @@
-import { Code, ManualHeader } from './ManualKit';
+import { Code, ManualHeader, Screenshot } from './ManualKit';
+import screenshot from './manuals/myip.png';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-myip';
 
@@ -7,6 +8,10 @@ export function MyipPanel() {
     <ManualHeader name="myip" repository={repositoryUrl}>
       명령줄에서 로컬 IPv4와 공인 IPv4를 출력하는 작은 CLI입니다. 기본 네트워크 경로의 IPv4와 인터넷에서 보이는 공인 IPv4를 알려 줍니다.
     </ManualHeader>
+
+    <Screenshot src={screenshot} alt="myip 실행 화면: 로컬 IPv4와 공인 IPv4 출력"
+      caption="실행 예 — 로컬·공인 IPv4 출력(IP는 일부 가렸습니다)" />
+
 
     <section aria-labelledby="myip-features">
       <h3 id="myip-features">주요 기능</h3>

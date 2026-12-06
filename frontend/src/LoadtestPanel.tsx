@@ -1,4 +1,5 @@
-import { Code, ManualHeader, Table } from './ManualKit';
+import { Code, ManualHeader, Screenshot, Table } from './ManualKit';
+import screenshot from './manuals/loadtest.png';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-loadtest';
 
@@ -58,6 +59,10 @@ export function LoadtestPanel() {
       지정한 URL을 <strong>한꺼번에 / 일정한 동시 수로 / 일정한 속도로</strong> 호출하고, 응답이 기대대로 오는지 확인하는 Rust 부하 테스트 CLI입니다.
       특정 헤더(User-Agent 등)를 붙여 순간적으로 몰리는 요청(예: 링크 미리보기 크롤러)을 재현하는 데 맞춰 만들었습니다.
     </ManualHeader>
+
+    <Screenshot src={screenshot} alt="loadtest 실행 화면: 로컬 테스트 서버에 300건을 동시 100개로 호출한 결과 요약"
+      caption="실행 예 — 로컬 테스트 서버에 300건을 동시 100개로 호출한 결과(성공률, 소요 시간, 상태코드, 지연 시간 p50/p90/p99)" />
+
 
     <section aria-labelledby="loadtest-features">
       <h3 id="loadtest-features">주요 기능</h3>
