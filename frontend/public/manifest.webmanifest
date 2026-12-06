@@ -20,6 +20,7 @@
     { "name": "최신뉴스", "url": "/news", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Homebrew", "url": "/homebrew", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "프로젝트", "url": "/projects", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "운영 구조", "url": "/ops", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "포트폴리오", "url": "/portfolio", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }

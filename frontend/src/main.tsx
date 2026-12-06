@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -17,6 +17,8 @@ import { ProjectsPanel, type ProjectItem } from './ProjectsPanel';
 import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
+import { OpsPanel } from './OpsPanel';
+import { WelcomePanel } from './WelcomePanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
 import { Badge } from '@/components/ui/badge';
@@ -165,6 +167,7 @@ const dashboardViews = {
   '/projects/album': { label: '앨범', icon: Images, keywords: ['album', 'flutter', '사진', '갤러리', 'album-fl'] },
   '/projects/sudoku': { label: '스도쿠', icon: Grid3x3, keywords: ['sudoku', '게임', '퍼즐', 'sudoku-web'] },
   '/projects/isegyeidol-rag': { label: '이세계아이돌 RAG', icon: DatabaseZap, keywords: ['rag', 'mcp', '검색', 'qdrant', '임베딩', 'isegyeidol', 'codex'] },
+  '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
@@ -416,7 +419,9 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/projects/isegyeidol-rag' && <IsegyeidolRagPanel />}
         {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
           error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
-        {path === '/' && <WelcomePanel navigate={navigate} />}
+        {path === '/ops' && <OpsPanel />}
+        {path === '/' && <WelcomePanel projects={projectItems} tools={homebrewTools}
+          navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
       </div>
     </main>
 
@@ -435,30 +440,6 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
       <RefreshButton label="리소스 새로고침" seconds={metricsRefreshSeconds} cycle={metrics} circular />
     </footer>
     <CommandPalette open={paletteOpen} commands={commands} onClose={() => setPaletteOpen(false)} />
-  </div>;
-}
-
-function WelcomePanel({ navigate }: { navigate: Navigate }) {
-  return <div className="vsc-welcome">
-    <header>
-      <h2 className="vsc-welcome-title">DMNKX</h2>
-      <p className="vsc-welcome-subtitle">MINIPC 서버 대시보드</p>
-    </header>
-    <section aria-labelledby="welcome-start">
-      <h3 id="welcome-start">시작</h3>
-      <ul className="vsc-welcome-links">
-        <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={18} aria-hidden="true" />서버 상태 열기</a></li>
-        <li><a href="/github" onClick={(event) => navigate(event, '/github')}><GitFork size={18} aria-hidden="true" />GitHub 프로필 열기</a></li>
-      </ul>
-    </section>
-    <section className="repository-section" aria-labelledby="repository-title">
-      <h3 id="repository-title">GitHub 저장소</h3>
-      <ul className="vsc-welcome-links">
-        <li><a href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
-          <GitBranch size={18} aria-hidden="true" />dmnkx/dashboard<ArrowUpRight size={13} aria-hidden="true" />
-        </a></li>
-      </ul>
-    </section>
   </div>;
 }
 

@@ -888,3 +888,11 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .server-spec dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem 1rem; }
 .server-spec dt { color: var(--vsc-muted); font-size: .8125rem; }
 .server-spec dd { margin: .15rem 0 0; color: var(--vsc-fg-strong); font-family: var(--vsc-mono); font-size: .9375rem; overflow-wrap: anywhere; }
+
+.welcome-lead { margin: 0 0 .75rem; max-width: 46rem; color: var(--vsc-fg); line-height: 1.7; }
+.welcome-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.welcome-cards a { display: grid; gap: .35rem; height: 100%; padding: .85rem 1rem; border: 1px solid var(--vsc-border); border-radius: .25rem; background: var(--vsc-bar); color: var(--vsc-fg); text-decoration: none; }
+.welcome-cards a:hover { border-color: var(--vsc-muted); }
+.welcome-cards strong { color: var(--vsc-fg-strong); font-weight: 600; }
+.welcome-cards span { color: var(--vsc-fg); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.welcome-cards small { color: var(--vsc-muted); font-size: .8125rem; overflow-wrap: anywhere; }
