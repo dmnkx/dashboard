@@ -8,6 +8,7 @@
 import os
 import threading
 import time
+from datetime import datetime
 
 import httpx
 import psycopg
@@ -78,10 +79,22 @@ def rows_of_event(client, event):
         yield (f"event:{event['id']}", when, 'repo-created', repo, repo.split('/')[-1], f'https://github.com/{repo}', None)
 
 
+def parse_time(value):
+    return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
 def collect_once(connection, state):
-    first = state.get('seeded') is not True
+    # 이미 처리한 이벤트는 건너뜁니다. 시작 직후에는 DB의 가장 최근 시각을 기준으로 삼아, 앱을 다시 시작해도
+    # 푸시 이벤트마다 커밋을 다시 조회하느라 GitHub 호출 한도(인증 없이 시간당 60회)를 쓰지 않습니다.
+    if 'floor' not in state:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT max(ts) FROM activity_events')
+            state['floor'] = cursor.fetchone()[0]
+    floor = state['floor']
+    first = floor is None and state.get('seeded') is not True
     pages = FIRST_PAGES if first else 1
     inserted = 0
+    newest = None
     with httpx.Client(timeout=TIMEOUT, headers=HEADERS, follow_redirects=True) as client:
         for page in range(1, pages + 1):
             headers = {'If-None-Match': state['etag']} if page == 1 and state.get('etag') else {}
@@ -94,7 +107,11 @@ def collect_once(connection, state):
             events = response.json()
             if not events:
                 break
+            page_newest = max(parse_time(event['created_at']) for event in events)
+            newest = page_newest if newest is None or page_newest > newest else newest
             for event in events:
+                if floor is not None and parse_time(event['created_at']) <= floor:
+                    continue
                 for row in rows_of_event(client, event):
                     with connection.cursor() as cursor:
                         cursor.execute(
@@ -102,6 +119,8 @@ def collect_once(connection, state):
                             'VALUES (%s, %s, %s, %s, %s, %s, %s) ON CONFLICT DO NOTHING', row)
                         inserted += cursor.rowcount
     state['seeded'] = True
+    if newest is not None and (state['floor'] is None or newest > state['floor']):
+        state['floor'] = newest
     return inserted
 
 
