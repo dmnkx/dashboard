@@ -18,6 +18,7 @@ import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { AboutPanel } from './AboutPanel';
+import { TechNewsPanel, techSources, type TechKind, type TechSnapshot } from './TechNewsPanel';
 import { SkyPanel, type SkySnapshot } from './SkyPanel';
 import { ActivityPanel, type ActivitySnapshot } from './ActivityPanel';
 import { HistoryPanel } from './HistoryPanel';
@@ -524,7 +525,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   </div>;
 }
 
-function NewsView() {
+function GeekNewsView() {
   const news = useRefresh<NewsSnapshot>('/api/news');
   const message = news.error
     ? `${news.errorMessage ?? '피드를 불러오지 못했습니다.'}${news.updated ? ` · 마지막 응답 ${clock.format(news.updated)}` : ''}`
@@ -538,6 +539,33 @@ function NewsView() {
       <RefreshButton label="뉴스 새로고침" seconds={newsRefreshSeconds} cycle={news} />
     </div>
     <NewsPanel snapshot={news.snapshot} error={message} />
+  </>;
+}
+
+function TechNewsView({ kind }: { kind: TechKind }) {
+  const tech = useRefresh<TechSnapshot>(`/api/tech?source=${kind}`);
+  const message = tech.error
+    ? `${tech.errorMessage ?? '소식을 불러오지 못했습니다.'}${tech.updated ? ` · 마지막 응답 ${clock.format(tech.updated)}` : ''}`
+    : null;
+  return <>
+    <div className="heading">
+      <p className="update" role="status">{tech.snapshot?.available ? `${techSources[kind].label} ${tech.snapshot.items.length}개` : tech.loading ? '소식 확인 중' : ''}</p>
+      <RefreshButton label="소식 새로고침" seconds={newsRefreshSeconds} cycle={tech} />
+    </div>
+    <TechNewsPanel kind={kind} snapshot={tech.snapshot} error={message} />
+  </>;
+}
+
+const newsTabs: [string, string][] = [['geek', 'GeekNews'], ['hn', 'Hacker News'], ['blogs', '국내 기술 블로그'], ['security', '보안 취약점']];
+
+function NewsView() {
+  const [tab, setTab] = useState('geek');
+  return <>
+    <div className="history-ranges news-tabs" role="group" aria-label="소식 종류">
+      {newsTabs.map(([key, label]) => <button key={key} type="button" aria-pressed={tab === key}
+        className={tab === key ? 'history-range history-range-active' : 'history-range'} onClick={() => setTab(key)}>{label}</button>)}
+    </div>
+    {tab === 'geek' ? <GeekNewsView /> : <TechNewsView key={tab} kind={tab as TechKind} />}
   </>;
 }
 

@@ -34,6 +34,7 @@ import activity
 import history
 import market
 import sky
+import techfeeds
 import weather
 import toss_mcp
 
@@ -651,6 +652,13 @@ def activity_feed(request: Request):
 @app.get('/api/sky')
 def sky_snapshot():
     return JSONResponse(sky.snapshot(), headers={'Cache-Control': 'no-cache'})
+
+
+@app.get('/api/tech')
+def tech_news(source: str = 'hn'):
+    if source not in techfeeds.SOURCES:
+        return JSONResponse({'detail': '지원하지 않는 소식입니다.'}, status_code=400, headers=no_store)
+    return JSONResponse(techfeeds.snapshot(source), headers={'Cache-Control': 'no-cache'})
 
 
 @app.get('/api/portfolio')

@@ -1007,3 +1007,6 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .sky-kp-active { background: #cca700 !important; }
 .sky-kp-storm { background: #f0616d !important; }
 @media (max-width: 40rem) { .sky-aircraft { grid-template-columns: 1fr; } }
+
+.news-tabs { margin-bottom: 1rem; flex-wrap: wrap; }
+.news-meta a { color: inherit; display: inline-flex; align-items: center; gap: .25rem; }
