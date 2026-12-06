@@ -114,6 +114,7 @@ export function LiveBoard() {
         <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
         <p className="board-date">{date}</p>
       </div>
+      <div className="board-actions">
       <div className="board-head-meters" aria-label="서버">
         {metrics.data ? <>
           <Meter label="CPU" value={metrics.data.cpu} />
@@ -122,7 +123,6 @@ export function LiveBoard() {
         </> : <div aria-hidden="true"><Skeleton height="4rem" /></div>}
         {metrics.failed && <p className="board-stale">연결 끊김</p>}
       </div>
-      <div className="board-actions">
       <a className="board-fullscreen board-home" href="/"><House aria-hidden="true" /><span>홈으로</span></a>
       <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
         onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }}>

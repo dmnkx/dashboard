@@ -1226,3 +1226,8 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 
 /* 카드 안쪽 여백: 위·좌·우·아래 모두 같은 값 */
 @media (min-width: 62.01rem) { .board-card { padding: min(1.5rem, 1.8vh); } }
+
+/* 서버 상태는 홈으로 버튼 바로 왼쪽, 같은 높이 */
+.board-actions .board-head-meters { margin: 0 .5rem 0 0; align-self: center; width: min(40rem, 38vw); }
+.board-actions .board-head-meters .board-meter { font-size: .85em; }
+@media (max-width: 62rem) { .board-actions { flex-wrap: wrap; justify-content: flex-end; } .board-actions .board-head-meters { width: 100%; margin: 0 0 .5rem; } }
