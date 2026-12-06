@@ -1257,3 +1257,21 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-upcoming li.is-next strong, .board-upcoming li.is-next .board-upcoming-dday { font-size: min(2.2vw, 3.2vh); }
   .board-holiday .board-holiday-body { gap: min(2.5rem, 2vw); }
 }
+
+/* 카드 본문을 카드 높이에 맞게 펼쳐 마지막 줄이 하단 패딩에 닿게 합니다 */
+@media (min-width: 62.01rem) {
+  .board-card { display: flex; flex-direction: column; }
+  .board-weather-now { flex: 1; min-height: 0; justify-content: space-between; }
+  .board-sun ul { flex: 1; min-height: 0; justify-content: space-between; gap: 0; }
+  .board-days ul { flex: 1; min-height: 0; }
+  .board-days li { align-content: space-between; }
+  .board-rate { justify-content: space-between; }
+  .board-card .board-zones { justify-content: space-between; gap: 0; }
+  .board-holiday-body { align-items: stretch; }
+  .board-calendar { align-self: stretch; height: 100%; }
+  .board-calendar td, .board-calendar th { height: auto; }
+  .board-upcoming { display: flex; flex-direction: column; justify-content: space-between; }
+  .board-upcoming ul { flex: 1; align-content: space-between; }
+  .board-news ol { justify-content: space-between; align-content: flex-start; gap: 0 2rem; }
+}
+@media (min-width: 62.01rem) { .board-sun ul { justify-content: normal; align-content: space-between; } }

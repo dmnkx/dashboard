@@ -234,7 +234,7 @@ export function LiveBoard() {
 
     <Card title="국내 기술 블로그" className="board-news board-blogs">
       {blogs.data ? <ol>
-        {blogs.data.items.slice(0, 7).map((item) => <li key={item.id}>
+        {blogs.data.items.filter((item, index, all) => all.findIndex((other) => other.title === item.title) === index).slice(0, 7).map((item) => <li key={item.id}>
           <a href={item.link} target="_blank" rel="noreferrer">{item.title}</a>
           <span>{item.source}</span>
         </li>)}
