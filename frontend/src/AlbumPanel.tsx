@@ -26,7 +26,7 @@ export function AlbumPanel() {
       <h3 id="album-architecture">구조</h3>
       <p>화면(ui)은 AlbumService만 호출하고, 서비스는 PhotoRepository 인터페이스에만 의존합니다. 실행 환경에 따라 앱 문서 폴더(모바일·데스크톱) 또는 IndexedDB(웹) 구현이 연결됩니다.</p>
       <Screenshot wide src={architecture} alt="album-fl 구조도: 주요 모듈과 데이터·호출 흐름"
-        caption="구조도 — 소스 저장소의 커밋 05d0d00 기준으로 작성" />
+        caption="구조도 — 소스 저장소의 커밋 0e70d94 기준으로 작성" />
     </section>
 
     <section aria-labelledby="album-storage">
