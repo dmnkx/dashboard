@@ -498,6 +498,13 @@ function TodoistView({ admin }: { admin: AdminSession | null }) {
   </>;
 }
 
+const serverSpecs: [string, string][] = [
+  ['모델', 'Chatreey T8'],
+  ['CPU', 'Intel N100'],
+  ['메모리', '16GB'],
+  ['저장소', '1TB'],
+];
+
 function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; refreshSignal: number }) {
   const status = useRefresh<ServerStatus>('/api/services', Boolean(admin));
   const handledSignal = useRef(refreshSignal);
@@ -541,6 +548,12 @@ function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; ref
         </li>;
       })}
     </ul>
+    <section className="server-spec" aria-labelledby="server-spec-title">
+      <h3 id="server-spec-title">서버 스펙</h3>
+      <dl>
+        {serverSpecs.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+      </dl>
+    </section>
   </>;
 }
 

@@ -882,3 +882,9 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .manual-shot-wide img { max-width: 60rem; background: #02030f; }
 .manual-shot figcaption { margin-top: .4rem; color: var(--vsc-muted); font-size: .875rem; }
 .projects-stack { margin: .25rem 0 0; color: var(--vsc-muted); font-size: .875rem; }
+
+.server-spec { margin-top: 1rem; border: 1px solid var(--vsc-border); border-radius: .25rem; background: var(--vsc-bar); padding: .75rem 1.25rem 1rem; }
+.server-spec h3 { margin: 0 0 .5rem; color: var(--vsc-fg-strong); font-size: .9375rem; font-weight: 600; }
+.server-spec dl { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .75rem 1rem; }
+.server-spec dt { color: var(--vsc-muted); font-size: .8125rem; }
+.server-spec dd { margin: .15rem 0 0; color: var(--vsc-fg-strong); font-family: var(--vsc-mono); font-size: .9375rem; overflow-wrap: anywhere; }
