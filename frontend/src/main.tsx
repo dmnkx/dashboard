@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { LiveBoard } from './LiveBoard';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
   ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, type LucideIcon,
@@ -869,7 +870,8 @@ function App() {
   </>;
 }
 
-createRoot(document.getElementById('root')!).render(<App />);
+const boardRoute = window.location.pathname.replace(/\/$/, '') === '/dashboard';
+createRoot(document.getElementById('root')!).render(boardRoute ? <LiveBoard /> : <App />);
 
 // PWA: HTTPS(또는 localhost)에서만 서비스 워커를 등록합니다. 데이터·인증 요청은 서비스 워커가 캐시하지 않습니다.
 if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {

@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from 'react';
+import { Droplets, Expand, Minimize, Wind } from 'lucide-react';
+
+import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
+import type { SkySnapshot } from './SkyPanel';
+import type { TechSnapshot } from './TechNewsPanel';
+import { Skeleton } from './Skeleton';
+
+type Rate = { value: number; change: number; changePercent: number; asOf: string; stale: boolean };
+type Metrics = { cpu: number | null; memory: { used: number; total: number }; disk: { used: number; total: number } };
+
+// 값을 주기적으로 다시 가져옵니다. 실패해도 마지막 값을 그대로 둬서 화면이 비지 않게 합니다.
+function usePoll<T>(endpoint: string, seconds: number, pick: (body: any) => T | null = (body) => body) {
+  const [data, setData] = useState<T | null>(null);
+  const [failed, setFailed] = useState(false);
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  useEffect(() => {
+    let controller = new AbortController();
+    const load = () => {
+      controller.abort();
+      controller = new AbortController();
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
+      fetch(endpoint, { signal, cache: 'no-store' })
+        .then((response) => (response.ok ? response.json() : Promise.reject(new Error(String(response.status)))))
+        .then((body) => { const value = pickRef.current(body); if (value) { setData(value); setFailed(false); } })
+        .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    };
+    load();
+    const timer = window.setInterval(load, seconds * 1000);
+    const visible = () => { if (document.visibilityState === 'visible') load(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', visible); };
+  }, [endpoint, seconds]);
+  return { data, failed };
+}
+
+function useNow() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return now;
+}
+
+const weekday = new Intl.DateTimeFormat('ko-KR', { weekday: 'short' });
+const percent = (used: number, total: number) => (total > 0 ? (used / total) * 100 : null);
+
+function Meter({ label, value }: { label: string; value: number | null }) {
+  const level = value === null ? '' : value >= 90 ? ' is-high' : value >= 70 ? ' is-warn' : '';
+  return <div className="board-meter">
+    <span>{label}</span>
+    <span className="board-meter-track"><span className={`board-meter-fill${level}`} style={{ width: `${value ?? 0}%` }} /></span>
+    <strong>{value === null ? '–' : `${value.toFixed(0)}%`}</strong>
+  </div>;
+}
+
+function Card({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
+  return <section className={`board-card ${className}`.trim()} aria-label={title}>
+    <h2>{title}</h2>
+    {children}
+  </section>;
+}
+
+function ago(seconds: number) {
+  const diff = Math.max(0, Date.now() / 1000 - seconds);
+  if (diff < 3600) return `${Math.max(1, Math.round(diff / 60))}분 전`;
+  if (diff < 86400) return `${Math.round(diff / 3600)}시간 전`;
+  return `${Math.round(diff / 86400)}일 전`;
+}
+
+export function LiveBoard() {
+  const now = useNow();
+  const weather = usePoll<WeatherSnapshot>('/api/weather', 600, (body) => (body?.available ? body : null));
+  const rate = usePoll<Rate>('/api/market', 3600, (body) => body?.usdkrw ?? null);
+  const metrics = usePoll<Metrics>('/api/metrics', 5);
+  const tech = usePoll<TechSnapshot>('/api/tech?source=hn', 600, (body) => (body?.items?.length ? body : null));
+  const sky = usePoll<SkySnapshot>('/api/sky', 60);
+  const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
+
+  useEffect(() => { document.title = '대시보드 · DMNKX'; }, []);
+  useEffect(() => {
+    const sync = () => setFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  // 상시 표시용이라 화면이 꺼지지 않게 요청합니다. 지원하지 않거나 거절되면 조용히 넘어갑니다.
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    const request = () => { navigator.wakeLock?.request('screen').then((sentinel) => { lock = sentinel; }).catch(() => undefined); };
+    request();
+    const visible = () => { if (document.visibilityState === 'visible') request(); };
+    document.addEventListener('visibilitychange', visible);
+    return () => { document.removeEventListener('visibilitychange', visible); void lock?.release(); };
+  }, []);
+
+  const time = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const date = now.toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' });
+  const current = weather.data?.current;
+  const days = weather.data?.days ?? [];
+  const currentView = current ? describeWeather(current.code) : null;
+  const arrow = rate.data ? (rate.data.change > 0 ? '▲' : rate.data.change < 0 ? '▼' : '') : '';
+  const quake = sky.data?.quakes.data?.[0];
+  const iss = sky.data?.iss.data;
+  const kp = sky.data?.kp.data;
+
+  return <main className="board">
+    <header className="board-head">
+      <div>
+        <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
+        <p className="board-date">{date}</p>
+      </div>
+      <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
+        onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }}>
+        {fullscreen ? <Minimize aria-hidden="true" /> : <Expand aria-hidden="true" />}
+      </button>
+    </header>
+
+    <Card title={`${weather.data?.city ?? '서울'} 날씨`} className="board-weather">
+      {!current && <div aria-hidden="true"><Skeleton height="5rem" /></div>}
+      {current && currentView && <div className="board-weather-now">
+        <currentView.icon aria-hidden="true" className="board-weather-icon" />
+        <div>
+          <p className="board-temp">{Math.round(current.temp)}°</p>
+          <p className="board-sub">{currentView.label} · 체감 {Math.round(current.feels)}°</p>
+        </div>
+        <ul className="board-facts">
+          <li><Droplets aria-hidden="true" />습도 {Math.round(current.humidity)}%</li>
+          <li><Wind aria-hidden="true" />바람 {current.wind.toFixed(1)}m/s</li>
+          <li>미세먼지 {current.pm10 === null ? '–' : `${Math.round(current.pm10)} · ${dustGrade(current.pm10, 'pm10')}`}</li>
+          <li>초미세 {current.pm25 === null ? '–' : `${Math.round(current.pm25)} · ${dustGrade(current.pm25, 'pm25')}`}</li>
+        </ul>
+      </div>}
+      {weather.data?.stale && <p className="board-stale">갱신 지연</p>}
+    </Card>
+
+    <Card title="7일 예보" className="board-days">
+      <ul>
+        {days.length === 0 && Array.from({ length: 7 }, (_, index) => <li key={index} aria-hidden="true"><Skeleton height="6rem" /></li>)}
+        {days.map((day, index) => {
+          const date = new Date(`${day.date}T00:00:00`);
+          const am = describeWeather(day.am?.code ?? null);
+          const pm = describeWeather(day.pm?.code ?? null);
+          return <li key={day.date} className={index === 0 ? 'is-today' : undefined}>
+            <strong>{index === 0 ? '오늘' : weekday.format(date)}</strong>
+            <span className="board-day-icons"><am.icon aria-label={`오전 ${am.label}`} /><pm.icon aria-label={`오후 ${pm.label}`} /></span>
+            <span className="board-range"><b>{Math.round(day.max)}°</b> {Math.round(day.min)}°</span>
+            <span className="board-pop">{Math.max(day.am?.pop ?? 0, day.pm?.pop ?? 0)}%</span>
+          </li>;
+        })}
+      </ul>
+    </Card>
+
+    <Card title="USD / KRW" className="board-rate">
+      {rate.data ? <>
+        <p className="board-big">{rate.data.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</p>
+        <p className={`board-sub ${rate.data.change > 0 ? 'is-up' : rate.data.change < 0 ? 'is-down' : ''}`}>
+          {arrow} {Math.abs(rate.data.change).toFixed(2)} ({Math.abs(rate.data.changePercent).toFixed(2)}%)
+        </p>
+        <p className="board-note">{rate.data.asOf} 기준{rate.data.stale ? ' · 갱신 지연' : ''}</p>
+      </> : <div aria-hidden="true"><Skeleton height="3rem" /></div>}
+    </Card>
+
+    <Card title="서버" className="board-server">
+      {metrics.data ? <>
+        <Meter label="CPU" value={metrics.data.cpu} />
+        <Meter label="메모리" value={percent(metrics.data.memory.used, metrics.data.memory.total)} />
+        <Meter label="디스크" value={percent(metrics.data.disk.used, metrics.data.disk.total)} />
+      </> : <div aria-hidden="true"><Skeleton height="5rem" /></div>}
+      {metrics.failed && <p className="board-stale">연결 끊김</p>}
+    </Card>
+
+    <Card title="하늘" className="board-sky">
+      {!sky.data ? <div aria-hidden="true"><Skeleton height="5rem" /></div> : <ul>
+        <li><span>최근 지진</span>{quake ? <strong>M{quake.mag?.toFixed(1) ?? '–'} {quake.place ?? ''} · {ago(quake.time)}</strong> : <strong>–</strong>}</li>
+        <li><span>ISS</span>{iss ? <strong>{iss.lat.toFixed(1)}°, {iss.lon.toFixed(1)}° · {Math.round(iss.speed).toLocaleString('ko-KR')}km/h</strong> : <strong>–</strong>}</li>
+        <li><span>오로라 Kp</span>{kp ? <strong>{kp.latest.toFixed(1)}</strong> : <strong>–</strong>}</li>
+      </ul>}
+    </Card>
+
+    <Card title="Hacker News" className="board-news">
+      {tech.data ? <ol>
+        {tech.data.items.slice(0, 8).map((item) => <li key={item.id}>
+          <a href={item.link} target="_blank" rel="noreferrer">{item.title}</a>
+          <span>{item.meta}</span>
+        </li>)}
+      </ol> : <div aria-hidden="true"><Skeleton height="12rem" /></div>}
+    </Card>
+  </main>;
+}

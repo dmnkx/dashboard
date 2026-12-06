@@ -624,7 +624,7 @@ SITE_URL = oauth.ISSUER
 SITEMAP_PATHS = [
     '/', '/about', '/projects', '/projects/dubcal', '/projects/album', '/projects/sudoku', '/projects/isegyeidol-rag',
     '/homebrew', '/homebrew/loadtest', '/homebrew/easypad', '/homebrew/sssh', '/homebrew/myip',
-    '/portfolio', '/ops', '/status', '/todoist', '/weather', '/sky', '/news', '/github',
+    '/portfolio', '/ops', '/status', '/todoist', '/weather', '/sky', '/news', '/github', '/dashboard',
 ]
 
 
@@ -810,6 +810,7 @@ if DIST.is_dir():
     @app.get('/sky')
     @app.get('/activity')
     @app.get('/weather')
+    @app.get('/dashboard')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 
