@@ -96,10 +96,11 @@ function ExchangeRateStatus() {
   if (!rate) return null;
   const arrow = rate.change > 0 ? '▲' : rate.change < 0 ? '▼' : '';
   const title = `원/달러 환율 · 유럽중앙은행 기준환율(하루 1회 고시) · ${rate.asOf} 기준${rate.stale ? ' · 갱신 지연' : ''}`;
-  return <span className="vsc-status-item" title={title}>
+  return <a className="vsc-status-item" title={title} target="_blank" rel="noreferrer"
+    href="https://stock.naver.com/marketindex/exchange/FX_USDKRW/price">
     USD/KRW <strong>{rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</strong>
     {arrow && <span className="status-rate-change">{arrow}{Math.abs(rate.change).toFixed(2)}</span>}
-  </span>;
+  </a>;
 }
 
 function useRefresh<T>(endpoint: string, authenticated = false) {
