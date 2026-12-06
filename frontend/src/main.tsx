@@ -98,9 +98,9 @@ function ExchangeRateStatus() {
   if (!rate) return null;
   const arrow = rate.change > 0 ? '▲' : rate.change < 0 ? '▼' : '';
   const title = `원/달러 환율 · 유럽중앙은행 기준환율(하루 1회 고시) · ${rate.asOf} 기준${rate.stale ? ' · 갱신 지연' : ''}`;
-  return <a className="vsc-status-item" title={title} target="_blank" rel="noreferrer"
+  return <a className="vsc-status-item status-keep" title={title} target="_blank" rel="noreferrer"
     href="https://stock.naver.com/marketindex/exchange/FX_USDKRW/price">
-    USD/KRW <strong>{rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</strong>
+    <span className="status-long">USD/KRW </span><span className="status-short">$</span><strong>{rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</strong>
     {arrow && <span className="status-rate-change">{arrow}{Math.abs(rate.change).toFixed(2)}</span>}
   </a>;
 }
@@ -120,8 +120,8 @@ function WeatherStatus({ navigate, path }: { navigate: Navigate; path: Dashboard
   const current = weather?.current;
   if (!current) return null;
   const { label, icon: Icon } = describeWeather(current.code);
-  return <ViewLink destination="/weather" current={path} navigate={navigate} className="vsc-status-item">
-    <Icon size={15} aria-hidden="true" />서울 <strong>{Math.round(current.temp)}°</strong>
+  return <ViewLink destination="/weather" current={path} navigate={navigate} className="vsc-status-item status-keep">
+    <Icon size={15} aria-hidden="true" /><span className="status-long">서울 </span><strong>{Math.round(current.temp)}°</strong>
     <span className="status-rate-change">{label}{weather.stale ? ' · 지연' : ''}</span>
   </ViewLink>;
 }

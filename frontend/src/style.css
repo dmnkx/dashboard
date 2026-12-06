@@ -822,7 +822,10 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   }
   .vsc-sidebar { display: none; }
   .vsc-titlebar { grid-template-columns: auto minmax(0, 1fr) auto; }
-  .vsc-status-item { display: none; }
+  .vsc-status-item:not(.status-keep) { display: none; }
+  .status-keep { padding: 0 .5rem; gap: .25rem; }
+  .status-keep .status-rate-change { display: none; }
+  .status-keep .status-long { display: none; }
   .vsc-statusbar .top-metrics { gap: .85rem; }
   .vsc-tab { padding-inline: 1rem; }
 }
@@ -840,6 +843,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .top-metric dd { inline-size: 5ch; }
   .top-metric { font-size: .8125rem; gap: .25rem; }
   .vsc-statusbar .top-metrics { gap: .6rem; }
+  .vsc-statusbar .top-metric:nth-child(3) { display: none; }
   .vsc-status-remote { padding-inline: .5rem; }
   .refresh-button-circle { margin-inline-start: .5rem; }
   .status-overview { flex-direction: column; }
@@ -923,3 +927,11 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .weather-part small { grid-column: 1 / -1; color: var(--vsc-muted); font-size: .75rem; }
 .weather-part-empty { color: var(--vsc-muted); }
 .weather-temp { font-variant-numeric: tabular-nums; font-size: .875rem; }
+
+.status-short { display: none; }
+@media (max-width: 48rem) { .status-short { display: inline; } }
+
+@media (max-width: 22.5rem) {
+  .vsc-statusbar .top-metric:nth-child(2) { display: none; }
+  .vsc-statusbar { padding-inline-end: .4rem; }
+}
