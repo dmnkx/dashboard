@@ -1295,3 +1295,15 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-sun ul { gap: .8rem; } .board-sun strong { font-size: 1.15em; } .board-sun li { flex-wrap: wrap; }
   .board-news ol { grid-template-columns: 1fr; }
 }
+
+/* 모바일 날씨 카드: 상세 항목을 오른쪽에 붙여 높이를 줄입니다 */
+@media (max-width: 48rem) {
+  .board { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .board-weather-now { flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: .5rem; }
+  .board-weather-main { flex-direction: column; align-items: flex-start; gap: .25rem; min-width: 0; }
+  .board-weather-icon { width: 2.6rem; height: 2.6rem; }
+  .board-temp { font-size: 2.4rem; }
+  .board-weather-main .board-sub { font-size: .8rem; margin: 0; }
+  .board-facts { grid-template-columns: 1fr; gap: .45rem; margin-left: auto; font-size: .72rem; width: auto; flex: none; }
+  .board-facts li { white-space: nowrap; }
+}
