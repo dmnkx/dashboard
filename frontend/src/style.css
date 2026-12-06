@@ -1037,7 +1037,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-card { background: var(--vsc-bar); border: 1px solid var(--vsc-border); border-radius: .6rem; padding: clamp(.8rem, 1.3vw, 1.5rem); min-width: 0; }
 .board-card h2 { margin: 0 0 .7rem; font-size: .8em; font-weight: 500; letter-spacing: .04em; color: var(--vsc-muted); text-transform: uppercase; }
 .board-weather { grid-column: span 5; } .board-days { grid-column: span 7; }
-.board-rate { grid-column: span 3; } .board-server { grid-column: span 3; } .board-sky { grid-column: span 6; }
+.board-rate { grid-column: span 3; } .board-server { grid-column: span 3; }
 .board-news { grid-column: 1 / -1; }
 .board-weather-now { display: flex; align-items: center; gap: clamp(.8rem, 2vw, 2rem); flex-wrap: wrap; }
 .board-weather-icon { width: clamp(4rem, 7vw, 8rem); height: clamp(4rem, 7vw, 8rem); color: var(--vsc-link); flex: none; }
@@ -1059,14 +1059,12 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-meter-fill { display: block; height: 100%; background: var(--vsc-status); transition: width .6s ease; }
 .board-meter-fill.is-warn { background: #cca700; } .board-meter-fill.is-high { background: #f14c4c; }
 .board-stale { margin: .5rem 0 0; font-size: .8em; color: #cca700; }
-.board-sky ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
-.board-sky li { display: flex; justify-content: space-between; gap: 1rem; } .board-sky li span { color: var(--vsc-muted); } .board-sky strong { color: var(--vsc-fg-strong); font-weight: 500; text-align: right; }
 .board-news ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 2rem; }
 .board-news li { display: flex; justify-content: space-between; gap: 1rem; min-width: 0; }
 .board-news a { color: var(--vsc-fg); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .board-news a:hover { color: var(--vsc-link); }
 .board-news li span { color: var(--vsc-muted); font-size: .8em; flex: none; }
 @media (max-width: 62rem) {
-  .board-weather, .board-days, .board-rate, .board-server, .board-sky { grid-column: 1 / -1; }
+  .board-weather, .board-days, .board-rate, .board-server { grid-column: 1 / -1; }
   .board-rate, .board-server { grid-column: span 6; }
   .board-news ol { grid-template-columns: 1fr; }
 }
@@ -1095,7 +1093,4 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 /* 한 화면에 들어가도록 넓은 화면에서는 작은 카드 네 장을 한 줄에 둡니다 */
 @media (min-width: 62.01rem) {
   .board-sun, .board-holiday, .board-rate, .board-server { grid-column: span 3; }
-  .board-sky { grid-column: 1 / -1; }
-  .board-sky ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem; }
-  .board-sky li { flex-direction: column; gap: .2rem; } .board-sky strong { text-align: left; }
 }

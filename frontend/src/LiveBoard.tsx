@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
-import type { SkySnapshot } from './SkyPanel';
 import type { NewsSnapshot } from './NewsPanel';
 import { Skeleton } from './Skeleton';
 import { moonPhase, nextHoliday, zones } from './boardData';
@@ -81,7 +80,6 @@ export function LiveBoard() {
   const rate = usePoll<Rate>('/api/market', 3600, (body) => body?.usdkrw ?? null);
   const metrics = usePoll<Metrics>('/api/metrics', 5);
   const news = usePoll<NewsSnapshot>('/api/news', 600, (body) => (body?.items?.length ? body : null));
-  const sky = usePoll<SkySnapshot>('/api/sky', 60);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
 
   useEffect(() => { document.title = '대시보드 · DMNKX'; }, []);
@@ -108,9 +106,6 @@ export function LiveBoard() {
   const arrow = rate.data ? (rate.data.change > 0 ? '▲' : rate.data.change < 0 ? '▼' : '') : '';
   const moon = moonPhase(now);
   const holiday = nextHoliday(now);
-  const quake = sky.data?.quakes.data?.[0];
-  const iss = sky.data?.iss.data;
-  const kp = sky.data?.kp.data;
 
   return <main className="board">
     <header className="board-head">
@@ -198,14 +193,6 @@ export function LiveBoard() {
         <Meter label="디스크" value={percent(metrics.data.disk.used, metrics.data.disk.total)} />
       </> : <div aria-hidden="true"><Skeleton height="5rem" /></div>}
       {metrics.failed && <p className="board-stale">연결 끊김</p>}
-    </Card>
-
-    <Card title="하늘" className="board-sky">
-      {!sky.data ? <div aria-hidden="true"><Skeleton height="5rem" /></div> : <ul>
-        <li><span>최근 지진</span>{quake ? <strong>M{quake.mag?.toFixed(1) ?? '–'} {quake.place ?? ''} · {ago(quake.time)}</strong> : <strong>–</strong>}</li>
-        <li><span>ISS</span>{iss ? <strong>{iss.lat.toFixed(1)}°, {iss.lon.toFixed(1)}° · {Math.round(iss.speed).toLocaleString('ko-KR')}km/h</strong> : <strong>–</strong>}</li>
-        <li><span>오로라 Kp</span>{kp ? <strong>{kp.latest.toFixed(1)}</strong> : <strong>–</strong>}</li>
-      </ul>}
     </Card>
 
     <Card title="GeekNews" className="board-news">
