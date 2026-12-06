@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
@@ -155,24 +155,31 @@ function RefreshButton({ label, seconds, cycle, circular = false }: {
 const dashboardViews = {
   '/': { label: '홈', icon: House, keywords: ['home', '시작'] },
   '/about': { label: '이력', icon: UserRound, keywords: ['about', '이력', '이력서', '경력', '기술', '스택', 'resume', 'skills', '소개'] },
-  '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
-  '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
-  '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
-  '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
-  '/homebrew': { label: 'Homebrew', icon: Package, keywords: ['brew', '홈브류', '설치', '다운로드', '매뉴얼', 'cli'] },
-  '/homebrew/loadtest': { label: 'loadtest', icon: Zap, keywords: ['부하', '부하테스트', '로드테스트', 'load test', 'brew', '설치'] },
-  '/homebrew/easypad': { label: 'EasyPad', icon: StickyNote, keywords: ['메모장', 'notepad', 'markdown', '마크다운', 'brew', '설치', 'mac'] },
-  '/homebrew/sssh': { label: 'sssh', icon: KeySquare, keywords: ['ssh', '접속', 'config', 'brew', '설치'] },
-  '/homebrew/myip': { label: 'myip', icon: Globe, keywords: ['ip', '아이피', '공인', 'brew', '설치'] },
   '/projects': { label: '프로젝트', icon: FolderGit2, keywords: ['project', '프로젝트', '앱', '소개', 'github'] },
   '/projects/dubcal': { label: 'dubCal', icon: CalendarDays, keywords: ['달력', '캘린더', 'calendar', '위젯', 'windows', 'rust', 'google'] },
   '/projects/album': { label: '앨범', icon: Images, keywords: ['album', 'flutter', '사진', '갤러리', 'album-fl'] },
   '/projects/sudoku': { label: '스도쿠', icon: Grid3x3, keywords: ['sudoku', '게임', '퍼즐', 'sudoku-web'] },
   '/projects/isegyeidol-rag': { label: '이세계아이돌 RAG', icon: DatabaseZap, keywords: ['rag', 'mcp', '검색', 'qdrant', '임베딩', 'isegyeidol', 'codex'] },
-  '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
+  '/homebrew': { label: 'Homebrew', icon: Package, keywords: ['brew', '홈브류', '설치', '다운로드', '매뉴얼', 'cli'] },
+  '/homebrew/loadtest': { label: 'loadtest', icon: Zap, keywords: ['부하', '부하테스트', '로드테스트', 'load test', 'brew', '설치'] },
+  '/homebrew/easypad': { label: 'EasyPad', icon: StickyNote, keywords: ['메모장', 'notepad', 'markdown', '마크다운', 'brew', '설치', 'mac'] },
+  '/homebrew/sssh': { label: 'sssh', icon: KeySquare, keywords: ['ssh', '접속', 'config', 'brew', '설치'] },
+  '/homebrew/myip': { label: 'myip', icon: Globe, keywords: ['ip', '아이피', '공인', 'brew', '설치'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
+  '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
+  '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
+  '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
+  '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
+  '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
+// 사이드바 묶음입니다. 활동 막대·상단 탭·명령 팔레트는 dashboardViews의 키 순서를 따르므로 두 곳의 순서를 맞춰 둡니다.
+const menuSections: { title: string; paths: DashboardPath[] }[] = [
+  { title: '소개', paths: ['/', '/about'] },
+  { title: '만든 것', paths: ['/projects', '/homebrew', '/portfolio'] },
+  { title: '운영', paths: ['/ops', '/status', '/todoist'] },
+  { title: '더 보기', paths: ['/github', '/news'] },
+];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
 const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
 const parentOf = (path: DashboardPath) => viewGroups.find((group) => path.startsWith(`${group}/`)) ?? null;
@@ -337,45 +344,49 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
 
     <aside className="vsc-sidebar" aria-labelledby="vsc-explorer-title">
       <h2 className="vsc-sidebar-title" id="vsc-explorer-title">탐색기</h2>
-      <section className="vsc-tree-section">
-        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />DMNKX</h3>
-        <ul className="vsc-tree">
-          {topPaths.map((destination) => {
-            const { icon: Icon, label } = dashboardViews[destination];
-            return <li key={destination}>
-              <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
-                <Icon size={18} aria-hidden="true" /><span>{label}</span>
-              </ViewLink>
-              {viewGroups.includes(destination) && <ul className="vsc-tree vsc-tree-children" aria-label={`${label} 하위 메뉴`}>
-                {paths.filter((candidate) => parentOf(candidate) === destination).map((child) => {
-                  const { icon: ChildIcon, label: childLabel } = dashboardViews[child];
-                  return <li key={child}>
-                    <ViewLink destination={child} current={path} navigate={navigate} className="vsc-tree-item">
-                      <ChildIcon size={16} aria-hidden="true" /><span>{childLabel}</span>
-                    </ViewLink>
-                  </li>;
-                })}
-              </ul>}
-            </li>;
-          })}
-        </ul>
-      </section>
-      {portfolioItems && portfolioItems.length > 0 && <section className="vsc-tree-section">
-        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />포트폴리오</h3>
-        <ul className="vsc-tree">
-          {portfolioItems.map((item) => <li key={item.id}>
-            <a className="vsc-tree-item" href={`/portfolio?p=${encodeURIComponent(item.id)}`}
-              aria-current={path === '/portfolio' && portfolioId === item.id ? 'page' : undefined}
-              onClick={(event) => {
-                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
-                openPortfolio(item.id);
-              }}>
-              <BriefcaseBusiness size={18} aria-hidden="true" /><span>{item.label}</span>
-            </a>
-          </li>)}
-        </ul>
-      </section>}
+      {menuSections.map((section) => (
+        <Fragment key={section.title}>
+        <section className="vsc-tree-section">
+          <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />{section.title}</h3>
+          <ul className="vsc-tree">
+            {section.paths.map((destination) => {
+              const { icon: Icon, label } = dashboardViews[destination];
+              return <li key={destination}>
+                <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
+                  <Icon size={18} aria-hidden="true" /><span>{label}</span>
+                </ViewLink>
+                {viewGroups.includes(destination) && <ul className="vsc-tree vsc-tree-children" aria-label={`${label} 하위 메뉴`}>
+                  {paths.filter((candidate) => parentOf(candidate) === destination).map((child) => {
+                    const { icon: ChildIcon, label: childLabel } = dashboardViews[child];
+                    return <li key={child}>
+                      <ViewLink destination={child} current={path} navigate={navigate} className="vsc-tree-item">
+                        <ChildIcon size={16} aria-hidden="true" /><span>{childLabel}</span>
+                      </ViewLink>
+                    </li>;
+                  })}
+                </ul>}
+              </li>;
+            })}
+          </ul>
+        </section>
+        {section.title === '만든 것' && portfolioItems && portfolioItems.length > 0 && <section className="vsc-tree-section">
+          <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />포트폴리오</h3>
+          <ul className="vsc-tree">
+            {portfolioItems.map((item) => <li key={item.id}>
+              <a className="vsc-tree-item" href={`/portfolio?p=${encodeURIComponent(item.id)}`}
+                aria-current={path === '/portfolio' && portfolioId === item.id ? 'page' : undefined}
+                onClick={(event) => {
+                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                  event.preventDefault();
+                  openPortfolio(item.id);
+                }}>
+                <BriefcaseBusiness size={18} aria-hidden="true" /><span>{item.label}</span>
+              </a>
+            </li>)}
+          </ul>
+        </section>}
+        </Fragment>
+      ))}
       {externalMenu.length > 0 && <section className="vsc-tree-section">
         <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />원격 관리</h3>
         <ul className="vsc-tree">
