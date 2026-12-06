@@ -858,6 +858,13 @@ a.vsc-status-item:hover { background: #ffffff1f; }
   color: var(--vsc-muted); background: var(--vsc-widget); border: 0; border-radius: 3px; cursor: pointer;
 }
 .manual-code button:hover { color: var(--vsc-fg-strong); }
+.manual-code-lines { padding: .4rem 0; background: var(--vsc-bar); border: 1px solid var(--vsc-border); border-radius: 4px; }
+.manual-code-line, .manual-code-comment { display: flex; align-items: center; gap: .5rem; min-height: 2rem; padding: 0 .5rem 0 1rem; }
+.manual-code-line:hover { background: var(--vsc-hover); }
+.manual-code-lines code { flex: 1; min-width: 0; padding: 0; background: none; overflow-x: auto; white-space: pre; }
+.manual-code-comment code { color: var(--vsc-muted); }
+.manual-code-gap { height: .5rem; }
+.manual-code-lines button { position: static; flex: none; }
 .manual-table-wrap { overflow-x: auto; }
 .manual-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
 .manual-table th, .manual-table td { padding: .5rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--vsc-border); }

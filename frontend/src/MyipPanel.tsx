@@ -39,7 +39,7 @@ cargo install --path .`}</Code>
       <h3 id="myip-usage">사용법</h3>
       <p>인자 없이 실행하면 두 주소를 모두 출력합니다.</p>
       <Code>myip</Code>
-      <Code>{`local: 192.168.x.x
+      <Code whole>{`local: 192.168.x.x
 public: x.x.x.x`}</Code>
       <Code>{`myip --version
 myip --help`}</Code>

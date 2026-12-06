@@ -119,7 +119,7 @@ loadtest https://example.com/ -n 50 -A "MyBot/1.0" -H "Accept-Language: ko" -e 2
     <section aria-labelledby="loadtest-json">
       <h3 id="loadtest-json">JSON 설정 파일</h3>
       <p><code>loadtest --template my.json</code>으로 예시를 만들 수 있습니다. 키는 CLI 옵션 이름과 같고 모두 선택이며, 알 수 없는 키는 오타 방지를 위해 오류로 처리합니다.</p>
-      <Code>{scenario}</Code>
+      <Code whole>{scenario}</Code>
       <p>키: <code>url, count, concurrency, duration, rate, log, insecure, headers, method, user_agent, compressed, data, expect, contains, timeout, verbose</code></p>
       <p>여러 시나리오를 동시에 실행하려면 파일을 나눠서 <code>-f</code>를 여러 번 줍니다. 예를 들어 봇 트래픽과 일반 사용자 트래픽을 같은 순간에 보낼 수 있습니다.</p>
       <Code>loadtest -f bot.json -f user.json</Code>
