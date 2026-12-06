@@ -67,7 +67,7 @@ export function SsshPanel() {
       <h3 id="sssh-architecture">구조</h3>
       <p>~/.ssh/config를 sshcfg가 읽어 Host 목록을 만들고, 별명이 있으면 바로, 없으면 선택 화면(tui)을 거쳐 connect가 ssh로 프로세스를 교체합니다. 수정 명령은 저장 전에 .bak을 만듭니다.</p>
       <Screenshot wide src={architecture} alt="sssh 구조도: 주요 모듈과 데이터·호출 흐름"
-        caption="구조도 — 소스 저장소의 커밋 3ca7c56 기준으로 작성" />
+        caption="구조도 — 소스 저장소의 커밋 2126fab 기준으로 작성" />
     </section>
 
     <section aria-labelledby="sssh-install">

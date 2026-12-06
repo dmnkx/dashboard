@@ -93,7 +93,7 @@ export function PortfolioPanel({ items, error }: { items: PortfolioItem[] | null
 
   return <div className="portfolio-landing">
     <header className="portfolio-intro">
-      <h2 className="portfolio-name">김두범</h2>
+      <h2 className="portfolio-name">dmnk.x</h2>
       <a className="portfolio-github" href={githubProfile} target="_blank" rel="noreferrer">github.com/dmnkx</a>
       <p>IaC·CI/CD·자동화 인프라, 웹·모바일 앱, ML 실험을 정리한 문서 모음입니다.</p>
     </header>
