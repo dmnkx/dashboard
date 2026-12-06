@@ -30,6 +30,7 @@ from starlette.routing import Route
 
 import oauth
 import dropbox_mcp
+import market
 import toss_mcp
 
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
@@ -55,6 +56,7 @@ app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_u
 # MCP 서버는 서비스별 경로(/mcp/<서비스>)에 둡니다. Streamable HTTP, Bearer 토큰(고정 또는 OAuth) 인증.
 app.router.routes.append(Route('/mcp/toss', toss_mcp.endpoint))
 app.router.routes.append(Route('/mcp/dropbox', dropbox_mcp.endpoint))
+market.warm()
 # 서비스별 경로로 옮기기 전 주소. 기존 연결을 위해 토스증권 MCP의 별칭으로 남겨 둡니다.
 app.router.routes.append(Route('/mcp', toss_mcp.legacy_endpoint))
 # ChatGPT 등 원격 MCP 클라이언트용 OAuth 2.1 (관리자 OTP로 승인)
@@ -610,6 +612,11 @@ def portfolio_page(name: str):
     return Response(page, media_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/api/market')
+def market_indicators():
+    return JSONResponse(market.snapshot(), headers={'Cache-Control': 'no-cache'})
+
+
 @app.get('/api/portfolio')
 def portfolio():
     try:
@@ -724,6 +731,7 @@ if DIST.is_dir():
     @app.get('/portfolio')
     @app.get('/ops')
     @app.get('/about')
+    @app.get('/market')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 

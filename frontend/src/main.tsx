@@ -2,7 +2,7 @@ import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, typ
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, TrendingUp, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -18,6 +18,7 @@ import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { AboutPanel } from './AboutPanel';
+import { MarketPanel, type MarketSnapshot } from './MarketPanel';
 import { OpsPanel } from './OpsPanel';
 import { WelcomePanel } from './WelcomePanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
@@ -61,6 +62,7 @@ const metricsRefreshSeconds = 5;
 const statusRefreshSeconds = 60;
 const todoistRefreshSeconds = 60;
 const newsRefreshSeconds = 600;
+const marketRefreshSeconds = 600;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -169,6 +171,7 @@ const dashboardViews = {
   '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
+  '/market': { label: '시장 지표', icon: TrendingUp, keywords: ['market', '환율', '달러', '주식', 's&p', 'sp500', '나스닥', 'nasdaq', 'schd', '지수', '시세'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
 };
@@ -178,7 +181,7 @@ const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew', '/portfolio'] },
   { title: '운영', paths: ['/ops', '/status', '/todoist'] },
-  { title: '더 보기', paths: ['/github', '/news'] },
+  { title: '더 보기', paths: ['/market', '/github', '/news'] },
 ];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
 const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
@@ -418,6 +421,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
+        {path === '/market' && <MarketView />}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
         {path === '/homebrew/loadtest' && <LoadtestPanel />}
@@ -471,6 +475,20 @@ function NewsView() {
       <RefreshButton label="뉴스 새로고침" seconds={newsRefreshSeconds} cycle={news} />
     </div>
     <NewsPanel snapshot={news.snapshot} error={message} />
+  </>;
+}
+
+function MarketView() {
+  const market = useRefresh<MarketSnapshot>('/api/market');
+  const message = market.error
+    ? `${market.errorMessage ?? '지표를 불러오지 못했습니다.'}${market.updated ? ` · 마지막 응답 ${clock.format(market.updated)}` : ''}`
+    : null;
+  return <>
+    <div className="heading">
+      <p className="update" role="status">{market.snapshot ? '시장 지표 4개' : market.loading ? '지표 확인 중' : ''}</p>
+      <RefreshButton label="지표 새로고침" seconds={marketRefreshSeconds} cycle={market} />
+    </div>
+    <MarketPanel snapshot={market.snapshot} error={message} />
   </>;
 }
 

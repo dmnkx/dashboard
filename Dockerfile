@@ -14,7 +14,7 @@ FROM python:3.13-alpine
 WORKDIR /app
 COPY backend/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-COPY backend/main.py backend/oauth.py backend/toss_mcp.py backend/dropbox_mcp.py backend/portfolio-theme.css ./
+COPY backend/main.py backend/oauth.py backend/toss_mcp.py backend/dropbox_mcp.py backend/market.py backend/portfolio-theme.css ./
 # 토스증권 Open API 명세. 조회 전용 MCP 도구(GET 작업)를 이 명세에서 만듭니다.
 ADD --chmod=644 https://openapi.tossinvest.com/openapi-docs/latest/openapi.json ./toss-openapi.json
 COPY --from=frontend /build/dist ./dist
