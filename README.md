@@ -92,7 +92,8 @@ is unreachable the rest of the dashboard keeps working and the endpoint reports 
 
 Every 10 minutes the backend reads the public GitHub events of `DASHBOARD_GITHUB_USER` (default `dmnkx`) and stores commits,
 issue open/close, pull request and release events in the `activity_events` table (deduplicated by id; push events are expanded
-through the compare API because they carry no commit list). Private repositories never appear. `GET /api/activity` returns the latest 300.
+through the compare API because they carry no commit list). Private repositories never appear. `GET /api/activity` returns the latest 300
+and requires the OTP administrator session (401 otherwise); the menu, tab and palette entries are hidden until you sign in.
 
 ## Latest news
 

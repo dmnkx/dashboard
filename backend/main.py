@@ -637,11 +637,13 @@ def metric_history(range: str = '24h'):
 
 
 @app.get('/api/activity')
-def activity_feed():
+def activity_feed(request: Request):
+    if admin_session_remaining(request) <= 0:
+        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
     items = activity.query()
     if items is None:
         return JSONResponse({'available': False, 'items': []}, headers=no_store)
-    return JSONResponse({'available': True, 'items': items}, headers={'Cache-Control': 'public, max-age=60'})
+    return JSONResponse({'available': True, 'items': items}, headers=no_store)
 
 
 @app.get('/api/portfolio')

@@ -226,6 +226,8 @@ const dashboardViews = {
 };
 type DashboardPath = keyof typeof dashboardViews;
 // 사이드바 묶음입니다. 활동 막대·상단 탭·명령 팔레트는 dashboardViews의 키 순서를 따르므로 두 곳의 순서를 맞춰 둡니다.
+// OTP 관리자 인증 후에만 메뉴와 화면에 나오는 화면입니다.
+const adminOnlyViews: DashboardPath[] = ['/activity'];
 const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
@@ -317,7 +319,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   const ratio = (usage?: Usage) => usage?.total ? 100 * usage.used / usage.total : null;
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
-  const paths = Object.keys(dashboardViews) as DashboardPath[];
+  const paths = (Object.keys(dashboardViews) as DashboardPath[]).filter((destination) => admin || !adminOnlyViews.includes(destination));
   const topPaths = paths.filter((destination) => parentOf(destination) === null);
   const activityCurrent = parentOf(path) ?? path;
   const externalMenu: DashboardMenuItem[] = cockpitUrl
@@ -400,7 +402,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         <section className="vsc-tree-section" key={section.title}>
           <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />{section.title}</h3>
           <ul className="vsc-tree">
-            {section.paths.map((destination) => {
+            {section.paths.filter((destination) => admin || !adminOnlyViews.includes(destination)).map((destination) => {
               const { icon: Icon, label } = dashboardViews[destination];
               return <li key={destination}>
                 <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
@@ -474,7 +476,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
         {path === '/weather' && <WeatherView />}
-        {path === '/activity' && <ActivityView />}
+        {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
         {path === '/homebrew/loadtest' && <LoadtestPanel />}
@@ -533,6 +535,16 @@ function NewsView() {
     </div>
     <NewsPanel snapshot={news.snapshot} error={message} />
   </>;
+}
+
+function AdminOnlyNotice({ onLogin }: { onLogin: () => void }) {
+  return <article className="manual-panel">
+    <header>
+      <h2>관리자 전용 화면</h2>
+      <p>이 화면은 OTP 관리자 인증 후에만 볼 수 있습니다.</p>
+    </header>
+    <Button type="button" onClick={onLogin}><KeyRound size={14} aria-hidden="true" />OTP 인증</Button>
+  </article>;
 }
 
 function ActivityView() {
