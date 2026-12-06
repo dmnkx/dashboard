@@ -1189,3 +1189,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 }
 
 @media (min-width: 62.01rem) { .board-sun ul { gap: min(.8rem, 1.2vh); } }
+
+/* 대시보드 카드 제목: 크고 굵게 */
+.board-card h2 { font-size: 1.2em; font-weight: 700; color: var(--vsc-fg); letter-spacing: 0; }
+.board-upcoming h3 { font-size: 1.05em; font-weight: 700; color: var(--vsc-fg); }
