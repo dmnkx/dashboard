@@ -841,26 +841,28 @@ a.vsc-status-item:hover { background: #ffffff1f; }
   .status-overview { flex-direction: column; }
 }
 
-/* loadtest 안내 화면 */
-.loadtest-panel { display: grid; gap: 2rem; line-height: 1.7; }
-.loadtest-panel h2 { margin: 0 0 .5rem; color: var(--vsc-fg-strong); font-size: 2rem; font-weight: 400; }
-.loadtest-panel h3 { margin: 0 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid var(--vsc-border); color: var(--vsc-fg-strong); font-size: 1.25rem; font-weight: 400; }
-.loadtest-panel h4 { margin: 1rem 0 .5rem; color: var(--vsc-fg); font-size: 1rem; font-weight: 600; }
-.loadtest-panel p { margin: .5rem 0; }
-.loadtest-panel ul { margin: .5rem 0; padding-left: 1.25rem; }
-.loadtest-panel a { color: var(--vsc-link); }
-.loadtest-panel code { padding: .1rem .35rem; background: var(--vsc-widget); border-radius: 3px; font-family: var(--vsc-mono); font-size: .875em; }
-.loadtest-code { position: relative; margin: .5rem 0; }
-.loadtest-code pre { margin: 0; padding: .85rem 3rem .85rem 1rem; overflow-x: auto; background: var(--vsc-bar); border: 1px solid var(--vsc-border); border-radius: 4px; }
-.loadtest-code code { padding: 0; background: none; white-space: pre; }
-.loadtest-code button {
+/* Homebrew 매뉴얼 화면 */
+.manual-panel { display: grid; gap: 2rem; line-height: 1.7; }
+.manual-panel h2 { margin: 0 0 .5rem; color: var(--vsc-fg-strong); font-size: 2rem; font-weight: 400; }
+.manual-panel h3 { margin: 0 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid var(--vsc-border); color: var(--vsc-fg-strong); font-size: 1.25rem; font-weight: 400; }
+.manual-panel h4 { margin: 1rem 0 .5rem; color: var(--vsc-fg); font-size: 1rem; font-weight: 600; }
+.manual-panel p { margin: .5rem 0; }
+.manual-panel ul { margin: .5rem 0; padding-left: 1.25rem; }
+.manual-panel a { color: var(--vsc-link); }
+.manual-panel code { padding: .1rem .35rem; background: var(--vsc-widget); border-radius: 3px; font-family: var(--vsc-mono); font-size: .875em; }
+.manual-code { position: relative; margin: .5rem 0; }
+.manual-code pre { margin: 0; padding: .85rem 3rem .85rem 1rem; overflow-x: auto; background: var(--vsc-bar); border: 1px solid var(--vsc-border); border-radius: 4px; }
+.manual-code code { padding: 0; background: none; white-space: pre; }
+.manual-code button {
   position: absolute; top: .5rem; right: .5rem; display: grid; place-items: center; width: 1.75rem; height: 1.75rem;
   color: var(--vsc-muted); background: var(--vsc-widget); border: 0; border-radius: 3px; cursor: pointer;
 }
-.loadtest-code button:hover { color: var(--vsc-fg-strong); }
-.loadtest-table-wrap { overflow-x: auto; }
-.loadtest-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
-.loadtest-table th, .loadtest-table td { padding: .5rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--vsc-border); }
-.loadtest-table th { color: var(--vsc-muted); font-weight: 600; }
-.loadtest-table td:first-child { white-space: nowrap; }
-.loadtest-warning { padding: .85rem 1rem; background: var(--vsc-bar); border-left: 3px solid var(--vsc-error); }
+.manual-code button:hover { color: var(--vsc-fg-strong); }
+.manual-table-wrap { overflow-x: auto; }
+.manual-table { width: 100%; border-collapse: collapse; font-size: .9375rem; }
+.manual-table th, .manual-table td { padding: .5rem .75rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--vsc-border); }
+.manual-table th { color: var(--vsc-muted); font-weight: 600; }
+.manual-table td:first-child { white-space: nowrap; }
+.manual-warning { padding: .85rem 1rem; background: var(--vsc-bar); border-left: 3px solid var(--vsc-error); }
+.vsc-tree-children { margin: 0; padding-inline-start: 1rem; }
+.vsc-tree-children .vsc-tree-item { padding-block: .15rem; }

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { ArrowUpRight, Check, Copy } from 'lucide-react';
+import { Code, ManualHeader, Table } from './ManualKit';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-loadtest';
 
@@ -53,43 +52,12 @@ const scenario = `{
   "timeout": 30
 }`;
 
-function Code({ children }: { children: string }) {
-  const [copied, setCopied] = useState(false);
-  const copy = () => {
-    navigator.clipboard?.writeText(children).then(() => {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 1500);
-    }).catch(() => undefined);
-  };
-  return <div className="loadtest-code">
-    <pre><code>{children}</code></pre>
-    <button type="button" onClick={copy} aria-label="코드 복사" title="복사">
-      {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-    </button>
-  </div>;
-}
-
-function Table({ head, rows }: { head: [string, string]; rows: [string, string][] }) {
-  return <div className="loadtest-table-wrap">
-    <table className="loadtest-table">
-      <thead><tr><th>{head[0]}</th><th>{head[1]}</th></tr></thead>
-      <tbody>{rows.map(([name, desc]) => <tr key={name}><td><code>{name}</code></td><td>{desc}</td></tr>)}</tbody>
-    </table>
-  </div>;
-}
-
 export function LoadtestPanel() {
-  return <article className="loadtest-panel">
-    <header>
-      <h2>loadtest</h2>
-      <p>
-        지정한 URL을 <strong>한꺼번에 / 일정한 동시 수로 / 일정한 속도로</strong> 호출하고, 응답이 기대대로 오는지 확인하는 Rust 부하 테스트 CLI입니다.
-        특정 헤더(User-Agent 등)를 붙여 순간적으로 몰리는 요청(예: 링크 미리보기 크롤러)을 재현하는 데 맞춰 만들었습니다.
-      </p>
-      <a className="dashboard-link" href={repositoryUrl} target="_blank" rel="noreferrer">
-        GitHub 저장소 열기<ArrowUpRight size={14} aria-hidden="true" />
-      </a>
-    </header>
+  return <article className="manual-panel">
+    <ManualHeader name="loadtest" repository={repositoryUrl}>
+      지정한 URL을 <strong>한꺼번에 / 일정한 동시 수로 / 일정한 속도로</strong> 호출하고, 응답이 기대대로 오는지 확인하는 Rust 부하 테스트 CLI입니다.
+      특정 헤더(User-Agent 등)를 붙여 순간적으로 몰리는 요청(예: 링크 미리보기 크롤러)을 재현하는 데 맞춰 만들었습니다.
+    </ManualHeader>
 
     <section aria-labelledby="loadtest-features">
       <h3 id="loadtest-features">주요 기능</h3>
@@ -171,7 +139,7 @@ jq -c 'select(.ok==false) | {sent_at,scenario,status,fail_reason}' logs/*_all.js
 
     <section aria-labelledby="loadtest-caution">
       <h3 id="loadtest-caution">사용 시 주의</h3>
-      <p className="loadtest-warning">
+      <p className="manual-warning">
         이 도구는 부하를 발생시킵니다. <strong>트래픽을 보낼 권한이 있는 서버</strong>(본인 소유 또는 허락받은 대상)에만 사용하세요.
         대상 서버의 속도 제한이나 보호 설정에 걸려 429/403 등이 나올 수 있고, 이것은 도구의 오류가 아니라 서버가 요청을 막은 결과입니다.
       </p>

@@ -2,11 +2,15 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Zap, SquareArrowOutUpRight, Terminal, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
+import { EasypadPanel } from './EasypadPanel';
+import { HomebrewPanel, type HomebrewTool } from './HomebrewPanel';
 import { LoadtestPanel } from './LoadtestPanel';
+import { MyipPanel } from './MyipPanel';
+import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
@@ -146,10 +150,22 @@ const dashboardViews = {
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
-  '/loadtest': { label: 'loadtest', icon: Zap, keywords: ['부하', '부하테스트', '로드테스트', 'load test', 'homebrew', 'brew', '설치', '다운로드'] },
+  '/homebrew': { label: 'Homebrew', icon: Package, keywords: ['brew', '홈브류', '설치', '다운로드', '매뉴얼', 'cli'] },
+  '/homebrew/loadtest': { label: 'loadtest', icon: Zap, keywords: ['부하', '부하테스트', '로드테스트', 'load test', 'brew', '설치'] },
+  '/homebrew/easypad': { label: 'EasyPad', icon: StickyNote, keywords: ['메모장', 'notepad', 'markdown', '마크다운', 'brew', '설치', 'mac'] },
+  '/homebrew/sssh': { label: 'sssh', icon: KeySquare, keywords: ['ssh', '접속', 'config', 'brew', '설치'] },
+  '/homebrew/myip': { label: 'myip', icon: Globe, keywords: ['ip', '아이피', '공인', 'brew', '설치'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
+const homebrewParent: DashboardPath = '/homebrew';
+const isHomebrewTool = (path: DashboardPath) => path.startsWith('/homebrew/');
+const homebrewTools: HomebrewTool[] = [
+  { path: '/homebrew/loadtest', name: 'loadtest', summary: '지정한 URL을 한꺼번에/일정한 동시 수로/일정한 속도로 호출하는 Rust 부하 테스트 CLI', install: 'brew install dmnkx/loadtest/loadtest' },
+  { path: '/homebrew/easypad', name: 'EasyPad', summary: 'Windows 11 메모장을 macOS용으로 다시 만든 텍스트 편집기 (탭, 세션 유지, Markdown 서식)', install: 'brew install dmnkx/easypad/easypad' },
+  { path: '/homebrew/sssh', name: 'sssh', summary: '~/.ssh/config의 Host 별명을 골라 접속하고 호스트 블록을 관리하는 CLI', install: 'brew tap dmnkx/sssh\nbrew install sssh' },
+  { path: '/homebrew/myip', name: 'myip', summary: '로컬 IPv4와 공인 IPv4를 출력하는 작은 CLI', install: 'brew tap dmnkx/myip\nbrew install myip' },
+];
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
 type Go = (path: DashboardPath) => void;
 
@@ -221,6 +237,9 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
   const paths = Object.keys(dashboardViews) as DashboardPath[];
+  const topPaths = paths.filter((destination) => !isHomebrewTool(destination));
+  const homebrewChildren = paths.filter(isHomebrewTool);
+  const activityCurrent = isHomebrewTool(path) ? homebrewParent : path;
   const externalMenu: DashboardMenuItem[] = cockpitUrl
     ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : [];
   const { icon: ViewIcon, label: viewLabel } = dashboardViews[path];
@@ -283,9 +302,9 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
     </header>
 
     <nav className="vsc-activitybar" aria-label="액티비티 바">
-      {paths.map((destination) => {
+      {topPaths.map((destination) => {
         const { icon: Icon, label } = dashboardViews[destination];
-        return <ViewLink key={destination} destination={destination} current={path} navigate={navigate}
+        return <ViewLink key={destination} destination={destination} current={activityCurrent} navigate={navigate}
           className="vsc-activity-item"><Icon size={26} strokeWidth={1.5} aria-label={label} /></ViewLink>;
       })}
       {externalMenu.map(({ href, label, icon: Icon }) => (
@@ -300,12 +319,22 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
       <section className="vsc-tree-section">
         <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />DMNKX</h3>
         <ul className="vsc-tree">
-          {paths.map((destination) => {
+          {topPaths.map((destination) => {
             const { icon: Icon, label } = dashboardViews[destination];
             return <li key={destination}>
               <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
                 <Icon size={18} aria-hidden="true" /><span>{label}</span>
               </ViewLink>
+              {destination === homebrewParent && <ul className="vsc-tree vsc-tree-children" aria-label="Homebrew 하위 메뉴">
+                {homebrewChildren.map((child) => {
+                  const { icon: ChildIcon, label: childLabel } = dashboardViews[child];
+                  return <li key={child}>
+                    <ViewLink destination={child} current={path} navigate={navigate} className="vsc-tree-item">
+                      <ChildIcon size={16} aria-hidden="true" /><span>{childLabel}</span>
+                    </ViewLink>
+                  </li>;
+                })}
+              </ul>}
             </li>;
           })}
         </ul>
@@ -341,7 +370,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
 
     <main className="vsc-editor">
       <div className="vsc-tabs" aria-label="열린 화면">
-        {paths.map((destination) => {
+        {paths.filter((destination) => !isHomebrewTool(destination) || destination === path).map((destination) => {
           const { icon: Icon, label } = dashboardViews[destination];
           return <ViewLink key={destination} destination={destination} current={path} navigate={navigate} className="vsc-tab">
             <Icon size={16} aria-hidden="true" /><span>{label}</span>
@@ -357,7 +386,12 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
-        {path === '/loadtest' && <LoadtestPanel />}
+        {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
+          navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
+        {path === '/homebrew/loadtest' && <LoadtestPanel />}
+        {path === '/homebrew/easypad' && <EasypadPanel />}
+        {path === '/homebrew/sssh' && <SsshPanel />}
+        {path === '/homebrew/myip' && <MyipPanel />}
         {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
           error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
@@ -517,7 +551,8 @@ function useInstallPrompt() {
 }
 
 function readDashboardPath(): DashboardPath {
-  const pathname = window.location.pathname.replace(/\/$/, '');
+  const raw = window.location.pathname.replace(/\/$/, '');
+  const pathname = raw === '/loadtest' ? '/homebrew/loadtest' : raw;
   return Object.hasOwn(dashboardViews, pathname) ? pathname as DashboardPath : '/';
 }
 

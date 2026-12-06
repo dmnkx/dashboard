@@ -1,0 +1,51 @@
+import { Code, ManualHeader } from './ManualKit';
+
+const repositoryUrl = 'https://github.com/dmnkx/homebrew-myip';
+
+export function MyipPanel() {
+  return <article className="manual-panel">
+    <ManualHeader name="myip" repository={repositoryUrl}>
+      명령줄에서 로컬 IPv4와 공인 IPv4를 출력하는 작은 CLI입니다. 기본 네트워크 경로의 IPv4와 인터넷에서 보이는 공인 IPv4를 알려 줍니다.
+    </ManualHeader>
+
+    <section aria-labelledby="myip-features">
+      <h3 id="myip-features">주요 기능</h3>
+      <ul>
+        <li><strong>로컬·공인 IPv4</strong> — 한 번 실행으로 둘 다 출력</li>
+        <li><strong>조회 재시도</strong> — 공인 IP는 엔드포인트가 실패하면 다른 주소로 조회</li>
+        <li><strong>Homebrew 탭</strong> — <code>brew tap dmnkx/myip &amp;&amp; brew install myip</code></li>
+        <li><strong>태그 릴리스</strong> — 테스트 통과 후 macOS(Apple Silicon·Intel)와 Linux(arm·x86_64) 바이너리 빌드</li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="myip-install">
+      <h3 id="myip-install">다운로드 · 설치</h3>
+      <p>macOS에서는 Homebrew와 이 탭을 설치하기 전에 <strong>Xcode Command Line Tools</strong>가 필요합니다. 설치 여부는 <code>xcode-select -p</code>로 확인합니다.</p>
+      <Code>xcode-select --install</Code>
+      <h4>Homebrew</h4>
+      <Code>{`brew tap dmnkx/myip
+brew install myip`}</Code>
+      <p>설치 시 GitHub Releases의 미리 빌드된 바이너리를 받습니다.</p>
+      <h4>소스에서 (Rust 툴체인 필요)</h4>
+      <Code>{`git clone ${repositoryUrl}.git
+cd homebrew-myip
+cargo install --path .`}</Code>
+      <p>미리 빌드된 아카이브는 <a href={`${repositoryUrl}/releases`} target="_blank" rel="noreferrer">GitHub Releases</a>에서도 받을 수 있습니다.</p>
+    </section>
+
+    <section aria-labelledby="myip-usage">
+      <h3 id="myip-usage">사용법</h3>
+      <p>인자 없이 실행하면 두 주소를 모두 출력합니다.</p>
+      <Code>myip</Code>
+      <Code>{`local: 192.168.x.x
+public: x.x.x.x`}</Code>
+      <Code>{`myip --version
+myip --help`}</Code>
+    </section>
+
+    <section aria-labelledby="myip-license">
+      <h3 id="myip-license">라이선스</h3>
+      <p><a href={`${repositoryUrl}/blob/main/LICENSE`} target="_blank" rel="noreferrer">MIT</a></p>
+    </section>
+  </article>;
+}
