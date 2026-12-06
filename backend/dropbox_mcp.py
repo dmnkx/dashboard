@@ -1,6 +1,7 @@
 """Dropbox 파일 MCP 서버 (https://dmnkx.com/mcp/dropbox).
 
-Dropbox 앱 폴더(Apps/<앱 이름>)의 파일을 조회하고 텍스트 파일을 저장합니다.
+Dropbox의 지정 폴더(ROOT, 기본 /Claude) 안의 파일만 조회하고 텍스트 파일을 저장합니다.
+앱 권한이 Dropbox 전체여도 이 폴더 밖은 서버가 경로 단계에서 막습니다.
 삭제·이동·공유 링크 기능은 만들지 않습니다. 인증은 Toss MCP와 같은 고정 Bearer 토큰 또는 이 서비스용 OAuth 토큰입니다.
 Dropbox 자격 증명(앱 키, 갱신 토큰)은 비밀 볼륨에서 읽습니다. 앱 시크릿은 쓰지 않는 PKCE 방식입니다.
 """
@@ -8,6 +9,7 @@ Dropbox 자격 증명(앱 키, 갱신 토큰)은 비밀 볼륨에서 읽습니�
 import asyncio
 import contextlib
 import json
+import os
 import time
 
 import httpx
@@ -22,7 +24,7 @@ from mcp.server.transport_security import TransportSecuritySettings
 API = 'https://api.dropboxapi.com'
 CONTENT = 'https://content.dropboxapi.com'
 SCOPES = ['dropbox:files']
-CONSENT = '승인하면 이 앱이 Dropbox 앱 폴더의 파일 목록을 보고, 파일을 읽고, 텍스트 파일을 저장할 수 있습니다. 삭제는 할 수 없습니다.'
+CONSENT = '승인하면 이 앱이 Dropbox의 지정 폴더(Claude) 안에서 파일 목록을 보고, 파일을 읽고, 텍스트 파일을 저장할 수 있습니다. 삭제는 할 수 없습니다.'
 RESOURCE = oauth.register_resource('/mcp/dropbox', SCOPES, 'Dropbox 파일', CONSENT)
 MAX_RESULT_CHARS = 100_000
 MAX_READ_BYTES = 2_000_000
@@ -36,14 +38,27 @@ class DropboxError(Exception):
     pass
 
 
+ROOT = '/' + (os.environ.get('DASHBOARD_DROPBOX_ROOT') or 'Claude').strip().strip('/')
+
+
 def normalize(path):
-    """앱 폴더 기준 경로로 만듭니다. 빈 값과 '/'는 앱 폴더 루트입니다."""
+    """호출자가 준 경로(ROOT 기준)를 Dropbox 전체 경로로 바꿉니다. 빈 값과 '/'는 ROOT 자체입니다."""
     path = (path or '').strip().replace('\\', '/')
-    if path in ('', '/'):
-        return ''
     if any(part in ('.', '..') for part in path.split('/')):
         raise DropboxError('경로에 . 또는 .. 을 쓸 수 없습니다.')
-    return '/' + path.strip('/')
+    path = path.strip('/')
+    return f'{ROOT}/{path}' if path else ROOT
+
+
+def relative(full):
+    """Dropbox 전체 경로를 ROOT 기준 경로로 돌려줍니다. ROOT 밖이면 숨깁니다."""
+    if not full:
+        return None
+    if full.lower() == ROOT.lower():
+        return '/'
+    if full.lower().startswith(ROOT.lower() + '/'):
+        return full[len(ROOT):]
+    return None
 
 
 class DropboxClient:
@@ -122,7 +137,7 @@ def error_text(response):
 
 def brief(entry):
     kind = entry.get('.tag')
-    item = {'type': kind, 'path': entry.get('path_display'), 'name': entry.get('name')}
+    item = {'type': kind, 'path': relative(entry.get('path_display')), 'name': entry.get('name')}
     if kind == 'file':
         item.update(size=entry.get('size'), modified=entry.get('server_modified'))
     return item
@@ -136,7 +151,7 @@ def schema(properties, required=()):
     return {'type': 'object', 'properties': properties, 'required': list(required), 'additionalProperties': False}
 
 
-PATH = {'type': 'string', 'description': "앱 폴더 기준 경로. 예: /notes/memo.txt. 비우거나 '/'는 앱 폴더 루트."}
+PATH = {'type': 'string', 'description': f"허용 폴더({ROOT}) 기준 경로. 예: /notes/memo.txt. 비우거나 '/'는 허용 폴더 루트."}
 TOOLS = [
     types.Tool(name='dropbox_list_folder', description='폴더의 파일·하위 폴더 목록을 봅니다.', inputSchema=schema({
         'path': PATH, 'recursive': {'type': 'boolean', 'description': '하위 폴더까지 모두 (기본 false)'},
@@ -159,7 +174,7 @@ TOOLS = [
 server = Server(
     'dmnkx-dropbox',
     version='1.0.0',
-    instructions='Dropbox 앱 폴더의 파일을 조회하고 텍스트 파일을 저장합니다. 경로는 앱 폴더 기준이며 삭제·이동은 지원하지 않습니다.',
+    instructions=f'Dropbox의 {ROOT} 폴더 안에서만 파일을 조회하고 텍스트 파일을 저장합니다. 경로는 이 폴더 기준이며 삭제·이동은 지원하지 않습니다.',
 )
 
 
@@ -180,16 +195,27 @@ async def call_tool(name, arguments):
     args = dict(arguments or {})
     if name == 'dropbox_list_folder':
         limit = max(1, min(int(args.get('limit') or 100), 500))
-        result = await dropbox.rpc('files/list_folder', {
-            'path': normalize(args.get('path')), 'recursive': bool(args.get('recursive')), 'limit': limit})
-        return as_text({'entries': [brief(e) for e in result['entries']], 'hasMore': result.get('has_more', False)})
+        path = normalize(args.get('path'))
+        try:
+            result = await dropbox.rpc('files/list_folder', {
+                'path': path, 'recursive': bool(args.get('recursive')), 'limit': limit})
+        except DropboxError as error:
+            if path == ROOT and 'not_found' in str(error):
+                return as_text({'entries': [], 'hasMore': False, 'note': f'{ROOT} 폴더가 아직 없습니다. 파일을 저장하면 만들어집니다.'})
+            raise
+        entries = [brief(e) for e in result['entries'] if relative(e.get('path_display'))]
+        return as_text({'entries': entries, 'hasMore': result.get('has_more', False)})
     if name == 'dropbox_search':
         limit = max(1, min(int(args.get('limit') or 20), 100))
-        body = {'query': str(args['query']), 'options': {'max_results': limit}}
-        if normalize(args.get('path')):
-            body['options']['path'] = normalize(args.get('path'))
-        result = await dropbox.rpc('files/search_v2', body)
-        found = [brief(m['metadata']['metadata']) for m in result.get('matches', []) if 'metadata' in m.get('metadata', {})]
+        body = {'query': str(args['query']), 'options': {'max_results': limit, 'path': normalize(args.get('path'))}}
+        try:
+            result = await dropbox.rpc('files/search_v2', body)
+        except DropboxError as error:
+            if 'not_found' in str(error):
+                return as_text({'matches': [], 'hasMore': False})
+            raise
+        found = [brief(m['metadata']['metadata']) for m in result.get('matches', [])
+                 if 'metadata' in m.get('metadata', {}) and relative(m['metadata']['metadata'].get('path_display'))]
         return as_text({'matches': found, 'hasMore': result.get('has_more', False)})
     if name == 'dropbox_get_metadata':
         return as_text(brief(await dropbox.rpc('files/get_metadata', {'path': normalize(args['path'])})))
@@ -210,7 +236,7 @@ async def call_tool(name, arguments):
         return [types.TextContent(type='text', text=text)]
     if name == 'dropbox_write_file':
         path = normalize(args['path'])
-        if not path:
+        if path == ROOT:
             raise DropboxError('파일 경로가 필요합니다.')
         data = str(args['content']).encode('utf-8')
         if len(data) > MAX_WRITE_BYTES:
@@ -218,7 +244,7 @@ async def call_tool(name, arguments):
         return as_text(brief(await dropbox.upload(path, data, bool(args.get('overwrite')))))
     if name == 'dropbox_create_folder':
         path = normalize(args['path'])
-        if not path:
+        if path == ROOT:
             raise DropboxError('폴더 경로가 필요합니다.')
         result = await dropbox.rpc('files/create_folder_v2', {'path': path, 'autorename': False})
         return as_text(brief({**result['metadata'], '.tag': 'folder'}))
