@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
@@ -167,19 +167,19 @@ const dashboardViews = {
   '/homebrew/easypad': { label: 'EasyPad', icon: StickyNote, keywords: ['메모장', 'notepad', 'markdown', '마크다운', 'brew', '설치', 'mac'] },
   '/homebrew/sssh': { label: 'sssh', icon: KeySquare, keywords: ['ssh', '접속', 'config', 'brew', '설치'] },
   '/homebrew/myip': { label: 'myip', icon: Globe, keywords: ['ip', '아이피', '공인', 'brew', '설치'] },
-  '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
   '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/market': { label: '시장 지표', icon: TrendingUp, keywords: ['market', '환율', '달러', '주식', 's&p', 'sp500', '나스닥', 'nasdaq', 'schd', '지수', '시세'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
+  '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
 // 사이드바 묶음입니다. 활동 막대·상단 탭·명령 팔레트는 dashboardViews의 키 순서를 따르므로 두 곳의 순서를 맞춰 둡니다.
 const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
-  { title: '만든 것', paths: ['/projects', '/homebrew', '/portfolio'] },
+  { title: '만든 것', paths: ['/projects', '/homebrew'] },
   { title: '운영', paths: ['/ops', '/status', '/todoist'] },
   { title: '더 보기', paths: ['/market', '/github', '/news'] },
 ];
@@ -348,8 +348,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
     <aside className="vsc-sidebar" aria-labelledby="vsc-explorer-title">
       <h2 className="vsc-sidebar-title" id="vsc-explorer-title">탐색기</h2>
       {menuSections.map((section) => (
-        <Fragment key={section.title}>
-        <section className="vsc-tree-section">
+        <section className="vsc-tree-section" key={section.title}>
           <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />{section.title}</h3>
           <ul className="vsc-tree">
             {section.paths.map((destination) => {
@@ -372,23 +371,6 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
             })}
           </ul>
         </section>
-        {section.title === '만든 것' && portfolioItems && portfolioItems.length > 0 && <section className="vsc-tree-section">
-          <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />포트폴리오</h3>
-          <ul className="vsc-tree">
-            {portfolioItems.map((item) => <li key={item.id}>
-              <a className="vsc-tree-item" href={`/portfolio?p=${encodeURIComponent(item.id)}`}
-                aria-current={path === '/portfolio' && portfolioId === item.id ? 'page' : undefined}
-                onClick={(event) => {
-                  if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                  event.preventDefault();
-                  openPortfolio(item.id);
-                }}>
-                <BriefcaseBusiness size={18} aria-hidden="true" /><span>{item.label}</span>
-              </a>
-            </li>)}
-          </ul>
-        </section>}
-        </Fragment>
       ))}
       {externalMenu.length > 0 && <section className="vsc-tree-section">
         <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />원격 관리</h3>
@@ -401,6 +383,27 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
           </li>)}
         </ul>
       </section>}
+      <section className="vsc-tree-section">
+        <h3 className="vsc-tree-heading"><ChevronDown size={18} aria-hidden="true" />포트폴리오</h3>
+        <ul className="vsc-tree">
+          <li>
+            <ViewLink destination="/portfolio" current={path === '/portfolio' && portfolioId ? '/' : path} navigate={navigate} className="vsc-tree-item">
+              <BriefcaseBusiness size={18} aria-hidden="true" /><span>전체 보기</span>
+            </ViewLink>
+          </li>
+          {portfolioItems?.map((item) => <li key={item.id}>
+            <a className="vsc-tree-item" href={`/portfolio?p=${encodeURIComponent(item.id)}`}
+              aria-current={path === '/portfolio' && portfolioId === item.id ? 'page' : undefined}
+              onClick={(event) => {
+                if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                openPortfolio(item.id);
+              }}>
+              <BriefcaseBusiness size={18} aria-hidden="true" /><span>{item.label}</span>
+            </a>
+          </li>)}
+        </ul>
+      </section>
     </aside>
 
     <main className="vsc-editor">
