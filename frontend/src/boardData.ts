@@ -47,3 +47,16 @@ export function moonPhase(now: Date) {
 export const zones = [
   { label: 'UTC', zone: 'UTC' }, { label: '뉴욕', zone: 'America/New_York' }, { label: '도쿄', zone: 'Asia/Tokyo' },
 ];
+
+// 서울 기준 오늘이 속한 달의 달력 칸(앞쪽 빈 칸은 null)입니다. 일요일부터 시작합니다.
+export function monthGrid(now: Date) {
+  const [year, month, day] = seoulToday(now).split('-').map(Number);
+  const first = new Date(Date.UTC(year, month - 1, 1)).getUTCDay();
+  const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const names = new Map(holidays.map((holiday) => [holiday.date, holiday.name]));
+  const cells = [...Array(first).fill(null), ...Array.from({ length }, (_, index) => {
+    const date = `${year}-${String(month).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`;
+    return { day: index + 1, weekday: (first + index) % 7, today: index + 1 === day, holiday: names.get(date) ?? null };
+  })];
+  return { year, month, cells };
+}

@@ -1092,5 +1092,16 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 @media (max-width: 36rem) { .board-sun, .board-holiday { grid-column: 1 / -1; } }
 /* 한 화면에 들어가도록 넓은 화면에서는 작은 카드 네 장을 한 줄에 둡니다 */
 @media (min-width: 62.01rem) {
-  .board-sun, .board-holiday, .board-rate, .board-server { grid-column: span 3; }
+  .board-sun { grid-column: span 2; } .board-holiday { grid-column: span 4; } .board-rate, .board-server { grid-column: span 3; }
 }
+
+/* 대시보드 월간 달력 */
+.board-holiday-body { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(1rem, 2vw, 2.5rem); align-items: center; }
+.board-calendar { border-collapse: collapse; width: 100%; font-size: .85em; text-align: center; font-variant-numeric: tabular-nums; }
+.board-calendar caption { text-align: left; color: var(--vsc-muted); padding-bottom: .35rem; }
+.board-calendar th { color: var(--vsc-muted); font-weight: 500; padding: .15rem 0; }
+.board-calendar td { padding: .22rem 0; border-radius: .3rem; }
+.board-calendar .is-sun { color: #f48771; } .board-calendar .is-sat { color: #4daafc; }
+.board-calendar td.is-today { background: var(--vsc-status); color: #fff; font-weight: 600; }
+.board-calendar td.is-holiday:not(.is-today) { background: #f4877122; }
+@media (max-width: 36rem) { .board-holiday-body { grid-template-columns: 1fr; } }

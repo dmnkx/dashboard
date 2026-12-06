@@ -4,7 +4,7 @@ import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { NewsSnapshot } from './NewsPanel';
 import { Skeleton } from './Skeleton';
-import { moonPhase, nextHoliday, zones } from './boardData';
+import { monthGrid, moonPhase, nextHoliday, zones } from './boardData';
 
 type Rate = { value: number; change: number; changePercent: number; asOf: string; stale: boolean };
 type Metrics = { cpu: number | null; memory: { used: number; total: number }; disk: { used: number; total: number } };
@@ -106,6 +106,7 @@ export function LiveBoard() {
   const arrow = rate.data ? (rate.data.change > 0 ? '▲' : rate.data.change < 0 ? '▼' : '') : '';
   const moon = moonPhase(now);
   const holiday = nextHoliday(now);
+  const calendar = monthGrid(now);
 
   return <main className="board">
     <header className="board-head">
@@ -169,11 +170,28 @@ export function LiveBoard() {
     </Card>
 
     <Card title="다음 공휴일" className="board-holiday">
-      {holiday ? <>
-        <p className="board-big">{holiday.days === 0 ? '오늘' : `D-${holiday.days}`}</p>
-        <p className="board-sub">{holiday.name}</p>
-        <p className="board-note">{holiday.date.replaceAll('-', '.')}</p>
-      </> : <p className="board-note">등록된 공휴일이 없습니다.</p>}
+      <div className="board-holiday-body">
+        <div>
+          {holiday ? <>
+            <p className="board-big">{holiday.days === 0 ? '오늘' : `D-${holiday.days}`}</p>
+            <p className="board-sub">{holiday.name}</p>
+            <p className="board-note">{holiday.date.replaceAll('-', '.')}</p>
+          </> : <p className="board-note">등록된 공휴일이 없습니다.</p>}
+        </div>
+        <table className="board-calendar" aria-label={`${calendar.year}년 ${calendar.month}월 달력`}>
+          <caption>{calendar.year}년 {calendar.month}월</caption>
+          <thead><tr>{['일', '월', '화', '수', '목', '금', '토'].map((name, index) => <th key={name} scope="col" className={index === 0 ? 'is-sun' : index === 6 ? 'is-sat' : undefined}>{name}</th>)}</tr></thead>
+          <tbody>{Array.from({ length: Math.ceil(calendar.cells.length / 7) }, (_, row) => <tr key={row}>
+            {Array.from({ length: 7 }, (_, column) => {
+              const cell = calendar.cells[row * 7 + column];
+              if (!cell) return <td key={column} />;
+              const kind = cell.holiday || cell.weekday === 0 ? 'is-sun' : cell.weekday === 6 ? 'is-sat' : '';
+              return <td key={column} className={`${kind} ${cell.today ? 'is-today' : ''} ${cell.holiday ? 'is-holiday' : ''}`.trim()}
+                title={cell.holiday ?? undefined}>{cell.day}</td>;
+            })}
+          </tr>)}</tbody>
+        </table>
+      </div>
     </Card>
 
     <Card title="USD / KRW" className="board-rate">
