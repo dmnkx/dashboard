@@ -959,3 +959,18 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .history-uptime caption { padding-bottom: .4rem; color: var(--vsc-muted); font-size: .8125rem; text-align: left; }
 .history-uptime th, .history-uptime td { padding: .4rem .6rem; border-bottom: 1px solid var(--vsc-border); text-align: left; font-variant-numeric: tabular-nums; }
 .history-uptime th { color: var(--vsc-muted); font-weight: 500; }
+
+/* 활동 피드 */
+.activity-filters { margin-bottom: 1rem; }
+.activity-day h3 { margin: 1.25rem 0 .5rem; color: var(--vsc-muted); font-size: .8125rem; font-weight: 500; }
+.activity-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--vsc-border); border-radius: .25rem; background: var(--vsc-bar); }
+.activity-item { display: grid; grid-template-columns: auto 1fr auto; align-items: start; gap: .75rem; padding: .6rem .85rem; }
+.activity-item + .activity-item { border-top: 1px solid var(--vsc-border); }
+.activity-item > svg { margin-top: .15rem; color: var(--vsc-muted); }
+.activity-item > div { display: grid; gap: .15rem; min-width: 0; }
+.activity-item a, .activity-item span { color: var(--vsc-fg-strong); overflow-wrap: anywhere; text-decoration: none; }
+.activity-item a:hover { text-decoration: underline; }
+.activity-item small { color: var(--vsc-muted); font-size: .75rem; }
+.activity-item time { color: var(--vsc-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.activity-issue-closed > svg, .activity-pr-merged > svg { color: #3fb950; }
+.activity-commit > svg { color: #4daafc; }

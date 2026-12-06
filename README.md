@@ -88,6 +88,12 @@ The password is read from the `postgres-password` secret. Rows older than 30 day
 created on first connect. `GET /api/history?range=24h|7d|30d` returns averaged buckets and per-service uptime; if the database
 is unreachable the rest of the dashboard keeps working and the endpoint reports `available: false`.
 
+## Activity feed
+
+Every 10 minutes the backend reads the public GitHub events of `DASHBOARD_GITHUB_USER` (default `dmnkx`) and stores commits,
+issue open/close, pull request and release events in the `activity_events` table (deduplicated by id; push events are expanded
+through the compare API because they carry no commit list). Private repositories never appear. `GET /api/activity` returns the latest 300.
+
 ## Latest news
 
 The `최신뉴스` view lists the latest GeekNews posts from `https://feeds.feedburner.com/geeknews-feed`. `DASHBOARD_NEWS_FEED_URL` can point it at another Atom feed. The backend fetches the feed so the browser avoids cross-origin restrictions, then caches it for ten minutes. It converts each post's HTML content to a plain-text summary of at most 200 characters, accepts only `http` and `https` links, and removes `utm_*` tracking parameters. If a refresh fails, the view keeps showing the last feed it fetched, adds a warning, and waits a minute before trying again.

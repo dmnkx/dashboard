@@ -30,6 +30,7 @@ from starlette.routing import Route
 
 import oauth
 import dropbox_mcp
+import activity
 import history
 import market
 import weather
@@ -635,6 +636,14 @@ def metric_history(range: str = '24h'):
     return JSONResponse({'available': True, **result}, headers={'Cache-Control': 'public, max-age=30'})
 
 
+@app.get('/api/activity')
+def activity_feed():
+    items = activity.query()
+    if items is None:
+        return JSONResponse({'available': False, 'items': []}, headers=no_store)
+    return JSONResponse({'available': True, 'items': items}, headers={'Cache-Control': 'public, max-age=60'})
+
+
 @app.get('/api/portfolio')
 def portfolio():
     try:
@@ -749,6 +758,7 @@ if DIST.is_dir():
     @app.get('/portfolio')
     @app.get('/ops')
     @app.get('/about')
+    @app.get('/activity')
     @app.get('/weather')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
@@ -771,5 +781,6 @@ def listen(address, port):
 
 
 if __name__ == '__main__':
+    activity.start()
     history.start(read_metrics, lambda: {name: accepts_connections(address) for name, address in SERVICES.items()})
     listen(os.environ.get('DASHBOARD_BIND', '127.0.0.1'), int(os.environ.get('DASHBOARD_PORT', '3000')))
