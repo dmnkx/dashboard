@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { LiveBoard } from './LiveBoard';
+import { NotificationsPanel } from './NotificationsPanel';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, Bell, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -222,6 +223,7 @@ const dashboardViews = {
   '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/activity': { label: '활동', icon: Activity, keywords: ['activity', '활동', '커밋', 'commit', '이슈', 'issue', 'pr', '피드', 'github'] },
+  '/notifications': { label: '알림', icon: Bell, keywords: ['notification', 'push', '푸시', '알림', '환율', '비', '눈', '예보'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/weather': { label: '날씨', icon: CloudSun, keywords: ['weather', '날씨', '기온', '비', '미세먼지', '서울', '예보'] },
   '/sky': { label: '하늘', icon: Plane, keywords: ['sky', '하늘', '항공기', '비행기', '지진', 'iss', '우주', '오로라', '지자기', 'aurora', 'earthquake'] },
@@ -232,11 +234,11 @@ const dashboardViews = {
 type DashboardPath = keyof typeof dashboardViews;
 // 사이드바 묶음입니다. 활동 막대·상단 탭·명령 팔레트는 dashboardViews의 키 순서를 따르므로 두 곳의 순서를 맞춰 둡니다.
 // OTP 관리자 인증 후에만 메뉴와 화면에 나오는 화면입니다.
-const adminOnlyViews: DashboardPath[] = ['/activity'];
+const adminOnlyViews: DashboardPath[] = ['/activity', '/notifications'];
 const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
-  { title: '운영', paths: ['/ops', '/status', '/activity', '/todoist'] },
+  { title: '운영', paths: ['/ops', '/status', '/activity', '/notifications', '/todoist'] },
   { title: '더 보기', paths: ['/weather', '/sky', '/github', '/news'] },
 ];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
@@ -488,6 +490,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/weather' && <WeatherView />}
         {path === '/sky' && <SkyView />}
         {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
+        {path === '/notifications' && (admin ? <NotificationsPanel /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
         {path === '/homebrew/loadtest' && <LoadtestPanel />}

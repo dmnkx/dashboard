@@ -1330,3 +1330,16 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-server .board-zones { gap: .4rem; }
 }
 @media (max-width: 48rem) { .board-rate, .board-server { display: flex; } .board-rate .board-sub { margin-left: auto; } }
+
+/* 푸시 알림 화면 */
+.notifications section, .notifications form { display: grid; gap: .6rem; margin-top: 1.5rem; }
+.notifications h3 { margin: 0; font-size: 1.05rem; }
+.notifications-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+.notifications-note { margin: 0; color: var(--vsc-muted); font-size: .875rem; }
+.notifications-row { display: flex; flex-wrap: wrap; gap: 1rem; }
+.notifications label { display: grid; gap: .3rem; font-size: .875rem; }
+.notifications input[type="number"] { width: 11rem; padding: .4rem .5rem; background: var(--vsc-bg); color: var(--vsc-fg-strong); border: 1px solid var(--vsc-border); border-radius: .25rem; font: inherit; }
+.notifications-check { display: flex !important; align-items: center; gap: .5rem; }
+.notifications-message { margin-top: 1rem; color: var(--vsc-link); }
+.notifications form > button { justify-self: start; }
+.notifications form h3:not(:first-child) { margin-top: 1rem; }

@@ -31,6 +31,7 @@ from starlette.routing import Route
 import oauth
 import dropbox_mcp
 import activity
+import push
 import history
 import market
 import sky
@@ -681,6 +682,69 @@ def activity_feed(request: Request):
     return JSONResponse({'available': True, 'items': items}, headers=no_store)
 
 
+class PushKeys(BaseModel):
+    p256dh: str = Field(min_length=10, max_length=256)
+    auth: str = Field(min_length=10, max_length=128)
+
+
+class PushSubscription(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2048)
+    keys: PushKeys
+
+
+class PushEndpoint(BaseModel):
+    endpoint: str = Field(min_length=10, max_length=2048)
+
+
+class PushSettings(BaseModel):
+    fxAbove: float | None = Field(default=None, gt=0, lt=100000)
+    fxBelow: float | None = Field(default=None, gt=0, lt=100000)
+    rainEnabled: bool = False
+    rainThreshold: int = Field(default=60, ge=10, le=100)
+    rainHour: int = Field(default=7, ge=0, le=21)
+
+
+def push_admin(request, action):
+    """관리자 인증을 확인하고 DB 연결을 열어 action(connection)을 실행합니다."""
+    if admin_session_remaining(request) <= 0:
+        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
+    try:
+        with contextlib.closing(push.connect()) as connection:
+            return JSONResponse(action(connection), headers=no_store)
+    except push.psycopg.Error:
+        return JSONResponse({'detail': '데이터베이스에 연결하지 못했습니다.'}, status_code=503, headers=no_store)
+
+
+@app.get('/api/push/config')
+def push_config(request: Request, endpoint: str | None = None):
+    return push_admin(request, lambda connection: {
+        **push.public_info(connection), 'thisDevice': bool(endpoint) and push.subscribed(connection, endpoint)})
+
+
+@app.post('/api/push/subscribe')
+def push_subscribe(body: PushSubscription, request: Request):
+    if not push.endpoint_allowed(body.endpoint):
+        return JSONResponse({'detail': '지원하지 않는 푸시 서비스 주소입니다.'}, status_code=400, headers=no_store)
+    return push_admin(request, lambda connection: push.add_subscription(connection, body.endpoint, body.keys.p256dh, body.keys.auth) or {'ok': True})
+
+
+@app.post('/api/push/unsubscribe')
+def push_unsubscribe(body: PushEndpoint, request: Request):
+    return push_admin(request, lambda connection: push.remove_subscription(connection, body.endpoint) or {'ok': True})
+
+
+@app.put('/api/push/settings')
+def push_save_settings(body: PushSettings, request: Request):
+    settings = body.model_dump()
+    return push_admin(request, lambda connection: push.save_settings(connection, settings) or {'settings': settings})
+
+
+@app.post('/api/push/test')
+def push_test(request: Request):
+    return push_admin(request, lambda connection: {
+        'sent': push.send_all(connection, '테스트 알림', 'dmnkx.com 푸시 알림이 정상적으로 도착했습니다.', '/notifications')})
+
+
 @app.get('/api/sky')
 def sky_snapshot():
     return JSONResponse(sky.snapshot(), headers={'Cache-Control': 'no-cache'})
@@ -809,6 +873,7 @@ if DIST.is_dir():
     @app.get('/about')
     @app.get('/sky')
     @app.get('/activity')
+    @app.get('/notifications')
     @app.get('/weather')
     @app.get('/dashboard')
     def index():
@@ -833,5 +898,6 @@ def listen(address, port):
 
 if __name__ == '__main__':
     activity.start()
+    push.start(market.snapshot, weather.snapshot)
     history.start(read_metrics, lambda: {name: accepts_connections(address) for name, address in SERVICES.items()})
     listen(os.environ.get('DASHBOARD_BIND', '127.0.0.1'), int(os.environ.get('DASHBOARD_PORT', '3000')))
