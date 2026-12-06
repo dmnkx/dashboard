@@ -1307,3 +1307,26 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-facts { grid-template-columns: 1fr; gap: .45rem; margin-left: auto; font-size: .72rem; width: auto; flex: none; }
   .board-facts li { white-space: nowrap; }
 }
+
+/* 모바일 환율·세계 시각: 한 줄 표시 */
+@media (max-width: 48rem) {
+  .board-rate, .board-server { flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .3rem .8rem; }
+  .board-rate h2, .board-server h2 { margin: 0; }
+  .board-rate .board-big { font-size: 1.7rem; line-height: 1.1; }
+  .board-rate .board-sub { margin: 0; }
+  .board-server .board-zones { flex: 1; flex-direction: row; justify-content: space-between; gap: .6rem; min-width: 0; }
+  .board-card .board-server .board-zones li, .board-server .board-zones li { width: auto; display: flex; gap: .35rem; align-items: baseline; }
+  .board-server .board-zones strong { font-size: 1.1rem; }
+  .board-server .board-zones span { font-size: .8rem; }
+}
+@media (max-width: 48rem) {
+  .board-rate, .board-server { flex-wrap: nowrap; align-items: center; }
+  .board-rate .board-note { display: none; }
+  .board-rate h2, .board-server h2 { font-size: 1rem; white-space: nowrap; flex: none; }
+  .board-rate .board-big { font-size: 1.5rem; white-space: nowrap; }
+  .board-rate .board-sub { font-size: .8rem; white-space: nowrap; }
+  .board-server .board-zones strong { font-size: 1rem; }
+  .board-server .board-zones span { font-size: .75rem; }
+  .board-server .board-zones { gap: .4rem; }
+}
+@media (max-width: 48rem) { .board-rate, .board-server { display: flex; } .board-rate .board-sub { margin-left: auto; } }
