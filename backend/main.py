@@ -697,8 +697,6 @@ class PushEndpoint(BaseModel):
 
 
 class PushSettings(BaseModel):
-    fxAbove: float | None = Field(default=None, gt=0, lt=100000)
-    fxBelow: float | None = Field(default=None, gt=0, lt=100000)
     forecastEnabled: bool = True
     forecastHour: int = Field(default=8, ge=0, le=21)
 
@@ -897,6 +895,6 @@ def listen(address, port):
 
 if __name__ == '__main__':
     activity.start()
-    push.start(market.snapshot, weather.snapshot)
+    push.start(weather.snapshot)
     history.start(read_metrics, lambda: {name: accepts_connections(address) for name, address in SERVICES.items()})
     listen(os.environ.get('DASHBOARD_BIND', '127.0.0.1'), int(os.environ.get('DASHBOARD_PORT', '3000')))
