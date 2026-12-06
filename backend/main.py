@@ -10,6 +10,7 @@ import secrets
 import shutil
 import socket
 import time
+from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException
 from pathlib import Path
@@ -85,6 +86,10 @@ TODOIST_PUBLIC_FILTER = os.environ.get('DASHBOARD_TODOIST_PUBLIC_FILTER') or '(t
 TODOIST_TASK_SECONDS = 30
 TODOIST_PROJECT_SECONDS = 300
 TODOIST_MAX_PAGES = 5
+# 완료 열에 보여 줄 기간(일)과 최대 개수입니다. Todoist 완료 목록 조회는 최대 3개월 범위만 받습니다.
+TODOIST_COMPLETED_DAYS = 14
+TODOIST_COMPLETED_LIMIT = 100
+TODOIST_PUBLIC_LABEL = '공개'
 TODOIST_TASK_ID = re.compile(r'^[0-9A-Za-z_-]{1,64}$')
 todoist_lock = Lock()
 todoist_cache = {}
@@ -179,6 +184,7 @@ def todoist_task_view(task, projects, public_ids):
         'sectionId': task.get('section_id') or None,
         'labels': task.get('labels', []),
         'public': task['id'] in public_ids,
+        'completedAt': task.get('completed_at'),
         'order': task.get('day_order', 0) if task.get('day_order', -1) >= 0 else task.get('child_order', 0),
     }
 
@@ -200,17 +206,45 @@ def filter_project_names(query):
     return {name.strip().lower() for name in re.findall(r'#{1,2}([^&|!()#]+)', query) if name.strip()}
 
 
-def board_sections(query, tasks, projects):
-    """칸반 열이 될 섹션을 돌려줍니다. 필터에 적힌 프로젝트와 할 일이 속한 프로젝트의 섹션만 씁니다."""
+def board_project_ids(query, tasks, projects):
+    """칸반에 올라오는 프로젝트 id: 필터에 적힌 프로젝트와 할 일이 속한 프로젝트입니다."""
     names = filter_project_names(query)
     project_ids = {task.get('project_id') for task in tasks}
     project_ids |= {project_id for project_id, name in projects.items() if (name or '').lower() in names}
+    return project_ids
+
+
+def board_sections(project_ids, projects):
+    """칸반 열이 될 섹션을 돌려줍니다."""
     sections = [section for section in todoist_sections() if section.get('project_id') in project_ids]
     # Todoist 앱과 같은 순서: section_order, 같으면 order_key(분수 인덱스 문자열) 순입니다.
     sections.sort(key=lambda section: ((projects.get(section['project_id']) or ''), section.get('section_order', 0),
                                        section.get('order_key') or ''))
     return [{'id': section['id'], 'name': section.get('name') or '', 'projectId': section['project_id'],
              'project': projects.get(section['project_id'])} for section in sections]
+
+
+def todoist_completed_tasks(project_ids):
+    """최근에 완료한 할 일을 완료 시각 최신순으로 돌려줍니다. 실패해도 보드는 그대로 보이게 빈 목록을 씁니다."""
+    def load():
+        now = datetime.now(timezone.utc)
+        params = {'since': (now - timedelta(days=TODOIST_COMPLETED_DAYS)).strftime('%Y-%m-%dT%H:%M:%SZ'),
+                  'until': now.strftime('%Y-%m-%dT%H:%M:%SZ'), 'limit': TODOIST_COMPLETED_LIMIT * 2}
+        items = []
+        for project_id in sorted(project_ids)[:TODOIST_MAX_PAGES]:
+            page = todoist_request('/tasks/completed/by_completion_date', {**params, 'project_id': project_id})
+            items.extend(item for item in (page or {}).get('items', []) if item.get('checked', True))
+        items.sort(key=lambda item: item.get('completed_at') or '', reverse=True)
+        unique, seen = [], set()
+        for item in items:
+            if item['id'] not in seen:
+                seen.add(item['id'])
+                unique.append(item)
+        return unique[:TODOIST_COMPLETED_LIMIT]
+    try:
+        return todoist_cached(('completed', tuple(sorted(project_ids))), TODOIST_TASK_SECONDS, load)
+    except TodoistError:
+        return []
 
 
 def read_todoist_tasks(admin):
@@ -220,8 +254,15 @@ def read_todoist_tasks(admin):
     projects = todoist_projects()
     open_tasks = [task for task in tasks if not task.get('checked')]
     query = TODOIST_FILTER if admin else TODOIST_PUBLIC_FILTER
+    project_ids = board_project_ids(query, open_tasks, projects)
+    completed = todoist_completed_tasks(project_ids)
+    # 방문자에게는 열려 있는 할 일과 같은 공개 범위를 씁니다. 필터가 모두 공개면 그대로, 아니면 @공개 라벨이 있는 것만 보입니다.
+    if not admin and TODOIST_FILTER != TODOIST_PUBLIC_FILTER:
+        completed = [task for task in completed if TODOIST_PUBLIC_LABEL in task.get('labels', [])]
+    completed_public = {task['id'] for task in completed if TODOIST_PUBLIC_LABEL in task.get('labels', [])}
     return ([todoist_task_view(task, projects, public_ids) for task in open_tasks],
-            board_sections(query, open_tasks, projects))
+            board_sections(project_ids, projects),
+            [todoist_task_view(task, projects, completed_public) for task in completed])
 
 
 def clear_todoist_tasks():
@@ -576,8 +617,9 @@ def todoist_tasks(request: Request):
     if todoist_token is None:
         return JSONResponse({**base, 'configured': False, 'tasks': []}, headers=no_store)
     try:
-        tasks, sections = read_todoist_tasks(admin)
-        return JSONResponse({**base, 'configured': True, 'tasks': tasks, 'sections': sections}, headers=no_store)
+        tasks, sections, completed = read_todoist_tasks(admin)
+        return JSONResponse({**base, 'configured': True, 'tasks': tasks, 'sections': sections, 'completed': completed},
+                            headers=no_store)
     except TodoistError as error:
         return JSONResponse({'detail': error.detail}, status_code=error.status_code, headers=no_store)
 

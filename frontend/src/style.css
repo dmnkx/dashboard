@@ -606,7 +606,10 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 }
 .todoist-column {
   display: flex;
-  flex: 0 0 clamp(16rem, 24vw, 20rem);
+  /* 열이 4개여도 한 화면에 들어오게 줄어들고, 더 좁아지면 가로로 스크롤합니다. */
+  flex: 1 1 0;
+  min-width: 14rem;
+  max-width: 20rem;
   flex-direction: column;
   gap: .6rem;
   min-height: 9rem;
@@ -659,7 +662,7 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 }
 
 @media (max-width: 48rem) {
-  .todoist-column { flex-basis: min(85%, 20rem); }
+  .todoist-column { flex: 0 0 min(85%, 20rem); max-width: none; }
 }
 
 /* 최신뉴스 화면 */

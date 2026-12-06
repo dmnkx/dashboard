@@ -14,6 +14,7 @@ export type TodoistTask = {
   labels: string[];
   public: boolean;
   order: number;
+  completedAt?: string | null;
 };
 
 export type TodoistSnapshot = {
@@ -22,11 +23,15 @@ export type TodoistSnapshot = {
   allPublic: boolean;
   tasks: TodoistTask[];
   sections?: TodoistSection[];
+  completed?: TodoistTask[];
 };
 
 export type TodoistSection = { id: string; name: string; projectId: string; project: string | null };
 
-type Column = { key: string; title: string; sectionId: string | null; tasks: TodoistTask[] };
+type Column = { key: string; title: string; sectionId: string | null; tasks: TodoistTask[]; done?: TodoistTask[] };
+
+const doneColumnName = '완료';
+const doneDays = 14;
 
 const todoistAppUrl = 'https://app.todoist.com/app/today';
 const timeFormat = new Intl.DateTimeFormat('ko-KR', { hour: 'numeric', minute: '2-digit' });
@@ -108,7 +113,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
         throw new Error(typeof result?.detail === 'string' ? result.detail : '요청을 처리하지 못했습니다.');
       }
       setCompleted((list) => action === 'close'
-        ? [task, ...list.filter((item) => item.id !== task.id)]
+        ? [{ ...task, completedAt: new Date().toISOString() }, ...list.filter((item) => item.id !== task.id)]
         : list.filter((item) => item.id !== task.id));
       onChanged();
     } catch (reason) {
@@ -168,6 +173,10 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   const placed = snapshot.tasks
     .filter((task) => !completedIds.has(task.id))
     .map((task) => ({ ...task, sectionId: task.id in moved ? moved[task.id] : task.sectionId }));
+  // 완료한 할 일: 방금 체크한 것 + 서버가 알려 주는 최근 완료 목록. 새로고침해도 남도록 서버 목록을 함께 씁니다.
+  const doneTasks = [...completed, ...(snapshot.completed ?? []).filter((task) => !completedIds.has(task.id))]
+    .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? ''));
+  const doneSection = sections.find((section) => section.name.trim() === doneColumnName);
   const projectCount = new Set(sections.map((section) => section.projectId)).size;
   const unsectioned = sortTasks(placed.filter((task) => !task.sectionId || !sectionIds.has(task.sectionId)));
   const columns: Column[] = [
@@ -178,6 +187,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
       title: projectCount > 1 && section.project ? `${section.project} / ${section.name}` : section.name,
       sectionId: section.id,
       tasks: sortTasks(placed.filter((task) => task.sectionId === section.id)),
+      done: section.id === doneSection?.id ? doneTasks : undefined,
     })),
   ];
   const targetProject = (task: TodoistTask, column: Column) => column.sectionId
@@ -215,7 +225,10 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
         <span className="todoist-content">{task.content}</span>
         {task.description && !done && <span className="todoist-description">{plainText(task.description)}</span>}
         <span className="todoist-meta">
-          {due && <span className={isOverdue(task, today) ? 'todoist-due todoist-overdue' : 'todoist-due'}>
+          {done && task.completedAt && <span className="todoist-due">
+            <CircleCheck size={13} aria-hidden="true" />완료 {dateFormat.format(new Date(task.completedAt))} {timeFormat.format(new Date(task.completedAt))}
+          </span>}
+          {due && !done && <span className={isOverdue(task, today) ? 'todoist-due todoist-overdue' : 'todoist-due'}>
             <CalendarClock size={13} aria-hidden="true" />{due}
           </span>}
           {task.due?.isRecurring && <span title={task.due.string ?? undefined}><Repeat size={13} aria-label="반복" /></span>}
@@ -233,7 +246,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
           {columns.map((column) => <option key={column.key} value={column.key}>{column.title}</option>)}
         </select>}
       </div>
-      {done && (task.due?.isRecurring
+      {done && admin && (task.due?.isRecurring
         ? <span className="todoist-note">다음 반복으로 넘어감</span>
         : <button type="button" className="todoist-undo" disabled={pending !== null}
           onClick={() => change(task, 'reopen')} aria-label={`${task.content} 완료 취소`}>
@@ -260,13 +273,17 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(null);
         } : undefined}
         onDrop={admin ? (event) => onDrop(event, column) : undefined}>
-        <h2 id={`todoist-column-${column.key}`}>{column.title}<span className="todoist-count">{column.tasks.length}</span></h2>
-        <ul className="todoist-list">{column.tasks.map((task) => renderTask(task))}</ul>
-        {!column.tasks.length && <p className="todoist-empty">{admin ? '여기로 끌어 놓기' : '비어 있음'}</p>}
+        <h2 id={`todoist-column-${column.key}`}>{column.title}<span className="todoist-count">{column.tasks.length + (column.done?.length ?? 0)}</span></h2>
+        <ul className="todoist-list">
+          {column.tasks.map((task) => renderTask(task))}
+          {column.done?.map((task) => renderTask(task, true))}
+        </ul>
+        {!column.tasks.length && !column.done?.length && <p className="todoist-empty">{admin ? '여기로 끌어 놓기' : '비어 있음'}</p>}
       </section>)}
-      {admin && completed.length > 0 && <section className="todoist-column todoist-column-done" aria-labelledby="todoist-completed">
-        <h2 id="todoist-completed">방금 완료<span className="todoist-count">{completed.length}</span></h2>
-        <ul className="todoist-list">{completed.map((task) => renderTask(task, true))}</ul>
+      {!doneSection && <section className="todoist-column todoist-column-done" aria-labelledby="todoist-completed">
+        <h2 id="todoist-completed">{doneColumnName}<span className="todoist-count">{doneTasks.length}</span></h2>
+        <ul className="todoist-list">{doneTasks.map((task) => renderTask(task, true))}</ul>
+        {!doneTasks.length && <p className="todoist-empty">최근 {doneDays}일 안에 완료한 할 일이 없습니다</p>}
       </section>}
     </div>
     <a className="dashboard-link todoist-open" href={todoistAppUrl} target="_blank" rel="noreferrer">
