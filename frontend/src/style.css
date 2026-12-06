@@ -1152,7 +1152,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-news ol { gap: min(.5rem, .6vh) 2rem; }
 }
 @media (min-width: 62.01rem) {
-  .board { padding: min(1.75rem, 1.8vh) min(1.75rem, 1.6vw); gap: min(1.1rem, 1.3vh) min(1.1rem, 1.1vw); }
+  .board { padding: min(1.75rem, 1.8vh) min(1.75rem, 1.6vw); gap: min(1.1rem, 1.3vh); }
   .board-time { font-size: min(7.5vw, 11.5vh); }
   .board-date { font-size: min(2vw, 2.6vh); }
   .board-zones strong { font-size: min(2.4vw, 3.8vh); }
@@ -1187,3 +1187,5 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-holiday-body { flex: 1; min-height: 0; height: auto; }
   .board-sun strong { font-size: min(1.6em, 3.4vh); }
 }
+
+@media (min-width: 62.01rem) { .board-sun ul { gap: min(.8rem, 1.2vh); } }
