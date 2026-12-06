@@ -1210,3 +1210,16 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 @media (max-width: 62rem) { .board-head-meters { width: 100%; margin: .75rem 0 0; order: 3; } }
 .board-card .board-zones { gap: .5rem; }
 .board-card .board-zones strong { font-size: min(1.75vw, 3.8vh); }
+
+/* 서버 상태는 가로, 세계 시각은 세로 */
+.board-head-meters { display: flex; align-items: center; gap: min(1.5rem, 1.6vw); width: min(44rem, 42vw); margin-right: min(8rem, 6vw); }
+.board-head-meters .board-meter { flex: 1; min-width: 0; margin: 0; grid-template-columns: auto minmax(2rem, 1fr) auto; gap: .5rem; }
+.board-head-meters .board-stale { flex: none; margin: 0; }
+.board-card .board-zones { flex-direction: column; justify-content: center; gap: min(.7rem, 1.2vh); }
+.board-card .board-zones li { display: flex; justify-content: space-between; align-items: baseline; width: 100%; }
+.board-card .board-zones span { font-size: 1em; }
+.board-card .board-zones strong { font-size: min(2.2vw, 4.4vh); }
+@media (max-width: 62rem) { .board-head-meters { width: 100%; margin: .75rem 0 0; } }
+.board-card .board-zones { margin: 0; padding: 0; flex: 1; min-height: 0; gap: min(.5rem, .8vh); }
+.board-card .board-zones li { line-height: 1.1; gap: 0; }
+.board-card .board-zones strong { font-size: min(2vw, 3.6vh); line-height: 1.1; }
