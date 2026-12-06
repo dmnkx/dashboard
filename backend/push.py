@@ -2,7 +2,7 @@
 
 - 구독 정보와 설정, VAPID 키는 PostgreSQL에 저장합니다. 첫 실행에 VAPID 키 한 쌍을 만들어 보관합니다.
 - 구독과 설정 변경은 main.py가 관리자(OTP) 인증을 확인한 뒤에만 호출합니다.
-- 5분마다 환율 임계값과 비·눈 예보를 확인해 조건이 맞으면 보냅니다. 같은 조건은 다시 보내지 않습니다.
+- 5분마다 환율 임계값과 일기예보 발송 시각을 확인합니다. 환율은 같은 조건으로 다시 보내지 않고, 일기예보는 하루 한 번 보냅니다.
 - 푸시 서비스가 만료(404/410)로 응답한 구독은 자동으로 지웁니다.
 """
 
@@ -23,7 +23,6 @@ import history
 INTERVAL_SECONDS = 300
 SEND_TIMEOUT = 10
 SUBJECT = 'https://dmnkx.com'
-SNOW_CODES = set(range(71, 78)) | {85, 86}
 ALLOWED_HOST_SUFFIXES = ('.googleapis.com', '.mozilla.com', '.push.apple.com', '.notify.windows.com')
 KST = timezone(timedelta(hours=9))
 
@@ -40,7 +39,7 @@ CREATE TABLE IF NOT EXISTS push_config (
 );
 '''
 
-DEFAULT_SETTINGS = {'fxAbove': None, 'fxBelow': None, 'rainEnabled': False, 'rainThreshold': 60, 'rainHour': 7}
+DEFAULT_SETTINGS = {'fxAbove': None, 'fxBelow': None, 'forecastEnabled': True, 'forecastHour': 8}
 lock = threading.Lock()
 
 
@@ -162,22 +161,34 @@ def check_fx(connection, settings, state, rate):
             state[name] = False
 
 
-def check_rain(connection, settings, state, weather, now):
-    """설정한 시각 이후 하루 한 번, 오늘 비·눈 가능성이 기준 이상이면 알립니다."""
+def describe(code):
+    """날씨 코드를 짧은 한글로 바꿉니다(화면의 describeWeather와 같은 기준)."""
+    if code is None:
+        return '정보 없음'
+    for limit, label in ((0, '맑음'), (2, '구름 조금'), (3, '흐림'), (48, '안개'), (57, '이슬비'), (67, '비'), (77, '눈'), (82, '소나기'), (86, '눈 소나기')):
+        if code <= limit:
+            return label
+    return '뇌우'
+
+
+def check_forecast(connection, settings, state, weather, now):
+    """설정한 시각 이후 하루 한 번, 서울의 오늘 일기예보(오전·오후 날씨, 기온, 강수확률)를 보냅니다."""
     today = now.strftime('%Y-%m-%d')
-    if not settings.get('rainEnabled') or state.get('rainDate') == today or now.hour < settings.get('rainHour', 7) or now.hour >= 22:
+    if not settings.get('forecastEnabled') or state.get('forecastDate') == today:
+        return
+    if now.hour < settings.get('forecastHour', 8) or now.hour >= 22:
         return
     days = weather.get('days') or []
     if not weather.get('available') or not days or days[0].get('date') != today:
         return
-    parts = [part for part in (days[0].get('am'), days[0].get('pm')) if part]
-    pop = max((part.get('pop') or 0 for part in parts), default=0)
-    precip = sum(part.get('precip') or 0 for part in parts)
-    snow = any(part.get('code') in SNOW_CODES for part in parts)
-    if pop >= settings.get('rainThreshold', 60):
-        kind = '눈' if snow else '비'
-        send_all(connection, f'오늘 {kind} 예보', f'서울 강수확률 {pop}%, 예상 강수량 {precip:.1f}mm입니다.', '/weather')
-        state['rainDate'] = today
+    lines = []
+    for name, part in (('오전', days[0].get('am')), ('오후', days[0].get('pm'))):
+        if part:
+            lines.append(f"{name} {describe(part.get('code'))} {round(part['min'])}~{round(part['max'])}° · 강수확률 {part.get('pop') or 0}%")
+    if not lines:
+        return
+    send_all(connection, f'오늘 서울 일기예보 ({now.month}/{now.day})', '\n'.join(lines), '/weather')
+    state['forecastDate'] = today
 
 
 def tick(connection, fx_snapshot, weather_snapshot):
@@ -185,7 +196,7 @@ def tick(connection, fx_snapshot, weather_snapshot):
     state = read_config(connection, 'state', {}) or {}
     before = json.dumps(state, sort_keys=True)
     check_fx(connection, settings, state, (fx_snapshot() or {}).get('usdkrw'))
-    check_rain(connection, settings, state, weather_snapshot(), datetime.now(KST))
+    check_forecast(connection, settings, state, weather_snapshot(), datetime.now(KST))
     if json.dumps(state, sort_keys=True) != before:
         write_config(connection, 'state', state)
 

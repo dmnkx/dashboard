@@ -3,7 +3,7 @@ import { Bell, BellOff, Send } from 'lucide-react';
 
 import { Button } from './components/ui/button';
 
-type Settings = { fxAbove: number | null; fxBelow: number | null; rainEnabled: boolean; rainThreshold: number; rainHour: number };
+type Settings = { fxAbove: number | null; fxBelow: number | null; forecastEnabled: boolean; forecastHour: number };
 type PushConfig = { publicKey: string; settings: Settings; devices: number; thisDevice: boolean };
 
 function keyBytes(value: string) {
@@ -26,7 +26,7 @@ export function NotificationsPanel() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   const [rate, setRate] = useState<number | null>(null);
-  const [form, setForm] = useState({ fxAbove: '', fxBelow: '', rainEnabled: false, rainThreshold: '60', rainHour: '7' });
+  const [form, setForm] = useState({ fxAbove: '', fxBelow: '', forecastEnabled: true, forecastHour: '8' });
 
   const load = useCallback(async () => {
     try {
@@ -36,8 +36,7 @@ export function NotificationsPanel() {
       setConfig(next);
       setThisDevice(Boolean(subscription) && next.thisDevice);
       const { settings } = next;
-      setForm({ fxAbove: settings.fxAbove?.toString() ?? '', fxBelow: settings.fxBelow?.toString() ?? '', rainEnabled: settings.rainEnabled,
-        rainThreshold: String(settings.rainThreshold), rainHour: String(settings.rainHour) });
+      setForm({ fxAbove: settings.fxAbove?.toString() ?? '', fxBelow: settings.fxBelow?.toString() ?? '', forecastEnabled: settings.forecastEnabled, forecastHour: String(settings.forecastHour) });
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : '불러오지 못했습니다.');
     }
@@ -95,8 +94,7 @@ export function NotificationsPanel() {
     event.preventDefault();
     return run(async () => {
       const number = (value: string) => (value.trim() === '' ? null : Number(value));
-      const body = { fxAbove: number(form.fxAbove), fxBelow: number(form.fxBelow), rainEnabled: form.rainEnabled,
-        rainThreshold: Number(form.rainThreshold), rainHour: Number(form.rainHour) };
+      const body = { fxAbove: number(form.fxAbove), fxBelow: number(form.fxBelow), forecastEnabled: form.forecastEnabled, forecastHour: Number(form.forecastHour) };
       await request('/api/push/settings', { method: 'PUT', body: JSON.stringify(body) });
       await load();
       return '설정을 저장했습니다.';
@@ -106,7 +104,7 @@ export function NotificationsPanel() {
   return <article className="manual-panel notifications">
     <header>
       <h2>푸시 알림</h2>
-      <p>브라우저 알림으로 환율 임계값과 비·눈 예보를 알려 드립니다. 관리자 인증 후에만 켜고 끌 수 있습니다.</p>
+      <p>브라우저 알림으로 환율 임계값과 매일 아침 일기예보를 알려 드립니다. 관리자 인증 후에만 켜고 끌 수 있습니다.</p>
     </header>
 
     {!supported && <p className="resource-error" role="status">이 브라우저는 푸시 알림을 지원하지 않습니다. iPhone은 사이트를 홈 화면에 추가한 앱에서 열어야 합니다(iOS 16.4 이상).</p>}
@@ -130,12 +128,11 @@ export function NotificationsPanel() {
         <label>이하이면 알림(원)<input type="number" step="0.01" min="0" inputMode="decimal" value={form.fxBelow} onChange={(event) => setForm({ ...form, fxBelow: event.target.value })} /></label>
       </div>
 
-      <h3>비·눈 예보</h3>
-      <p className="notifications-note">설정한 시각 이후 하루 한 번, 서울의 오늘 강수확률이 기준 이상이면 알립니다.</p>
-      <label className="notifications-check"><input type="checkbox" checked={form.rainEnabled} onChange={(event) => setForm({ ...form, rainEnabled: event.target.checked })} />비·눈 예보 알림 사용</label>
+      <h3>일기예보</h3>
+      <p className="notifications-note">설정한 시각(기본 오전 8시, 한국시간)에 하루 한 번, 서울의 오늘 오전·오후 날씨와 기온(최저~최고), 강수확률을 보내 드립니다.</p>
+      <label className="notifications-check"><input type="checkbox" checked={form.forecastEnabled} onChange={(event) => setForm({ ...form, forecastEnabled: event.target.checked })} />매일 일기예보 알림 사용</label>
       <div className="notifications-row">
-        <label>강수확률 기준(%)<input type="number" min="10" max="100" step="5" value={form.rainThreshold} onChange={(event) => setForm({ ...form, rainThreshold: event.target.value })} /></label>
-        <label>알림 시각(시, 한국시간)<input type="number" min="0" max="21" value={form.rainHour} onChange={(event) => setForm({ ...form, rainHour: event.target.value })} /></label>
+        <label>알림 시각(시, 한국시간)<input type="number" min="0" max="21" value={form.forecastHour} onChange={(event) => setForm({ ...form, forecastHour: event.target.value })} /></label>
       </div>
       <Button type="submit" disabled={busy || !config}>설정 저장</Button>
     </form>

@@ -699,9 +699,8 @@ class PushEndpoint(BaseModel):
 class PushSettings(BaseModel):
     fxAbove: float | None = Field(default=None, gt=0, lt=100000)
     fxBelow: float | None = Field(default=None, gt=0, lt=100000)
-    rainEnabled: bool = False
-    rainThreshold: int = Field(default=60, ge=10, le=100)
-    rainHour: int = Field(default=7, ge=0, le=21)
+    forecastEnabled: bool = True
+    forecastHour: int = Field(default=8, ge=0, le=21)
 
 
 def push_admin(request, action):
