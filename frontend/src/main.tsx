@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -19,6 +19,7 @@ import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { AboutPanel } from './AboutPanel';
 import { OpsPanel } from './OpsPanel';
+import { WeatherPanel, describeWeather, type WeatherSnapshot } from './WeatherPanel';
 import { WelcomePanel } from './WelcomePanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
@@ -61,6 +62,7 @@ const metricsRefreshSeconds = 5;
 const statusRefreshSeconds = 60;
 const todoistRefreshSeconds = 60;
 const newsRefreshSeconds = 600;
+const weatherRefreshSeconds = 600;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -101,6 +103,27 @@ function ExchangeRateStatus() {
     USD/KRW <strong>{rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}</strong>
     {arrow && <span className="status-rate-change">{arrow}{Math.abs(rate.change).toFixed(2)}</span>}
   </a>;
+}
+
+function WeatherStatus({ navigate, path }: { navigate: Navigate; path: DashboardPath }) {
+  const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    const load = () => fetch('/api/weather', { signal: controller.signal, cache: 'no-store' })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => { if (body?.available) setWeather(body); })
+      .catch(() => undefined);
+    void load();
+    const timer = window.setInterval(load, weatherRefreshSeconds * 1000);
+    return () => { controller.abort(); window.clearInterval(timer); };
+  }, []);
+  const current = weather?.current;
+  if (!current) return null;
+  const { label, icon: Icon } = describeWeather(current.code);
+  return <ViewLink destination="/weather" current={path} navigate={navigate} className="vsc-status-item">
+    <Icon size={15} aria-hidden="true" />서울 <strong>{Math.round(current.temp)}°</strong>
+    <span className="status-rate-change">{label}{weather.stale ? ' · 지연' : ''}</span>
+  </ViewLink>;
 }
 
 function useRefresh<T>(endpoint: string, authenticated = false) {
@@ -192,6 +215,7 @@ const dashboardViews = {
   '/ops': { label: '운영 구조', icon: Network, keywords: ['ops', '운영', '구조', '아키텍처', 'architecture', 'docker', '인프라', '배포'] },
   '/status': { label: '서버 상태', icon: Gauge, keywords: ['status', '서비스', '상태'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
+  '/weather': { label: '날씨', icon: CloudSun, keywords: ['weather', '날씨', '기온', '비', '미세먼지', '서울', '예보'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
@@ -202,7 +226,7 @@ const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
   { title: '운영', paths: ['/ops', '/status', '/todoist'] },
-  { title: '더 보기', paths: ['/github', '/news'] },
+  { title: '더 보기', paths: ['/weather', '/github', '/news'] },
 ];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
 const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
@@ -445,6 +469,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
+        {path === '/weather' && <WeatherView />}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
         {path === '/homebrew/loadtest' && <LoadtestPanel />}
@@ -474,6 +499,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         <GitBranch size={15} aria-hidden="true" />main
       </a>
       <ExchangeRateStatus />
+      <WeatherStatus navigate={navigate} path={path} />
       {admin && <span className="vsc-status-item"><ShieldCheck size={15} aria-hidden="true" />관리자</span>}
       <dl className="top-metrics" aria-label="시스템 리소스">
         <Metric label="CPU" percent={metrics.snapshot?.cpu ?? null} />
@@ -501,6 +527,20 @@ function NewsView() {
       <RefreshButton label="뉴스 새로고침" seconds={newsRefreshSeconds} cycle={news} />
     </div>
     <NewsPanel snapshot={news.snapshot} error={message} />
+  </>;
+}
+
+function WeatherView() {
+  const weather = useRefresh<WeatherSnapshot>('/api/weather');
+  const message = weather.error
+    ? `${weather.errorMessage ?? '날씨를 불러오지 못했습니다.'}${weather.updated ? ` · 마지막 응답 ${clock.format(weather.updated)}` : ''}`
+    : null;
+  return <>
+    <div className="heading">
+      <p className="update" role="status">{weather.snapshot?.available ? '서울 7일 예보' : weather.loading ? '날씨 확인 중' : ''}</p>
+      <RefreshButton label="날씨 새로고침" seconds={weatherRefreshSeconds} cycle={weather} />
+    </div>
+    <WeatherPanel snapshot={weather.snapshot} error={message} />
   </>;
 }
 
