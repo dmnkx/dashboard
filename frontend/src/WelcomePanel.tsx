@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react';
-import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Mail, Network, TrendingUp, UserRound } from 'lucide-react';
+import { ArrowUpRight, BriefcaseBusiness, Gauge, GitFork, Mail, Network, UserRound } from 'lucide-react';
 
 type Card = { path: string; name: string; summary: string; stack?: string };
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: string) => void;
@@ -58,7 +58,6 @@ export function WelcomePanel({ navigate, projects, tools }: { navigate: Navigate
       <ul className="vsc-welcome-links">
         <li><a href="/about" onClick={(event) => navigate(event, '/about')}><UserRound size={18} aria-hidden="true" />이력</a></li>
         <li><a href="/portfolio" onClick={(event) => navigate(event, '/portfolio')}><BriefcaseBusiness size={18} aria-hidden="true" />포트폴리오</a></li>
-        <li><a href="/market" onClick={(event) => navigate(event, '/market')}><TrendingUp size={18} aria-hidden="true" />시장 지표</a></li>
         <li><a href="/status" onClick={(event) => navigate(event, '/status')}><Gauge size={18} aria-hidden="true" />서버 상태</a></li>
         <li><a href="/ops" onClick={(event) => navigate(event, '/ops')}><Network size={18} aria-hidden="true" />운영 구조</a></li>
         <li><a href="/github" onClick={(event) => navigate(event, '/github')}><GitFork size={18} aria-hidden="true" />GitHub 프로필</a></li>

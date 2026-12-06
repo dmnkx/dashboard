@@ -731,7 +731,6 @@ if DIST.is_dir():
     @app.get('/portfolio')
     @app.get('/ops')
     @app.get('/about')
-    @app.get('/market')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})
 
