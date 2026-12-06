@@ -351,6 +351,7 @@ body { margin: 0; }
 }
 .vsc-status-remote { background: #16825d; }
 a.vsc-status-item:hover { background: #ffffff1f; }
+a.vsc-status-remote:hover { background: #1c9b72; }
 
 .vsc-statusbar .top-metrics { margin: 0 0 0 auto; flex-wrap: nowrap; gap: 1.5rem; }
 .vsc-statusbar .top-metric dt { color: #ffffffcc; }

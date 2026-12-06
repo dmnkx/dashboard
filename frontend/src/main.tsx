@@ -467,7 +467,9 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
     </main>
 
     <footer className="vsc-statusbar" aria-label="시스템 리소스 상태">
-      <span className="vsc-status-remote"><Server size={15} aria-hidden="true" />MINIPC</span>
+      <ViewLink destination="/status" current={path} navigate={navigate} className="vsc-status-remote">
+        <Server size={15} aria-hidden="true" />MINIPC
+      </ViewLink>
       <a className="vsc-status-item" href="https://github.com/dmnkx/dashboard" target="_blank" rel="noreferrer">
         <GitBranch size={15} aria-hidden="true" />main
       </a>
