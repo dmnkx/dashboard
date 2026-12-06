@@ -48,7 +48,7 @@ export function IsegyeidolRagPanel() {
       <h3 id="rag-architecture">구조</h3>
       <p>문서 적재(ingest)와 검색(MCP 서버)이 같은 index 모듈과 로컬 Qdrant DB를 공유합니다. 임베딩은 로컬 모델이 처리해 문서가 외부로 나가지 않습니다.</p>
       <Screenshot wide src={architecture} alt="isegyeidol-rag 구조도: 주요 모듈과 데이터·호출 흐름"
-        caption="구조도 — 소스 저장소의 커밋 529d274 기준으로 작성" />
+        caption="구조도 — 소스 저장소의 커밋 6b19ad5 기준으로 작성" />
     </section>
 
     <section aria-labelledby="rag-flow">
