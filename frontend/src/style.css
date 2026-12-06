@@ -1133,3 +1133,43 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-facts { margin-left: 0; grid-template-columns: 1fr 1fr; width: 100%; gap: .3rem .8rem; font-size: .85em; }
   .board-sun ul { gap: 1rem; } .board-sun strong { font-size: 1.6em; }
 }
+
+/* 넓은 화면에서는 화면 높이에 맞춰 한 화면에 들어가게 합니다(스크롤 없음) */
+@media (min-width: 62.01rem) {
+  .board { height: 100vh; height: 100dvh; min-height: 0; overflow: hidden; grid-template-rows: auto auto minmax(0, 1fr) minmax(0, 1.15fr); }
+  .board-time { font-size: min(7.5vw, 14vh); }
+  .board-date { font-size: min(2vw, 3vh); margin-top: .2rem; }
+  .board-zones strong { font-size: min(2.4vw, 4.5vh); }
+  .board-card { min-height: 0; overflow: hidden; }
+  .board-big { font-size: min(4vw, 7vh); }
+  .board-temp { font-size: min(4vw, 7.5vh); }
+  .board-weather-icon { width: min(4.5vw, 8vh); height: min(4.5vw, 8vh); }
+  .board-days li { padding: .4rem .2rem; gap: .25rem; }
+  .board-days li > .skeleton { height: 4rem; }
+  .board-sun ul { gap: min(1rem, 1.5vh); }
+  .board-upcoming li.is-next strong, .board-upcoming li.is-next .board-upcoming-dday { font-size: min(2.6vw, 5vh); }
+  .board-calendar td, .board-calendar th { padding-block: 0; }
+  .board-news ol { gap: min(.5rem, .6vh) 2rem; }
+}
+@media (min-width: 62.01rem) {
+  .board { padding: min(1.75rem, 1.8vh) min(1.75rem, 1.6vw); gap: min(1.1rem, 1.3vh) min(1.1rem, 1.1vw); }
+  .board-time { font-size: min(7.5vw, 11.5vh); }
+  .board-date { font-size: min(2vw, 2.6vh); }
+  .board-zones strong { font-size: min(2.4vw, 3.8vh); }
+  .board-card { padding: min(1.5rem, 1.8vh) min(1.5rem, 1.4vw); }
+  .board-card h2 { margin-bottom: min(.7rem, .9vh); }
+  .board-temp { font-size: min(4vw, 6vh); }
+  .board-weather-icon { width: min(4.5vw, 6.5vh); height: min(4.5vw, 6.5vh); }
+  .board-weather-now { gap: min(.6rem, .8vh); }
+  .board-big { font-size: min(4vw, 6vh); }
+  .board-days li { padding-block: min(.6rem, .8vh); }
+  .board-calendar { height: auto; align-self: center; }
+  .board-calendar td { padding-block: min(.35rem, .7vh); }
+  .board-holiday-body { align-items: center; }
+  .board-upcoming li.is-next strong, .board-upcoming li.is-next .board-upcoming-dday { font-size: min(2.6vw, 4vh); }
+  .board-upcoming ul { gap: min(.55rem, .8vh); }
+  .board-news { display: flex; flex-direction: column; }
+  .board-news ol { flex: 1; min-height: 0; display: flex; flex-direction: column; flex-wrap: wrap; overflow: hidden; gap: min(.5rem, .8vh) 2rem; }
+  .board-news li { width: 100%; }
+  .board-rate .board-note { display: none; }
+}
