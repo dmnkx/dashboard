@@ -42,6 +42,14 @@ export function Code({ children, whole = false }: { children: string; whole?: bo
   </div>;
 }
 
+// 스크린샷은 src/manuals/ 에 PNG를 두고 import해서 넘깁니다(Vite가 /assets 로 번들).
+export function Screenshot({ src, alt, caption }: { src: string; alt: string; caption?: string }) {
+  return <figure className="manual-shot">
+    <img src={src} alt={alt} loading="lazy" decoding="async" />
+    {caption && <figcaption>{caption}</figcaption>}
+  </figure>;
+}
+
 export function Table({ head, rows }: { head: [string, string]; rows: [string, string][] }) {
   return <div className="manual-table-wrap">
     <table className="manual-table">

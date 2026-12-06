@@ -1,4 +1,5 @@
-import { Code, ManualHeader, Table } from './ManualKit';
+import { Code, ManualHeader, Screenshot, Table } from './ManualKit';
+import screenshot from './manuals/easypad.png';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-easypad';
 
@@ -47,6 +48,9 @@ export function EasypadPanel() {
       Windows 11 메모장을 macOS용으로 다시 만든 텍스트 편집기입니다. Swift와 AppKit으로 새로 만든 네이티브 앱이며,
       Microsoft가 만들거나 보증한 앱이 아니고 Microsoft와 관계가 없습니다.
     </ManualHeader>
+
+    <Screenshot src={screenshot} alt="EasyPad 창: 제목 표시줄 안의 탭, 메뉴 줄, 서식이 적용된 Markdown 문서"
+      caption="EasyPad 창 — 제목 표시줄 안의 탭, 메뉴 줄, 서식이 적용된 Markdown 문서" />
 
     <section aria-labelledby="easypad-features">
       <h3 id="easypad-features">주요 기능</h3>

@@ -842,7 +842,7 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 }
 
 /* Homebrew 매뉴얼 화면 */
-.manual-panel { display: grid; gap: 2rem; line-height: 1.7; }
+.manual-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2rem; line-height: 1.7; overflow-wrap: anywhere; }
 .manual-panel h2 { margin: 0 0 .5rem; color: var(--vsc-fg-strong); font-size: 2rem; font-weight: 400; }
 .manual-panel h3 { margin: 0 0 .75rem; padding-bottom: .4rem; border-bottom: 1px solid var(--vsc-border); color: var(--vsc-fg-strong); font-size: 1.25rem; font-weight: 400; }
 .manual-panel h4 { margin: 1rem 0 .5rem; color: var(--vsc-fg); font-size: 1rem; font-weight: 600; }
@@ -873,3 +873,7 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 .manual-warning { padding: .85rem 1rem; background: var(--vsc-bar); border-left: 3px solid var(--vsc-error); }
 .vsc-tree-children { margin: 0; padding-inline-start: 1rem; }
 .vsc-tree-children .vsc-tree-item { padding-block: .15rem; }
+
+.manual-shot { margin: 0; }
+.manual-shot img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: 6px; }
+.manual-shot figcaption { margin-top: .4rem; color: var(--vsc-muted); font-size: .875rem; }
