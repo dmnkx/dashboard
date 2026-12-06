@@ -3,6 +3,7 @@ import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { NewsSnapshot } from './NewsPanel';
+import type { TechSnapshot } from './TechNewsPanel';
 import { Skeleton } from './Skeleton';
 import { monthGrid, moonPhase, upcomingHolidays, zones } from './boardData';
 
@@ -79,6 +80,7 @@ export function LiveBoard() {
   const weather = usePoll<WeatherSnapshot>('/api/weather', 600, (body) => (body?.available ? body : null));
   const rate = usePoll<Rate>('/api/market', 3600, (body) => body?.usdkrw ?? null);
   const metrics = usePoll<Metrics>('/api/metrics', 5);
+  const blogs = usePoll<TechSnapshot>('/api/tech?source=blogs', 600, (body) => (body?.items?.length ? body : null));
   const news = usePoll<NewsSnapshot>('/api/news', 600, (body) => (body?.items?.length ? body : null));
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
 
@@ -176,10 +178,10 @@ export function LiveBoard() {
       </ul>
     </Card>
 
-    <Card title="달력" className="board-holiday">
+    <Card title={`달력 · ${calendar.year}년 ${calendar.month}월`} className="board-holiday">
       <div className="board-holiday-body">
         <table className="board-calendar" aria-label={`${calendar.year}년 ${calendar.month}월 달력`}>
-          <caption>{calendar.year}년 {calendar.month}월</caption>
+          <caption className="visually-hidden">{calendar.year}년 {calendar.month}월</caption>
           <thead><tr>{['일', '월', '화', '수', '목', '금', '토'].map((name, index) => <th key={name} scope="col" className={index === 0 ? 'is-sun' : index === 6 ? 'is-sat' : undefined}>{name}</th>)}</tr></thead>
           <tbody>{Array.from({ length: Math.ceil(calendar.cells.length / 7) }, (_, row) => <tr key={row}>
             {Array.from({ length: 7 }, (_, column) => {
@@ -228,6 +230,15 @@ export function LiveBoard() {
           <span>{item.published ? ago(new Date(item.published).getTime() / 1000) : ""}</span>
         </li>)}
       </ol> : <div aria-hidden="true"><Skeleton height="12rem" /></div>}
+    </Card>
+
+    <Card title="국내 기술 블로그" className="board-news board-blogs">
+      {blogs.data ? <ol>
+        {blogs.data.items.slice(0, 7).map((item) => <li key={item.id}>
+          <a href={item.link} target="_blank" rel="noreferrer">{item.title}</a>
+          <span>{item.source}</span>
+        </li>)}
+      </ol> : <div aria-hidden="true"><Skeleton height="8rem" /></div>}
     </Card>
   </main>;
 }

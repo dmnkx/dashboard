@@ -1231,3 +1231,29 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-actions .board-head-meters { margin: 0 .5rem 0 0; align-self: center; width: min(40rem, 38vw); }
 .board-actions .board-head-meters .board-meter { font-size: .85em; }
 @media (max-width: 62rem) { .board-actions { flex-wrap: wrap; justify-content: flex-end; } .board-actions .board-head-meters { width: 100%; margin: 0 0 .5rem; } }
+
+/* 달력은 한 줄 높이, 아래에 국내 기술 블로그 */
+@media (min-width: 62.01rem) {
+  .board-holiday { grid-column: 3 / 5; grid-row: 3; }
+  .board-blogs { grid-column: 3 / 5; grid-row: 4; }
+  .board-holiday-body { align-items: center; }
+  .board-calendar { font-size: min(.95em, 1.9vh); line-height: 1.15; }
+  .board-calendar td { padding-block: min(.2rem, .35vh); }
+  .board-calendar th { padding-block: 0; }
+  .board-calendar caption { padding-bottom: .15rem; }
+  .board-upcoming ul { gap: min(.4rem, .6vh); }
+  .board-upcoming li.is-next { padding-bottom: min(.5rem, .7vh); }
+  .board-upcoming li.is-next strong, .board-upcoming li.is-next .board-upcoming-dday { font-size: min(2.2vw, 3.6vh); }
+}
+@media (min-width: 62.01rem) {
+  .board-calendar { font-size: min(1em, 1.9vh); height: auto; }
+  .board-calendar td, .board-calendar th { height: min(2.4rem, 2.7vh); padding: 0; }
+  .board-upcoming li:nth-child(n+4) { display: none; }
+}
+@media (min-width: 62.01rem) {
+  .board-calendar { font-size: min(1em, 1.7vh); }
+  .board-calendar td, .board-calendar th { height: min(2.4rem, 2.35vh); }
+  .board-upcoming li:nth-child(n+3) { display: none; }
+  .board-upcoming li.is-next strong, .board-upcoming li.is-next .board-upcoming-dday { font-size: min(2.2vw, 3.2vh); }
+  .board-holiday .board-holiday-body { gap: min(2.5rem, 2vw); }
+}
