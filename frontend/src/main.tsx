@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -18,6 +18,7 @@ import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { AboutPanel } from './AboutPanel';
+import { SkyPanel, type SkySnapshot } from './SkyPanel';
 import { ActivityPanel, type ActivitySnapshot } from './ActivityPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { OpsPanel } from './OpsPanel';
@@ -66,6 +67,7 @@ const todoistRefreshSeconds = 60;
 const newsRefreshSeconds = 600;
 const weatherRefreshSeconds = 600;
 const activityRefreshSeconds = 600;
+const skyRefreshSeconds = 15;
 const numbers = new Intl.NumberFormat('ko-KR', { maximumFractionDigits: 1 });
 const percentages = new Intl.NumberFormat('ko-KR', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const clock = new Intl.DateTimeFormat('ko-KR', { timeStyle: 'medium' });
@@ -220,6 +222,7 @@ const dashboardViews = {
   '/activity': { label: '활동', icon: Activity, keywords: ['activity', '활동', '커밋', 'commit', '이슈', 'issue', 'pr', '피드', 'github'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/weather': { label: '날씨', icon: CloudSun, keywords: ['weather', '날씨', '기온', '비', '미세먼지', '서울', '예보'] },
+  '/sky': { label: '하늘', icon: Plane, keywords: ['sky', '하늘', '항공기', '비행기', '지진', 'iss', '우주', '오로라', '지자기', 'aurora', 'earthquake'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
@@ -232,7 +235,7 @@ const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
   { title: '운영', paths: ['/ops', '/status', '/activity', '/todoist'] },
-  { title: '더 보기', paths: ['/weather', '/github', '/news'] },
+  { title: '더 보기', paths: ['/weather', '/sky', '/github', '/news'] },
 ];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
 const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
@@ -476,6 +479,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
         {path === '/weather' && <WeatherView />}
+        {path === '/sky' && <SkyView />}
         {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
@@ -558,6 +562,20 @@ function ActivityView() {
       <RefreshButton label="활동 새로고침" seconds={activityRefreshSeconds} cycle={activity} />
     </div>
     <ActivityPanel snapshot={activity.snapshot} error={message} />
+  </>;
+}
+
+function SkyView() {
+  const sky = useRefresh<SkySnapshot>('/api/sky');
+  const message = sky.error
+    ? `${sky.errorMessage ?? '하늘 정보를 불러오지 못했습니다.'}${sky.updated ? ` · 마지막 응답 ${clock.format(sky.updated)}` : ''}`
+    : null;
+  return <>
+    <div className="heading">
+      <p className="update" role="status">{sky.snapshot ? '하늘 실시간 정보' : sky.loading ? '하늘 확인 중' : ''}</p>
+      <RefreshButton label="하늘 새로고침" seconds={skyRefreshSeconds} cycle={sky} />
+    </div>
+    <SkyPanel snapshot={sky.snapshot} error={message} />
   </>;
 }
 

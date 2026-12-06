@@ -974,3 +974,36 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .activity-item time { color: var(--vsc-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
 .activity-issue-closed > svg, .activity-pr-merged > svg { color: #3fb950; }
 .activity-commit > svg { color: #4daafc; }
+
+/* 하늘 */
+.sky-grid-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.sky-card { padding: .85rem 1rem; border: 1px solid var(--vsc-border); border-radius: .25rem; background: var(--vsc-bar); min-width: 0; }
+.sky-card-wide { grid-column: 1 / -1; }
+.sky-card h3 { margin: 0 0 .6rem; font-size: .95rem; }
+.sky-aircraft { display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; gap: 1rem; align-items: start; }
+.sky-radar { width: 100%; aspect-ratio: 1; background: #ffffff08; border: 1px solid var(--vsc-border); }
+.sky-ring { fill: none; stroke: var(--vsc-border); stroke-width: 1; }
+.sky-seoul { fill: #f0616d; }
+.sky-label { fill: var(--vsc-muted); font-size: 4px; }
+.sky-plane { fill: #4daafc; }
+.sky-plane-ground { fill: var(--vsc-muted); }
+.sky-quake-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.sky-quake-list li { display: grid; grid-template-columns: 2.6rem 1fr; gap: .6rem; align-items: start; font-size: .85rem; }
+.sky-quake-list b { padding: .15rem 0; border-radius: .2rem; background: #ffffff12; color: var(--vsc-fg-strong); text-align: center; font-variant-numeric: tabular-nums; }
+.sky-quake-big b { background: #f0616d; color: #fff; }
+.sky-quake-list a, .sky-quake-list span { color: var(--vsc-fg-strong); text-decoration: none; overflow-wrap: anywhere; }
+.sky-quake-list a:hover { text-decoration: underline; }
+.sky-quake-list small { display: block; color: var(--vsc-muted); font-size: .75rem; }
+.sky-iss-map { width: 100%; aspect-ratio: 2; background: #ffffff08; border: 1px solid var(--vsc-border); }
+.sky-grid { stroke: var(--vsc-border); stroke-width: 1; }
+.sky-equator { stroke: var(--vsc-muted); stroke-width: 1; opacity: .5; }
+.sky-iss-dot { fill: #4daafc; }
+.sky-iss-halo { fill: #4daafc; opacity: .2; }
+.sky-facts { margin: .6rem 0 0; color: var(--vsc-muted); font-size: .8125rem; line-height: 1.5; }
+.sky-kp-now { margin: 0 0 .5rem; color: var(--vsc-muted); font-size: .875rem; }
+.sky-kp-now b { color: var(--vsc-fg-strong); font-size: 1.6rem; }
+.sky-kp-bars { display: flex; align-items: flex-end; gap: .3rem; height: 4.5rem; padding-bottom: 1px; border-bottom: 1px solid var(--vsc-border); }
+.sky-kp-bars span { flex: 1; background: #4daafc; border-radius: .15rem .15rem 0 0; }
+.sky-kp-active { background: #cca700 !important; }
+.sky-kp-storm { background: #f0616d !important; }
+@media (max-width: 40rem) { .sky-aircraft { grid-template-columns: 1fr; } }

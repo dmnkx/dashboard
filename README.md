@@ -95,6 +95,12 @@ issue open/close, pull request and release events in the `activity_events` table
 through the compare API because they carry no commit list). Private repositories never appear. `GET /api/activity` returns the latest 300
 and requires the OTP administrator session (401 otherwise); the menu, tab and palette entries are hidden until you sign in.
 
+## Sky page
+
+`/sky` shows aircraft over Seoul (OpenSky, anonymous, counted against a 300-calls/day budget), recent earthquakes in East Asia (USGS),
+the ISS position (wheretheiss.at) and the planetary K index (NOAA SWPC). `backend/sky.py` caches each source for its own TTL
+(60 s / 5 min / 5 s / 10 min) and keeps the last value when a source fails. No keys are needed.
+
 ## Latest news
 
 The `최신뉴스` view lists the latest GeekNews posts from `https://feeds.feedburner.com/geeknews-feed`. `DASHBOARD_NEWS_FEED_URL` can point it at another Atom feed. The backend fetches the feed so the browser avoids cross-origin restrictions, then caches it for ten minutes. It converts each post's HTML content to a plain-text summary of at most 200 characters, accepts only `http` and `https` links, and removes `utm_*` tracking parameters. If a refresh fails, the view keeps showing the last feed it fetched, adds a warning, and waits a minute before trying again.
