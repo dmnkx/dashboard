@@ -3,7 +3,7 @@ import { Bell, BellOff, Send } from 'lucide-react';
 
 import { Button } from './components/ui/button';
 
-type Settings = { forecastEnabled: boolean; forecastHour: number; fxEnabled: boolean; fxThreshold: number; fxHour: number };
+type Settings = { forecastEnabled: boolean; fxEnabled: boolean; fxThreshold: number };
 type PushConfig = { publicKey: string; settings: Settings; devices: number; thisDevice: boolean };
 
 function keyBytes(value: string) {
@@ -25,7 +25,7 @@ export function NotificationsPanel() {
   const [thisDevice, setThisDevice] = useState(false);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [form, setForm] = useState({ forecastEnabled: true, forecastHour: '8', fxEnabled: true, fxThreshold: '0.5', fxHour: '9' })
+  const [form, setForm] = useState({ forecastEnabled: true, fxEnabled: true, fxThreshold: '0.5' })
   const [rate, setRate] = useState<{ value: number; changePercent: number | null } | null>(null);
 
   const load = useCallback(async () => {
@@ -36,8 +36,7 @@ export function NotificationsPanel() {
       setConfig(next);
       setThisDevice(Boolean(subscription) && next.thisDevice);
       const { settings } = next;
-      setForm({ forecastEnabled: settings.forecastEnabled, forecastHour: String(settings.forecastHour),
-        fxEnabled: settings.fxEnabled, fxThreshold: String(settings.fxThreshold), fxHour: String(settings.fxHour) });
+      setForm({ forecastEnabled: settings.forecastEnabled, fxEnabled: settings.fxEnabled, fxThreshold: String(settings.fxThreshold) });
     } catch (reason) {
       setMessage(reason instanceof Error ? reason.message : '불러오지 못했습니다.');
     }
@@ -94,8 +93,7 @@ export function NotificationsPanel() {
   const save = (event: FormEvent) => {
     event.preventDefault();
     return run(async () => {
-      const body = { forecastEnabled: form.forecastEnabled, forecastHour: Number(form.forecastHour),
-        fxEnabled: form.fxEnabled, fxThreshold: Number(form.fxThreshold), fxHour: Number(form.fxHour) };
+      const body = { forecastEnabled: form.forecastEnabled, fxEnabled: form.fxEnabled, fxThreshold: Number(form.fxThreshold) };
       await request('/api/push/settings', { method: 'PUT', body: JSON.stringify(body) });
       await load();
       return '설정을 저장했습니다.';
@@ -123,19 +121,15 @@ export function NotificationsPanel() {
 
     <form onSubmit={save} aria-label="알림 설정">
       <h3>환율 변동률</h3>
-      <p className="notifications-note">USD/KRW{rate ? ` 현재 ${rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}원${rate.changePercent === null ? '' : `(직전 고시 대비 ${rate.changePercent > 0 ? '+' : ''}${rate.changePercent}%)`}` : ''}. 설정한 시각(기본 오전 9시, 한국시간) 이후 새 고시값이 나왔으면 한 번 확인해, 직전 고시값보다 기준 % 이상 오르거나 내렸을 때만 알립니다. 환율은 유럽중앙은행이 영업일마다 한 번 고시하는 값이라 같은 값으로는 다시 알리지 않습니다.</p>
+      <p className="notifications-note">USD/KRW{rate ? ` 현재 ${rate.value.toLocaleString('ko-KR', { minimumFractionDigits: 2 })}원${rate.changePercent === null ? '' : `(직전 고시 대비 ${rate.changePercent > 0 ? '+' : ''}${rate.changePercent}%)`}` : ''}. 매일 오전 9시(한국시간)에 한 번 확인해, 직전 고시값보다 기준 % 이상 오르거나 내렸을 때만 알립니다. 환율은 유럽중앙은행이 영업일마다 한 번 고시하는 값이라 같은 값으로는 다시 알리지 않습니다.</p>
       <label className="notifications-check"><input type="checkbox" checked={form.fxEnabled} onChange={(event) => setForm({ ...form, fxEnabled: event.target.checked })} />환율 변동률 알림 사용</label>
       <div className="notifications-row">
         <label>변동률 기준(%, 오르거나 내림)<input type="number" min="0.1" max="20" step="0.1" value={form.fxThreshold} onChange={(event) => setForm({ ...form, fxThreshold: event.target.value })} /></label>
-        <label>확인 시각(시, 한국시간)<input type="number" min="0" max="21" value={form.fxHour} onChange={(event) => setForm({ ...form, fxHour: event.target.value })} /></label>
       </div>
 
       <h3>일기예보</h3>
-      <p className="notifications-note">설정한 시각(기본 오전 8시, 한국시간)에 하루 한 번, 서울의 오늘 오전·오후 날씨와 기온(최저~최고), 강수확률을 보내 드립니다.</p>
+      <p className="notifications-note">매일 오전 8시(한국시간)에 하루 한 번, 서울의 오늘 오전·오후 날씨와 기온(최저~최고), 강수확률을 보내 드립니다.</p>
       <label className="notifications-check"><input type="checkbox" checked={form.forecastEnabled} onChange={(event) => setForm({ ...form, forecastEnabled: event.target.checked })} />매일 일기예보 알림 사용</label>
-      <div className="notifications-row">
-        <label>알림 시각(시, 한국시간)<input type="number" min="0" max="21" value={form.forecastHour} onChange={(event) => setForm({ ...form, forecastHour: event.target.value })} /></label>
-      </div>
       <Button type="submit" disabled={busy || !config}>설정 저장</Button>
     </form>
 

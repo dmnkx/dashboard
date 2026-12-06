@@ -698,10 +698,8 @@ class PushEndpoint(BaseModel):
 
 class PushSettings(BaseModel):
     forecastEnabled: bool = True
-    forecastHour: int = Field(default=8, ge=0, le=21)
     fxEnabled: bool = True
     fxThreshold: float = Field(default=0.5, gt=0, le=20)
-    fxHour: int = Field(default=9, ge=0, le=21)
 
 
 def push_admin(request, action):
@@ -711,6 +709,26 @@ def push_admin(request, action):
     try:
         with contextlib.closing(push.connect()) as connection:
             return JSONResponse(action(connection), headers=no_store)
+    except push.psycopg.Error:
+        return JSONResponse({'detail': '데이터베이스에 연결하지 못했습니다.'}, status_code=503, headers=no_store)
+
+
+@app.post('/internal/push/{job}')
+def push_job(job: str, request: Request):
+    """스케줄러(xyOps) 전용. 프록시를 거친 요청은 거부하고, 토큰이 맞을 때만 한 번 실행합니다."""
+    if any(request.headers.get(name) for name in ('x-forwarded-for', 'x-real-ip', 'forwarded', 'cf-connecting-ip')):
+        return JSONResponse({'detail': '허용되지 않은 경로입니다.'}, status_code=403, headers=no_store)
+    scheme, _, candidate = request.headers.get('authorization', '').partition(' ')
+    try:
+        with contextlib.closing(push.connect()) as connection:
+            if scheme.lower() != 'bearer' or not candidate or not push.token_valid(connection, candidate.strip()):
+                return JSONResponse({'detail': '인증이 필요합니다.'}, status_code=401, headers=no_store)
+            if job not in push.JOBS:
+                return JSONResponse({'detail': '알 수 없는 작업입니다.'}, status_code=404, headers=no_store)
+            try:
+                return JSONResponse({'job': job, 'result': push.run_job(connection, job, market.snapshot, weather.snapshot)}, headers=no_store)
+            except LookupError as error:
+                return JSONResponse({'job': job, 'detail': str(error)}, status_code=503, headers=no_store)
     except push.psycopg.Error:
         return JSONResponse({'detail': '데이터베이스에 연결하지 못했습니다.'}, status_code=503, headers=no_store)
 
@@ -898,6 +916,5 @@ def listen(address, port):
 
 if __name__ == '__main__':
     activity.start()
-    push.start(market.snapshot, weather.snapshot)
     history.start(read_metrics, lambda: {name: accepts_connections(address) for name, address in SERVICES.items()})
     listen(os.environ.get('DASHBOARD_BIND', '127.0.0.1'), int(os.environ.get('DASHBOARD_PORT', '3000')))
