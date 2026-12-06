@@ -619,6 +619,38 @@ def portfolio_page(name: str):
     return Response(page, media_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-cache'})
 
 
+SITE_URL = oauth.ISSUER
+# 로그인 없이 볼 수 있는 화면만 사이트맵에 넣습니다(관리자 전용 /activity는 제외).
+SITEMAP_PATHS = [
+    '/', '/about', '/projects', '/projects/dubcal', '/projects/album', '/projects/sudoku', '/projects/isegyeidol-rag',
+    '/homebrew', '/homebrew/loadtest', '/homebrew/easypad', '/homebrew/sssh', '/homebrew/myip',
+    '/portfolio', '/ops', '/status', '/todoist', '/weather', '/sky', '/news', '/github',
+]
+
+
+@app.get('/robots.txt')
+def robots_txt():
+    lines = [
+        'User-agent: *', 'Allow: /',
+        'Disallow: /api/', 'Disallow: /mcp', 'Disallow: /oauth/', 'Disallow: /.well-known/',
+        'Disallow: /activity', 'Disallow: /portfolio-files/pages/',
+        '', f'Sitemap: {SITE_URL}/sitemap.xml', '',
+    ]
+    return Response('\n'.join(lines), media_type='text/plain; charset=utf-8', headers={'Cache-Control': 'public, max-age=3600'})
+
+
+@app.get('/sitemap.xml')
+def sitemap_xml():
+    paths = list(SITEMAP_PATHS)
+    try:
+        paths += [f"/portfolio?p={item['id']}" for item in read_portfolio_catalog()]
+    except (OSError, ValueError):
+        pass
+    body = ''.join(f'<url><loc>{html.escape(SITE_URL + path)}</loc></url>' for path in paths)
+    xml = f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{body}</urlset>\n'
+    return Response(xml, media_type='application/xml; charset=utf-8', headers={'Cache-Control': 'public, max-age=3600'})
+
+
 @app.get('/api/market')
 def market_indicators():
     return JSONResponse(market.snapshot(), headers={'Cache-Control': 'no-cache'})
