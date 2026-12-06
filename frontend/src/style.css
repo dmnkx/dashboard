@@ -1105,3 +1105,31 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-calendar td.is-today { background: var(--vsc-status); color: #fff; font-weight: 600; }
 .board-calendar td.is-holiday:not(.is-today) { background: #f4877122; }
 @media (max-width: 36rem) { .board-holiday-body { grid-template-columns: 1fr; } }
+
+/* 대시보드 배치 개편: 넓은 화면은 24칸 격자에 위치를 직접 지정합니다 */
+.board-upcoming h3 { margin: 0 0 .6rem; font-size: .8em; font-weight: 500; color: var(--vsc-muted); }
+.board-upcoming ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .55rem; }
+.board-upcoming li { display: grid; grid-template-columns: auto 1fr auto; gap: .2rem .8rem; align-items: baseline; }
+.board-upcoming-day { color: var(--vsc-muted); font-variant-numeric: tabular-nums; }
+.board-upcoming strong { color: var(--vsc-fg); font-weight: 500; }
+.board-upcoming-dday { color: var(--vsc-muted); font-variant-numeric: tabular-nums; }
+.board-upcoming li.is-next { grid-template-columns: 1fr auto; padding-bottom: .7rem; margin-bottom: .2rem; border-bottom: 1px solid var(--vsc-border); }
+.board-upcoming li.is-next .board-upcoming-day { grid-column: 1 / -1; }
+.board-upcoming li.is-next strong { font-size: clamp(1.5rem, 2.6vw, 2.8rem); font-weight: 400; color: var(--vsc-fg-strong); }
+.board-upcoming li.is-next .board-upcoming-dday { font-size: clamp(1.5rem, 2.6vw, 2.8rem); color: var(--vsc-link); }
+.board-holiday-body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: stretch; height: calc(100% - 2rem); }
+.board-calendar { height: 100%; font-size: 1em; } .board-calendar td { padding: .3rem 0; }
+@media (min-width: 62.01rem) {
+  .board { grid-template-columns: repeat(24, minmax(0, 1fr)); }
+  .board-weather { grid-column: 1 / 6; grid-row: 2; } .board-sun { grid-column: 6 / 11; grid-row: 2; } .board-days { grid-column: 11 / 25; grid-row: 2; }
+  .board-holiday { grid-column: 1 / 13; grid-row: 3 / span 2; }
+  .board-rate { grid-column: 13 / 19; grid-row: 3; } .board-server { grid-column: 19 / 25; grid-row: 3; }
+  .board-news { grid-column: 13 / 25; grid-row: 4; }
+  .board-news ol { grid-template-columns: 1fr; }
+  .board-weather-now { flex-direction: column; align-items: flex-start; gap: .6rem; }
+  .board-weather-main { display: flex; align-items: center; gap: 1rem; }
+  .board-weather-icon { width: clamp(3rem, 4.5vw, 5.5rem); height: clamp(3rem, 4.5vw, 5.5rem); }
+  .board-temp { font-size: clamp(2.6rem, 4vw, 4.5rem); }
+  .board-facts { margin-left: 0; grid-template-columns: 1fr 1fr; width: 100%; gap: .3rem .8rem; font-size: .85em; }
+  .board-sun ul { gap: 1rem; } .board-sun strong { font-size: 1.6em; }
+}

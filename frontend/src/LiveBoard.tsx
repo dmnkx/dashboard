@@ -4,7 +4,7 @@ import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { NewsSnapshot } from './NewsPanel';
 import { Skeleton } from './Skeleton';
-import { monthGrid, moonPhase, nextHoliday, zones } from './boardData';
+import { monthGrid, moonPhase, upcomingHolidays, zones } from './boardData';
 
 type Rate = { value: number; change: number; changePercent: number; asOf: string; stale: boolean };
 type Metrics = { cpu: number | null; memory: { used: number; total: number }; disk: { used: number; total: number } };
@@ -105,7 +105,7 @@ export function LiveBoard() {
   const currentView = current ? describeWeather(current.code) : null;
   const arrow = rate.data ? (rate.data.change > 0 ? '▲' : rate.data.change < 0 ? '▼' : '') : '';
   const moon = moonPhase(now);
-  const holiday = nextHoliday(now);
+  const upcoming = upcomingHolidays(now, 5);
   const calendar = monthGrid(now);
 
   return <main className="board">
@@ -129,10 +129,12 @@ export function LiveBoard() {
     <Card title={`${weather.data?.city ?? '서울'} 날씨`} className="board-weather">
       {!current && <div aria-hidden="true"><Skeleton height="5rem" /></div>}
       {current && currentView && <div className="board-weather-now">
-        <currentView.icon aria-hidden="true" className="board-weather-icon" />
-        <div>
-          <p className="board-temp">{Math.round(current.temp)}°</p>
-          <p className="board-sub">{currentView.label} · 체감 {Math.round(current.feels)}°</p>
+        <div className="board-weather-main">
+          <currentView.icon aria-hidden="true" className="board-weather-icon" />
+          <div>
+            <p className="board-temp">{Math.round(current.temp)}°</p>
+            <p className="board-sub">{currentView.label} · 체감 {Math.round(current.feels)}°</p>
+          </div>
         </div>
         <ul className="board-facts">
           <li><Droplets aria-hidden="true" />습도 {Math.round(current.humidity)}%</li>
@@ -169,15 +171,8 @@ export function LiveBoard() {
       </ul>
     </Card>
 
-    <Card title="다음 공휴일" className="board-holiday">
+    <Card title="달력" className="board-holiday">
       <div className="board-holiday-body">
-        <div>
-          {holiday ? <>
-            <p className="board-big">{holiday.days === 0 ? '오늘' : `D-${holiday.days}`}</p>
-            <p className="board-sub">{holiday.name}</p>
-            <p className="board-note">{holiday.date.replaceAll('-', '.')}</p>
-          </> : <p className="board-note">등록된 공휴일이 없습니다.</p>}
-        </div>
         <table className="board-calendar" aria-label={`${calendar.year}년 ${calendar.month}월 달력`}>
           <caption>{calendar.year}년 {calendar.month}월</caption>
           <thead><tr>{['일', '월', '화', '수', '목', '금', '토'].map((name, index) => <th key={name} scope="col" className={index === 0 ? 'is-sun' : index === 6 ? 'is-sat' : undefined}>{name}</th>)}</tr></thead>
@@ -191,6 +186,16 @@ export function LiveBoard() {
             })}
           </tr>)}</tbody>
         </table>
+        <div className="board-upcoming">
+          <h3>다가오는 공휴일</h3>
+          {upcoming.length === 0 ? <p className="board-note">등록된 공휴일이 없습니다.</p> : <ul>
+            {upcoming.map((holiday, index) => <li key={holiday.date} className={index === 0 ? 'is-next' : undefined}>
+              <span className="board-upcoming-day">{holiday.month}월 {holiday.day}일</span>
+              <strong>{holiday.name}</strong>
+              <span className="board-upcoming-dday">{holiday.days === 0 ? '오늘' : `D-${holiday.days}`}</span>
+            </li>)}
+          </ul>}
+        </div>
       </div>
     </Card>
 
@@ -215,7 +220,7 @@ export function LiveBoard() {
 
     <Card title="GeekNews" className="board-news">
       {news.data ? <ol>
-        {news.data.items.slice(0, 8).map((item) => <li key={item.id}>
+        {news.data.items.slice(0, 7).map((item) => <li key={item.id}>
           <a href={item.link} target="_blank" rel="noreferrer">{item.title}</a>
           <span>{item.published ? ago(new Date(item.published).getTime() / 1000) : ""}</span>
         </li>)}

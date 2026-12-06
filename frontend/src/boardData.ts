@@ -60,3 +60,13 @@ export function monthGrid(now: Date) {
   })];
   return { year, month, cells };
 }
+
+// 오늘 이후(오늘 포함) 공휴일 몇 건을 날짜 앞쪽부터 돌려줍니다.
+export function upcomingHolidays(now: Date, count: number) {
+  const today = seoulToday(now);
+  return holidays.filter((holiday) => holiday.date >= today).slice(0, count).map((holiday) => {
+    const [, month, day] = holiday.date.split('-').map(Number);
+    const days = Math.round((Date.parse(`${holiday.date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+    return { ...holiday, month, day, days };
+  });
+}
