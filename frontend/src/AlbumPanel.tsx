@@ -1,5 +1,6 @@
 import { Code, ManualHeader, Screenshot } from './ManualKit';
 import screenshot from './manuals/album.png';
+import architecture from './manuals/architecture-album.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/album-fl';
 
@@ -19,6 +20,13 @@ export function AlbumPanel() {
         <li>우측 상단 <strong>편집</strong>을 누르면 드래그로 순서를 바꾸거나 사진을 삭제할 수 있고, <strong>완료</strong>로 보기 모드로 돌아갑니다.</li>
         <li>사진이 화면보다 길면 그리드를 스크롤할 수 있습니다.</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="album-architecture">
+      <h3 id="album-architecture">구조</h3>
+      <p>화면(ui)은 AlbumService만 호출하고, 서비스는 PhotoRepository 인터페이스에만 의존합니다. 실행 환경에 따라 앱 문서 폴더(모바일·데스크톱) 또는 IndexedDB(웹) 구현이 연결됩니다.</p>
+      <Screenshot wide src={architecture} alt="album-fl 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 05d0d00 기준으로 작성" />
     </section>
 
     <section aria-labelledby="album-storage">

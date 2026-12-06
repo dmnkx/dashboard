@@ -1,4 +1,5 @@
-import { Code, ManualHeader, Table } from './ManualKit';
+import { Code, ManualHeader, Table, Screenshot } from './ManualKit';
+import architecture from './manuals/architecture-rag.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/isegyeidol-rag';
 
@@ -41,6 +42,13 @@ export function IsegyeidolRagPanel() {
         <li>검색 결과에 문서명, 섹션명, 원문 경로, 출처 URL, 점수 포함</li>
         <li>MCP로 <code>search_isegyeidol</code> 도구 제공</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="rag-architecture">
+      <h3 id="rag-architecture">구조</h3>
+      <p>문서 적재(ingest)와 검색(MCP 서버)이 같은 index 모듈과 로컬 Qdrant DB를 공유합니다. 임베딩은 로컬 모델이 처리해 문서가 외부로 나가지 않습니다.</p>
+      <Screenshot wide src={architecture} alt="isegyeidol-rag 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 c3b0777 기준으로 작성" />
     </section>
 
     <section aria-labelledby="rag-flow">

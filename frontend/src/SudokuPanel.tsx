@@ -1,6 +1,7 @@
 import { ArrowUpRight } from 'lucide-react';
 import { ManualHeader, Screenshot } from './ManualKit';
 import screenshot from './manuals/sudoku.png';
+import architecture from './manuals/architecture-sudoku.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/sudoku-web';
 const playUrl = 'https://sudoku-calm-puzzle.duefate.chatgpt.site';
@@ -26,6 +27,13 @@ export function SudokuPanel() {
         <li>3×3 경계, 선택한 행/열/박스, 같은 숫자, 키보드 포커스를 뚜렷하게 구분합니다.</li>
         <li>마우스·터치·키보드를 모두 지원하고, 각 칸과 버튼에 접근 가능한 이름을 붙였습니다.</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="sudoku-architecture">
+      <h3 id="sudoku-architecture">구조</h3>
+      <p>페이지가 입력·타이머·오류 표시를 맡고, 퍼즐 생성과 정답 검사는 lib/sudoku가 담당합니다. 서버 저장 없이 브라우저에서만 동작합니다.</p>
+      <Screenshot wide src={architecture} alt="sudoku-web 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 cc5d0d3 기준으로 작성" />
     </section>
 
     <section aria-labelledby="sudoku-usage">

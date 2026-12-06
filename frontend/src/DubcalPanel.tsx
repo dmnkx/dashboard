@@ -1,4 +1,5 @@
-import { Code, ManualHeader, Table } from './ManualKit';
+import { Code, ManualHeader, Table, Screenshot } from './ManualKit';
+import architecture from './manuals/architecture-dubcal.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/dubCal';
 
@@ -33,6 +34,13 @@ export function DubcalPanel() {
         <li>라이트·다크 테마 10종과 0~80% 투명도</li>
       </ul>
       <p>Windows 10/11을 대상으로 합니다. Explorer의 <code>SHELLDLL_DefView</code> 구조를 사용하므로 Windows 버전에 따라 바탕화면 연결이 실패할 수 있고, 실패하면 위젯에 오류와 재시도 버튼이 표시됩니다.</p>
+    </section>
+
+    <section aria-labelledby="dubcal-architecture">
+      <h3 id="dubcal-architecture">구조</h3>
+      <p>입력은 화면 스레드가 받고, Google 호출은 별도 작업 스레드가 처리합니다. 로그인 토큰은 OS 자격 증명 저장소에 보관하고, 창 위치·투명도 같은 설정만 appearance.json에 저장합니다.</p>
+      <Screenshot wide src={architecture} alt="dubCal 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 d5295d6 기준으로 작성" />
     </section>
 
     <section aria-labelledby="dubcal-install">
