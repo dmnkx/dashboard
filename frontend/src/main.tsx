@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, SquareArrowOutUpRight, Terminal, type LucideIcon,
+  ShieldCheck, Zap, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
+import { LoadtestPanel } from './LoadtestPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
 import { TodoistPanel, type TodoistSnapshot } from './TodoistPanel';
@@ -145,6 +146,7 @@ const dashboardViews = {
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/todoist': { label: '할 일', icon: ListTodo, keywords: ['todoist', '투두', '할일', 'todo'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
+  '/loadtest': { label: 'loadtest', icon: Zap, keywords: ['부하', '부하테스트', '로드테스트', 'load test', 'homebrew', 'brew', '설치', '다운로드'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
@@ -355,6 +357,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
         {path === '/news' && <NewsView />}
+        {path === '/loadtest' && <LoadtestPanel />}
         {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
           error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
