@@ -710,6 +710,8 @@ if DIST.is_dir():
     @app.get('/loadtest')
     @app.get('/homebrew')
     @app.get('/homebrew/{tool}')
+    @app.get('/projects')
+    @app.get('/projects/{project}')
     @app.get('/portfolio')
     def index():
         return FileResponse(DIST / 'index.html', headers={'Cache-Control': 'no-cache'})

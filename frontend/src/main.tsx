@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type MouseEve
 import { createRoot } from 'react-dom/client';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, SquareArrowOutUpRight, Terminal, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, type LucideIcon,
 } from 'lucide-react';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
@@ -10,6 +10,11 @@ import { EasypadPanel } from './EasypadPanel';
 import { HomebrewPanel, type HomebrewTool } from './HomebrewPanel';
 import { LoadtestPanel } from './LoadtestPanel';
 import { MyipPanel } from './MyipPanel';
+import { AlbumPanel } from './AlbumPanel';
+import { DubcalPanel } from './DubcalPanel';
+import { IsegyeidolRagPanel } from './IsegyeidolRagPanel';
+import { ProjectsPanel, type ProjectItem } from './ProjectsPanel';
+import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { PortfolioPanel, type PortfolioItem } from './PortfolioPanel';
@@ -155,11 +160,23 @@ const dashboardViews = {
   '/homebrew/easypad': { label: 'EasyPad', icon: StickyNote, keywords: ['메모장', 'notepad', 'markdown', '마크다운', 'brew', '설치', 'mac'] },
   '/homebrew/sssh': { label: 'sssh', icon: KeySquare, keywords: ['ssh', '접속', 'config', 'brew', '설치'] },
   '/homebrew/myip': { label: 'myip', icon: Globe, keywords: ['ip', '아이피', '공인', 'brew', '설치'] },
+  '/projects': { label: '프로젝트', icon: FolderGit2, keywords: ['project', '프로젝트', '앱', '소개', 'github'] },
+  '/projects/dubcal': { label: 'dubCal', icon: CalendarDays, keywords: ['달력', '캘린더', 'calendar', '위젯', 'windows', 'rust', 'google'] },
+  '/projects/album': { label: '앨범', icon: Images, keywords: ['album', 'flutter', '사진', '갤러리', 'album-fl'] },
+  '/projects/sudoku': { label: '스도쿠', icon: Grid3x3, keywords: ['sudoku', '게임', '퍼즐', 'sudoku-web'] },
+  '/projects/isegyeidol-rag': { label: '이세계아이돌 RAG', icon: DatabaseZap, keywords: ['rag', 'mcp', '검색', 'qdrant', '임베딩', 'isegyeidol', 'codex'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
 };
 type DashboardPath = keyof typeof dashboardViews;
-const homebrewParent: DashboardPath = '/homebrew';
-const isHomebrewTool = (path: DashboardPath) => path.startsWith('/homebrew/');
+// 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
+const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
+const parentOf = (path: DashboardPath) => viewGroups.find((group) => path.startsWith(`${group}/`)) ?? null;
+const projectItems: ProjectItem[] = [
+  { path: '/projects/dubcal', name: 'dubCal', summary: 'Windows 바탕화면에 붙여 쓰는 월간 달력 위젯. Google 캘린더를 조회하고 날짜를 더블클릭해 일정을 추가·수정합니다.', stack: 'Rust · Windows · Google Calendar API' },
+  { path: '/projects/album', name: '앨범', summary: '갤러리에서 고른 사진을 앱 안으로 복사해 보관하는 앨범 앱. 원본을 지워도 앱의 사진은 남습니다.', stack: 'Flutter · iOS / Android / Web' },
+  { path: '/projects/sudoku', name: '스도쿠', summary: '난이도 3단계, 즉시 오답 표시, 타이머를 갖춘 반응형 스도쿠 웹 게임. 바로 플레이할 수 있습니다.', stack: 'HTML · CSS · JavaScript' },
+  { path: '/projects/isegyeidol-rag', name: '이세계아이돌 RAG MCP', summary: '로컬 문서를 의미 기반으로 검색하는 읽기 전용 MCP 서버. Codex가 근거 문서를 찾아 답하게 합니다.', stack: 'Python · Qdrant · sentence-transformers · MCP' },
+];
 const homebrewTools: HomebrewTool[] = [
   { path: '/homebrew/loadtest', name: 'loadtest', summary: '지정한 URL을 한꺼번에/일정한 동시 수로/일정한 속도로 호출하는 Rust 부하 테스트 CLI', install: 'brew tap dmnkx/loadtest\nbrew trust dmnkx/loadtest\nbrew install loadtest' },
   { path: '/homebrew/easypad', name: 'EasyPad', summary: 'Windows 11 메모장을 macOS용으로 다시 만든 텍스트 편집기 (탭, 세션 유지, Markdown 서식)', install: 'brew tap dmnkx/easypad\nbrew trust dmnkx/easypad\nbrew install easypad' },
@@ -237,9 +254,8 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
   const capacity = (usage?: Usage) => usage && `${gib(usage.used)} / ${gib(usage.total)}`;
   const cockpitUrl = admin?.adminUrls.cockpit;
   const paths = Object.keys(dashboardViews) as DashboardPath[];
-  const topPaths = paths.filter((destination) => !isHomebrewTool(destination));
-  const homebrewChildren = paths.filter(isHomebrewTool);
-  const activityCurrent = isHomebrewTool(path) ? homebrewParent : path;
+  const topPaths = paths.filter((destination) => parentOf(destination) === null);
+  const activityCurrent = parentOf(path) ?? path;
   const externalMenu: DashboardMenuItem[] = cockpitUrl
     ? [{ href: cockpitUrl, label: 'Cockpit 관리 화면', icon: Terminal }] : [];
   const { icon: ViewIcon, label: viewLabel } = dashboardViews[path];
@@ -325,8 +341,8 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
               <ViewLink destination={destination} current={path} navigate={navigate} className="vsc-tree-item">
                 <Icon size={18} aria-hidden="true" /><span>{label}</span>
               </ViewLink>
-              {destination === homebrewParent && <ul className="vsc-tree vsc-tree-children" aria-label="Homebrew 하위 메뉴">
-                {homebrewChildren.map((child) => {
+              {viewGroups.includes(destination) && <ul className="vsc-tree vsc-tree-children" aria-label={`${label} 하위 메뉴`}>
+                {paths.filter((candidate) => parentOf(candidate) === destination).map((child) => {
                   const { icon: ChildIcon, label: childLabel } = dashboardViews[child];
                   return <li key={child}>
                     <ViewLink destination={child} current={path} navigate={navigate} className="vsc-tree-item">
@@ -370,7 +386,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
 
     <main className="vsc-editor">
       <div className="vsc-tabs" aria-label="열린 화면">
-        {paths.filter((destination) => !isHomebrewTool(destination) || destination === path).map((destination) => {
+        {paths.filter((destination) => parentOf(destination) === null || destination === path).map((destination) => {
           const { icon: Icon, label } = dashboardViews[destination];
           return <ViewLink key={destination} destination={destination} current={path} navigate={navigate} className="vsc-tab">
             <Icon size={16} aria-hidden="true" /><span>{label}</span>
@@ -392,6 +408,12 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/homebrew/easypad' && <EasypadPanel />}
         {path === '/homebrew/sssh' && <SsshPanel />}
         {path === '/homebrew/myip' && <MyipPanel />}
+        {path === '/projects' && <ProjectsPanel projects={projectItems}
+          navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
+        {path === '/projects/dubcal' && <DubcalPanel />}
+        {path === '/projects/album' && <AlbumPanel />}
+        {path === '/projects/sudoku' && <SudokuPanel />}
+        {path === '/projects/isegyeidol-rag' && <IsegyeidolRagPanel />}
         {path === '/portfolio' && <PortfolioPanel items={portfolioItems}
           error={portfolio.error ? portfolio.errorMessage ?? '포트폴리오 목록을 불러오지 못했습니다.' : null} />}
         {path === '/' && <WelcomePanel navigate={navigate} />}
