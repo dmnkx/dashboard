@@ -2,7 +2,7 @@
 
 - 구독 정보와 설정, VAPID 키는 PostgreSQL에 저장합니다. 첫 실행에 VAPID 키 한 쌍을 만들어 보관합니다.
 - 구독과 설정 변경은 main.py가 관리자(OTP) 인증을 확인한 뒤에만 호출합니다.
-- 5분마다 일기예보 발송 시각을 확인해 하루 한 번 보냅니다.
+- 5분마다 확인해 일기예보는 하루 한 번, 환율은 새 고시값이 나올 때마다 한 번 평가해 변동률이 기준 이상이면 보냅니다.
 - 푸시 서비스가 만료(404/410)로 응답한 구독은 자동으로 지웁니다.
 """
 
@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS push_config (
 );
 '''
 
-DEFAULT_SETTINGS = {'forecastEnabled': True, 'forecastHour': 8}
+DEFAULT_SETTINGS = {'forecastEnabled': True, 'forecastHour': 8, 'fxEnabled': True, 'fxThreshold': 0.5, 'fxHour': 9}
 lock = threading.Lock()
 
 
@@ -141,6 +141,23 @@ def send_all(connection, title, body, url='/'):
     return sent
 
 
+def check_fx(connection, settings, state, rate, now):
+    """설정한 시각 이후 새 고시값이 나왔으면 한 번 평가해, 직전 고시값 대비 변동률이 기준 이상이면 알립니다.
+
+    같은 고시값(주말·휴일에는 값이 그대로)은 다시 평가하지 않아 같은 알림이 반복되지 않습니다.
+    """
+    if not settings.get('fxEnabled') or not rate or rate.get('changePercent') is None or rate.get('stale'):
+        return
+    if now.hour < settings.get('fxHour', 9) or now.hour >= 22 or state.get('fxAsOf') == rate.get('asOf'):
+        return
+    state['fxAsOf'] = rate.get('asOf')
+    percent = rate['changePercent']
+    if abs(percent) >= settings.get('fxThreshold', 0.5):
+        arrow, word = ('▲', '올랐') if percent > 0 else ('▼', '내렸')
+        send_all(connection, f'USD/KRW {arrow} {abs(percent):.2f}%',
+                 f"{rate['value']:,.2f}원으로 전 고시 대비 {abs(rate['change']):,.2f}원({abs(percent):.2f}%) {word}습니다. ({rate.get('asOf')} 기준)", '/dashboard')
+
+
 def describe(code):
     """날씨 코드를 짧은 한글로 바꿉니다(화면의 describeWeather와 같은 기준)."""
     if code is None:
@@ -171,23 +188,25 @@ def check_forecast(connection, settings, state, weather, now):
     state['forecastDate'] = today
 
 
-def tick(connection, weather_snapshot):
+def tick(connection, fx_snapshot, weather_snapshot):
     settings = get_settings(connection)
     state = read_config(connection, 'state', {}) or {}
     before = json.dumps(state, sort_keys=True)
-    check_forecast(connection, settings, state, weather_snapshot(), datetime.now(KST))
+    now = datetime.now(KST)
+    check_fx(connection, settings, state, (fx_snapshot() or {}).get('usdkrw'), now)
+    check_forecast(connection, settings, state, weather_snapshot(), now)
     if json.dumps(state, sort_keys=True) != before:
         write_config(connection, 'state', state)
 
 
-def run_forever(weather_snapshot):
+def run_forever(fx_snapshot, weather_snapshot):
     connection = None
     while True:
         started = time.monotonic()
         try:
             if connection is None or connection.closed:
                 connection = connect()
-            tick(connection, weather_snapshot)
+            tick(connection, fx_snapshot, weather_snapshot)
         except (psycopg.Error, OSError, KeyError, ValueError):
             if connection is not None:
                 try:
@@ -198,5 +217,5 @@ def run_forever(weather_snapshot):
         time.sleep(max(1, INTERVAL_SECONDS - (time.monotonic() - started)))
 
 
-def start(weather_snapshot):
-    threading.Thread(target=run_forever, args=(weather_snapshot,), daemon=True).start()
+def start(fx_snapshot, weather_snapshot):
+    threading.Thread(target=run_forever, args=(fx_snapshot, weather_snapshot), daemon=True).start()
