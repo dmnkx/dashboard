@@ -30,6 +30,17 @@ The MINIPC deployment keeps its settings and secrets outside this repository ins
 
 `./deploy.sh` calls the private script at `DEPLOY_SCRIPT` (default `/srv/deploy/dashboard-deploy.sh`). Without it, the script runs `docker compose` with the defaults in `compose.yaml`. The private script supplies the settings (`DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, `DASHBOARD_PUBLIC_IP_HOST`, and the Todoist filters), the Compose file list, and the secrets. Before `up` and `restart`, it writes the TOTP secret, Todoist token, MCP token, OAuth signing key, and Toss credentials to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
 
+## Dropbox MCP server
+
+`backend/dropbox_mcp.py` serves Dropbox files over MCP at `/mcp/dropbox`, with the same bearer token or OAuth authentication as the Toss server. It works inside the Dropbox app folder (`Apps/<app name>`) only. The tools list folders, search, read UTF-8 text files up to 2 MB, create folders, and write text files up to 5 MB. Writing refuses to replace an existing file unless the caller passes `overwrite`, and Dropbox keeps the previous version. There are no tools to delete, move, or share.
+
+Create a Dropbox app with **Scoped access** and **App folder** access, and enable the `files.metadata.read`, `files.content.read`, and `files.content.write` permissions. The server uses the PKCE flow, so it needs only the app key and a refresh token, not the app secret. Store them in your secret settings as `dropbox-app-key` and `dropbox-refresh-token`, then run `./deploy.sh restart`. Without them, the tools return a setup message.
+
+```sh
+claude mcp add --transport http dropbox https://dmnkx.com/mcp/dropbox \
+  --header "Authorization: Bearer $MCP_TOKEN"
+```
+
 ## Develop locally
 
 ```sh

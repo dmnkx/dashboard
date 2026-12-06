@@ -1,5 +1,6 @@
 import base64
 import binascii
+import contextlib
 import errno
 import hmac
 import html
@@ -28,6 +29,7 @@ from pydantic import BaseModel, Field
 from starlette.routing import Route
 
 import oauth
+import dropbox_mcp
 import toss_mcp
 
 PROC = Path(os.environ.get('DASHBOARD_PROC', '/proc'))
@@ -43,9 +45,16 @@ SERVICES = {
     'portainer': (os.environ.get('DASHBOARD_PORTAINER_HOST', '127.0.0.1'), 9443),
 }
 
-app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=toss_mcp.lifespan)
+@contextlib.asynccontextmanager
+async def mcp_lifespan(app_):
+    async with toss_mcp.lifespan(app_), dropbox_mcp.lifespan(app_):
+        yield
+
+
+app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=mcp_lifespan)
 # MCP 서버는 서비스별 경로(/mcp/<서비스>)에 둡니다. Streamable HTTP, Bearer 토큰(고정 또는 OAuth) 인증.
 app.router.routes.append(Route('/mcp/toss', toss_mcp.endpoint))
+app.router.routes.append(Route('/mcp/dropbox', dropbox_mcp.endpoint))
 # 서비스별 경로로 옮기기 전 주소. 기존 연결을 위해 토스증권 MCP의 별칭으로 남겨 둡니다.
 app.router.routes.append(Route('/mcp', toss_mcp.legacy_endpoint))
 # ChatGPT 등 원격 MCP 클라이언트용 OAuth 2.1 (관리자 OTP로 승인)

@@ -320,8 +320,9 @@ class McpEndpoint:
     """요청을 Bearer 토큰으로 확인한 뒤 MCP 세션 관리자에 넘기는 ASGI 앱입니다.
     OAuth 액세스 토큰은 이 엔드포인트의 리소스용으로 발급된 것만 받습니다."""
 
-    def __init__(self, resource):
+    def __init__(self, resource, manager=None):
         self.resource = resource
+        self.manager = manager
         metadata = oauth.metadata_url(resource)
         scopes = ' '.join(oauth.RESOURCES[resource]['scopes'])
         self.challenge = f'Bearer realm="dmnkx-mcp", resource_metadata="{metadata}", scope="{scopes}"'.encode()
@@ -350,7 +351,7 @@ class McpEndpoint:
             await send_json(send, 401, {'error': '유효한 Bearer 토큰이 필요합니다.'},
                             [(b'www-authenticate', self.challenge)])
             return
-        await session_manager.handle_request(scope, receive, send)
+        await (self.manager or session_manager).handle_request(scope, receive, send)
 
 
 endpoint = McpEndpoint(RESOURCE)
