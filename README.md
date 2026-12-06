@@ -80,6 +80,14 @@ Copy the API token from Todoist under Settings → Integrations → Developer. S
 
 `DASHBOARD_TODOIST_FILTER` sets the administrator filter, which defaults to `today | overdue`. `DASHBOARD_TODOIST_PUBLIC_FILTER` sets the visitor filter, which defaults to `(today | overdue) & @공개`. The MINIPC deployment sets both to `##MINIPC` in the private deployment settings, so everyone sees the tasks in the MINIPC project and its subprojects. The dashboard caches task lists for 30 seconds and project names for five minutes to stay within the Todoist request limits.
 
+## Server history (PostgreSQL)
+
+Once a minute the backend records CPU, memory and disk usage plus each service's reachability into a `dashboard` database
+on the PostgreSQL server (`DASHBOARD_POSTGRES_HOST`/`PORT`/`DB`/`USER`, default `127.0.0.1:5432`, database and role `dashboard`).
+The password is read from the `postgres-password` secret. Rows older than 30 days are deleted hourly, and the tables are
+created on first connect. `GET /api/history?range=24h|7d|30d` returns averaged buckets and per-service uptime; if the database
+is unreachable the rest of the dashboard keeps working and the endpoint reports `available: false`.
+
 ## Latest news
 
 The `최신뉴스` view lists the latest GeekNews posts from `https://feeds.feedburner.com/geeknews-feed`. `DASHBOARD_NEWS_FEED_URL` can point it at another Atom feed. The backend fetches the feed so the browser avoids cross-origin restrictions, then caches it for ten minutes. It converts each post's HTML content to a plain-text summary of at most 200 characters, accepts only `http` and `https` links, and removes `utm_*` tracking parameters. If a refresh fails, the view keeps showing the last feed it fetched, adds a warning, and waits a minute before trying again.

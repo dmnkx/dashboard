@@ -18,6 +18,7 @@ import { SudokuPanel } from './SudokuPanel';
 import { SsshPanel } from './SsshPanel';
 import { NewsPanel, type NewsSnapshot } from './NewsPanel';
 import { AboutPanel } from './AboutPanel';
+import { HistoryPanel } from './HistoryPanel';
 import { OpsPanel } from './OpsPanel';
 import { WeatherPanel, describeWeather, type WeatherSnapshot } from './WeatherPanel';
 import { WelcomePanel } from './WelcomePanel';
@@ -613,6 +614,7 @@ function StatusPanel({ admin, refreshSignal }: { admin: AdminSession | null; ref
         </li>;
       })}
     </ul>
+    <HistoryPanel serviceNames={Object.fromEntries(serviceList.map((service) => [service.id, service.name]))} />
     <section className="server-spec" aria-labelledby="server-spec-title">
       <h3 id="server-spec-title">서버 스펙</h3>
       <dl>

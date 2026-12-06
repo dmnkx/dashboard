@@ -935,3 +935,27 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .vsc-statusbar .top-metric:nth-child(2) { display: none; }
   .vsc-statusbar { padding-inline-end: .4rem; }
 }
+
+/* 서버 추세 */
+.history { margin: 1.5rem 0; }
+.history-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
+.history-head h3 { margin: 0; }
+.history-ranges { display: inline-flex; border: 1px solid var(--vsc-border); border-radius: .25rem; overflow: hidden; }
+.history-range { padding: .3rem .8rem; border: 0; background: transparent; color: var(--vsc-fg); font: inherit; font-size: .8125rem; cursor: pointer; }
+.history-range + .history-range { border-left: 1px solid var(--vsc-border); }
+.history-range-active { background: var(--vsc-accent); color: #fff; }
+.history-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-bottom: 1rem; }
+.history-chart { margin: 0; padding: .75rem; border: 1px solid var(--vsc-border); border-radius: .25rem; background: var(--vsc-bar); display: grid; gap: .4rem; }
+.history-chart figcaption { display: flex; justify-content: space-between; gap: .5rem; font-size: .8125rem; color: var(--vsc-muted); }
+.history-chart figcaption strong { color: var(--vsc-fg-strong); }
+.history-chart figcaption b { color: var(--vsc-fg-strong); font-variant-numeric: tabular-nums; }
+.history-chart svg { width: 100%; height: 5.5rem; cursor: crosshair; }
+.history-chart small { color: var(--vsc-muted); font-size: .75rem; }
+.history-grid { stroke: var(--vsc-border); stroke-width: 1; }
+.history-line { stroke: #4daafc; stroke-width: 1.6; }
+.history-cursor { stroke: var(--vsc-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.history-empty { margin: 0; color: var(--vsc-muted); font-size: .875rem; }
+.history-uptime { width: 100%; border-collapse: collapse; font-size: .875rem; }
+.history-uptime caption { padding-bottom: .4rem; color: var(--vsc-muted); font-size: .8125rem; text-align: left; }
+.history-uptime th, .history-uptime td { padding: .4rem .6rem; border-bottom: 1px solid var(--vsc-border); text-align: left; font-variant-numeric: tabular-nums; }
+.history-uptime th { color: var(--vsc-muted); font-weight: 500; }

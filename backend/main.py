@@ -30,6 +30,7 @@ from starlette.routing import Route
 
 import oauth
 import dropbox_mcp
+import history
 import market
 import weather
 import toss_mcp
@@ -624,6 +625,16 @@ def weather_forecast():
     return JSONResponse(weather.snapshot(), headers={'Cache-Control': 'no-cache'})
 
 
+@app.get('/api/history')
+def metric_history(range: str = '24h'):
+    if range not in history.RANGES:
+        return JSONResponse({'detail': '지원하지 않는 기간입니다.'}, status_code=400, headers=no_store)
+    result = history.query(range)
+    if result is None:
+        return JSONResponse({'available': False}, headers=no_store)
+    return JSONResponse({'available': True, **result}, headers={'Cache-Control': 'public, max-age=30'})
+
+
 @app.get('/api/portfolio')
 def portfolio():
     try:
@@ -760,4 +771,5 @@ def listen(address, port):
 
 
 if __name__ == '__main__':
+    history.start(read_metrics, lambda: {name: accepts_connections(address) for name, address in SERVICES.items()})
     listen(os.environ.get('DASHBOARD_BIND', '127.0.0.1'), int(os.environ.get('DASHBOARD_PORT', '3000')))
