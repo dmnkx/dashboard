@@ -114,9 +114,14 @@ export function LiveBoard() {
         <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
         <p className="board-date">{date}</p>
       </div>
-      <ul className="board-zones" aria-label="세계 시각">
-        {zones.map(({ label, zone }) => <li key={zone}><span>{label}</span><strong>{now.toLocaleTimeString('ko-KR', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false })}</strong></li>)}
-      </ul>
+      <div className="board-head-meters" aria-label="서버">
+        {metrics.data ? <>
+          <Meter label="CPU" value={metrics.data.cpu} />
+          <Meter label="메모리" value={percent(metrics.data.memory.used, metrics.data.memory.total)} />
+          <Meter label="디스크" value={percent(metrics.data.disk.used, metrics.data.disk.total)} />
+        </> : <div aria-hidden="true"><Skeleton height="4rem" /></div>}
+        {metrics.failed && <p className="board-stale">연결 끊김</p>}
+      </div>
       <div className="board-actions">
       <a className="board-fullscreen board-home" href="/"><House aria-hidden="true" /><span>홈으로</span></a>
       <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
@@ -209,13 +214,11 @@ export function LiveBoard() {
       </> : <div aria-hidden="true"><Skeleton height="3rem" /></div>}
     </Card>
 
-    <Card title="서버" className="board-server">
-      {metrics.data ? <>
-        <Meter label="CPU" value={metrics.data.cpu} />
-        <Meter label="메모리" value={percent(metrics.data.memory.used, metrics.data.memory.total)} />
-        <Meter label="디스크" value={percent(metrics.data.disk.used, metrics.data.disk.total)} />
-      </> : <div aria-hidden="true"><Skeleton height="5rem" /></div>}
-      {metrics.failed && <p className="board-stale">연결 끊김</p>}
+    <Card title="세계 시각" className="board-server">
+      <ul className="board-zones" aria-label="세계 시각">
+        {zones.map(({ label, zone }) => <li key={zone}><span>{label}</span><strong>{now.toLocaleTimeString('ko-KR', { timeZone: zone, hour: '2-digit', minute: '2-digit', hour12: false })}</strong></li>)}
+      </ul>
+
     </Card>
 
     <Card title="GeekNews" className="board-news">

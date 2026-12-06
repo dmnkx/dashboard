@@ -1200,3 +1200,13 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-rate { grid-column: 1; grid-row: 3; } .board-server { grid-column: 2; grid-row: 3; }
   .board-news { grid-column: 1 / 3; grid-row: 4; }
 }
+
+/* 서버 지표는 시계 오른쪽, 세계 시각은 카드 */
+.board-head-meters { width: min(24rem, 30vw); margin-left: auto; margin-right: min(10rem, 8vw); align-self: center; }
+.board-head-meters .board-meter { margin-bottom: .4rem; font-size: .95em; }
+.board-card .board-zones { position: static; margin: 0; justify-content: space-around; gap: 1rem; }
+.board-card .board-zones strong { font-size: min(2.6vw, 4.6vh); }
+.board-card .board-zones span { font-size: .9em; }
+@media (max-width: 62rem) { .board-head-meters { width: 100%; margin: .75rem 0 0; order: 3; } }
+.board-card .board-zones { gap: .5rem; }
+.board-card .board-zones strong { font-size: min(1.75vw, 3.8vh); }
