@@ -28,7 +28,7 @@ export function MyipPanel() {
       <h3 id="myip-architecture">구조</h3>
       <p>main이 인자를 파싱해 조회를 실행하면 output이 로컬 주소(UDP 소켓)와 공인 IP(공용 서비스 3곳을 순서대로 시도)를 차례로 출력합니다.</p>
       <Screenshot wide src={architecture} alt="myip 구조도: 주요 모듈과 데이터·호출 흐름"
-        caption="구조도 — 소스 저장소의 커밋 b34c874 기준으로 작성" />
+        caption="구조도 — 소스 저장소의 커밋 4de267d 기준으로 작성" />
     </section>
 
     <section aria-labelledby="myip-install">
