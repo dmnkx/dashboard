@@ -1,5 +1,6 @@
 import { Code, ManualHeader, Screenshot, Table } from './ManualKit';
 import screenshot from './manuals/easypad.png';
+import architecture from './manuals/architecture-easypad.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-easypad';
 
@@ -62,6 +63,13 @@ export function EasypadPanel() {
         <li><strong>메모장의 나머지 기능</strong> — 찾기와 바꾸기, 줄 이동, 시간/날짜 삽입, 확대/축소, 자동 줄 바꿈, 상태 표시줄, 인쇄, <code>.LOG</code> 파일.</li>
         <li>한국어와 영어(macOS 언어 설정을 따름), Apple Silicon과 Intel 모두 지원하는 유니버설 앱</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="easypad-architecture">
+      <h3 id="easypad-architecture">구조</h3>
+      <p>AppDelegate가 세션을 복원하고, DocumentController가 파일 종류를 정해 Document를 만듭니다. Document가 TextFile로 인코딩을 보존하며 읽고 저장하고, EditorWindowController가 탭과 Markdown 서식을 담당합니다.</p>
+      <Screenshot wide src={architecture} alt="easypad 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 42274ea 기준으로 작성" />
     </section>
 
     <section aria-labelledby="easypad-install">

@@ -1,5 +1,6 @@
 import { Code, ManualHeader, Screenshot, Table } from './ManualKit';
 import screenshot from './manuals/loadtest.png';
+import architecture from './manuals/architecture-loadtest.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-loadtest';
 
@@ -73,6 +74,13 @@ export function LoadtestPanel() {
         <li>요청별 상세 로그(jsonl)와 표 로그(tsv)</li>
         <li>인자 없이 실행하면 설정 화면(TUI)</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="loadtest-architecture">
+      <h3 id="loadtest-architecture">구조</h3>
+      <p>시작 방식(TUI/CLI)에 따라 시나리오를 만들고, runner가 작업자를 한꺼번에 출발시켜 대상 서버를 호출한 뒤 report가 판정·집계해 로그로 남깁니다.</p>
+      <Screenshot wide src={architecture} alt="loadtest 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 6736123 기준으로 작성" />
     </section>
 
     <section aria-labelledby="loadtest-install">

@@ -1,5 +1,6 @@
 import { Code, ManualHeader, Screenshot } from './ManualKit';
 import screenshot from './manuals/myip.png';
+import architecture from './manuals/architecture-myip.svg';
 
 const repositoryUrl = 'https://github.com/dmnkx/homebrew-myip';
 
@@ -21,6 +22,13 @@ export function MyipPanel() {
         <li><strong>Homebrew 탭</strong> — <code>brew tap</code> → <code>brew trust</code> → <code>brew install</code> 3단계</li>
         <li><strong>태그 릴리스</strong> — 테스트 통과 후 macOS(Apple Silicon·Intel)와 Linux(arm·x86_64) 바이너리 빌드</li>
       </ul>
+    </section>
+
+    <section aria-labelledby="myip-architecture">
+      <h3 id="myip-architecture">구조</h3>
+      <p>main이 인자를 파싱해 조회를 실행하면 output이 로컬 주소(UDP 소켓)와 공인 IP(공용 서비스 3곳을 순서대로 시도)를 차례로 출력합니다.</p>
+      <Screenshot wide src={architecture} alt="myip 구조도: 주요 모듈과 데이터·호출 흐름"
+        caption="구조도 — 소스 저장소의 커밋 b34c874 기준으로 작성" />
     </section>
 
     <section aria-labelledby="myip-install">

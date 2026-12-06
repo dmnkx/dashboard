@@ -879,5 +879,6 @@ a.vsc-status-item:hover { background: #ffffff1f; }
 
 .manual-shot { margin: 0; }
 .manual-shot img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: 6px; }
+.manual-shot-wide img { max-width: 60rem; background: #02030f; }
 .manual-shot figcaption { margin-top: .4rem; color: var(--vsc-muted); font-size: .875rem; }
 .projects-stack { margin: .25rem 0 0; color: var(--vsc-muted); font-size: .875rem; }
