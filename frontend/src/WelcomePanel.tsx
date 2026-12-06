@@ -36,7 +36,7 @@ export function WelcomePanel({ navigate, projects, tools }: { navigate: Navigate
       <h3 id="welcome-site">이 사이트는</h3>
       <p className="welcome-lead">
         Intel N100 미니 PC(16GB · 1TB) 한 대에서 Docker로 직접 운영합니다. 대시보드 소스와 서버 설정은 모두 git으로 관리하고,
-        비밀값은 1Password로 주입합니다. 방문자에게는 공개 화면만 보이고, 할 일 같은 업무 기능은 OTP로 인증한 관리자에게만 열립니다.
+        비밀값은 별도의 비밀 저장소에서 주입합니다. 방문자에게는 공개 화면만 보이고, 할 일 같은 업무 기능은 OTP로 인증한 관리자에게만 열립니다.
       </p>
       <p><a href="/ops" onClick={(event) => navigate(event, '/ops')}>운영 구조 보기</a></p>
     </section>

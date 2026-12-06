@@ -161,7 +161,7 @@ export function TodoistPanel({ snapshot, error, onChanged }: {
   if (!snapshot.configured) {
     return <section className="todoist-setup" aria-labelledby="todoist-setup-title">
       <h2 id="todoist-setup-title">Todoist가 연결되지 않았습니다</h2>
-      <p>1Password <code>MINIPC</code> 보관함의 <code>Todoist Token</code> 항목에 API 토큰을 넣고 서버에서 <code>./deploy.sh restart</code>를 실행하세요.
+      <p>비밀 저장소 <code>MINIPC</code> 보관함의 <code>Todoist Token</code> 항목에 API 토큰을 넣고 서버에서 <code>./deploy.sh restart</code>를 실행하세요.
         토큰은 Todoist의 설정 → 연동 → 개발자 메뉴에서 확인할 수 있습니다.</p>
     </section>;
   }
