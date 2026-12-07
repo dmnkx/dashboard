@@ -261,7 +261,7 @@ type Go = (path: DashboardPath) => void;
 
 function Brand({ navigate }: { navigate: Navigate }) {
   return <a className="dashboard-brand" href="/" onClick={(event) => navigate(event, '/')}>
-    <span className="mark" aria-hidden="true">D</span><span>DMNKX</span>
+    <img className="mark" src="/favicon.svg" alt="" width="26" height="26" /><span>DMNKX</span>
   </a>;
 }
 

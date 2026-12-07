@@ -2,7 +2,7 @@
 // - 해시가 붙은 정적 파일(/assets/*)과 아이콘: 캐시 우선
 // - 화면 이동: 네트워크 우선, 오프라인이면 마지막으로 받은 화면
 // - API·인증·MCP·포트폴리오 문서: 캐시하지 않음(관리자 정보와 토큰이 기기에 남지 않게)
-const CACHE = 'dmnkx-v1';
+const CACHE = 'dmnkx-v2';
 const SHELL = '/';
 const PRECACHE = ['/', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 const BYPASS = ['/api/', '/mcp', '/oauth/', '/.well-known/', '/portfolio-files/'];

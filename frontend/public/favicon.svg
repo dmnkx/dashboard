@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="DMNKX">
+  <defs>
+    <linearGradient id="accent" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#00a8b8"/>
+      <stop offset="1" stop-color="#00e5e9"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#080d12"/>
+  <path d="M12 13H35C47 13 55 21 55 32S47 51 35 51H12L30 32 12 13ZM27 21L38 32 27 43H35C42 43 47 38 47 32S42 21 35 21Z" fill="#687681"/>
+  <path d="M12 21L20 29V35L12 43Z" fill="#687681"/>
+  <path d="M30 32H38L20 51H12Z" fill="url(#accent)"/>
+</svg>

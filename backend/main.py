@@ -871,6 +871,11 @@ if DIST.is_dir():
         return FileResponse(DIST / 'manifest.webmanifest', media_type='application/manifest+json',
                             headers={'Cache-Control': 'no-cache'})
 
+    @app.get('/favicon.svg')
+    def favicon():
+        return FileResponse(DIST / 'favicon.svg', media_type='image/svg+xml',
+                            headers={'Cache-Control': 'public, max-age=86400'})
+
     @app.get('/sw.js')
     def service_worker():
         return FileResponse(DIST / 'sw.js', media_type='text/javascript',

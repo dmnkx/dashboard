@@ -59,15 +59,9 @@ body { margin: 0; }
 }
 
 .mark {
-  display: grid;
-  place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: .25rem;
-  background: var(--vsc-accent);
-  color: #fff;
-  font-size: .875rem;
-  letter-spacing: 0;
+  display: block;
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 .vsc-command-center {
