@@ -57,12 +57,11 @@ html[data-theme="eink"] .sky-kp-storm { background: #ffffff !important; }
 html[data-theme="eink"] .skeleton { background: linear-gradient(90deg, transparent 25%, #1c1c1c 50%, transparent 75%); }
 html[data-theme="eink"] .board { background: #000000; }
 html[data-theme="eink"] .board-days li { background: transparent; }
-html[data-theme="eink"] .is-up { color: #ffffff; }
 html[data-theme="eink"] .board-meter-track { background: transparent; }
 html[data-theme="eink"] .board-meter-fill.is-warn { background: #bdbdbd; }
 html[data-theme="eink"] .board-meter-fill.is-high { background: #ffffff; }
 html[data-theme="eink"] .board-stale { color: #bdbdbd; }
-html[data-theme="eink"] .board-calendar .is-sun { color: #ffffff; font-weight: 700; }
+html[data-theme="eink"] .board-calendar .is-sun { font-weight: 700; }
 html[data-theme="eink"] .board-calendar td.is-holiday:not(.is-today) { background: transparent; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 /* 달 위상 이모지는 글꼴 색이라 CSS 색이 적용되지 않으므로 필터로 회색조로 만듭니다. */
 html[data-theme="eink"] .moon-emoji { filter: grayscale(1); }
