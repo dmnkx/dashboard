@@ -1,0 +1,68 @@
+/* 이북리더기용 회색조 테마: /dashboard 화면에서만 적용됩니다(main.tsx가 html[data-theme="eink"]를 켭니다).
+   파란색 계열은 유지하고 나머지 색은 회색조로, 배경은 순검정으로 합니다. 자세한 내용은 themes/eink.md 참고.
+   원래 규칙과 값이 달라진 선언만 담았습니다(레이아웃 규칙은 건드리지 않습니다). */
+html[data-theme="eink"] {
+  --vsc-bg: #000000;
+  --vsc-bar: #000000;
+  --vsc-border: #5c5c5c;
+  --vsc-widget: #1c1c1c;
+  --vsc-hover: #1c1c1c;
+  --vsc-selection: #303030;
+  --vsc-fg: #ececec;
+  --vsc-muted: #a8a8a8;
+  --vsc-error: #ffffff;
+}
+html[data-theme="eink"] .vsc-command-center { border: 1px solid #5c5c5c; background: #000000; }
+html[data-theme="eink"] .vsc-command-center:hover { border-color: #5c5c5c; background: #1c1c1c; }
+html[data-theme="eink"] .vsc-command-center-key { border: 1px solid #5c5c5c; }
+html[data-theme="eink"] .palette { border: 1px solid #5c5c5c; background: #000000; }
+html[data-theme="eink"] .vsc-titlebar-actions [data-slot="button"] { border-color: #5c5c5c; }
+html[data-theme="eink"] .vsc-activity-item { color: #a8a8a8; }
+html[data-theme="eink"] .vsc-status-remote { background: #444444; }
+html[data-theme="eink"] a.vsc-status-item:hover { background: #1c1c1c; }
+html[data-theme="eink"] a.vsc-status-remote:hover { background: #5c5c5c; }
+html[data-theme="eink"] .vsc-statusbar .top-metric dt { color: #ececec; }
+html[data-theme="eink"] .refresh-button { border-color: #5c5c5c; }
+html[data-theme="eink"] .refresh-button-circle:hover { background: #1c1c1c; }
+html[data-theme="eink"] .refresh-ring-track { stroke: #5c5c5c; }
+html[data-theme="eink"] .refresh-track { background: #4d4d4d; }
+html[data-theme="eink"] .connection { border-color: #5c5c5c; }
+html[data-theme="eink"] .connected { color: #c8c8c8; }
+html[data-theme="eink"] .github-profile img { filter: grayscale(1); }
+html[data-theme="eink"] .todoist-task-done .todoist-check-icon { color: #c8c8c8; }
+html[data-theme="eink"] .todoist-due { color: #c8c8c8; }
+html[data-theme="eink"] .todoist-public { color: #bdbdbd; }
+html[data-theme="eink"] .priority-4 { color: #ffffff; }
+html[data-theme="eink"] .priority-3 { color: #bdbdbd; }
+html[data-theme="eink"] .todoist-undo { border: 1px solid #5c5c5c; }
+html[data-theme="eink"] .todoist-column .todoist-task[draggable="true"]:hover { border-color: #5c5c5c; }
+html[data-theme="eink"] .todoist-empty { border: 1px dashed #5c5c5c; }
+html[data-theme="eink"] .todoist-move { border: 1px solid #5c5c5c; }
+html[data-theme="eink"] .portfolio-file { color: #c8c8c8; }
+html[data-theme="eink"] .portfolio-frame { background: #000000; }
+html[data-theme="eink"] .otp-dialog { border: 1px solid #5c5c5c; background: #000000; }
+html[data-theme="eink"] .otp-dialog input { border: 1px solid #5c5c5c; background: #1c1c1c; }
+html[data-theme="eink"] .manual-shot img { filter: grayscale(1); }
+html[data-theme="eink"] .manual-shot-wide img { background: #000000; }
+html[data-theme="eink"] .weather-weekend { color: #ffffff !important; font-weight: 700; }
+html[data-theme="eink"] .weather-part { background: transparent; }
+html[data-theme="eink"] .activity-issue-closed > svg, html[data-theme="eink"] .activity-pr-merged > svg { color: #c8c8c8; }
+html[data-theme="eink"] .sky-radar { background: transparent; }
+html[data-theme="eink"] .sky-seoul { fill: #ffffff; }
+html[data-theme="eink"] .sky-quake-list b { background: transparent; }
+html[data-theme="eink"] .sky-quake-big b { background: #6b6b6b; }
+html[data-theme="eink"] .sky-iss-map { background: transparent; }
+html[data-theme="eink"] .sky-kp-active { background: #bdbdbd !important; }
+html[data-theme="eink"] .sky-kp-storm { background: #ffffff !important; }
+html[data-theme="eink"] .skeleton { background: linear-gradient(90deg, transparent 25%, #1c1c1c 50%, transparent 75%); }
+html[data-theme="eink"] .board { background: #000000; }
+html[data-theme="eink"] .board-days li { background: transparent; }
+html[data-theme="eink"] .is-up { color: #ffffff; }
+html[data-theme="eink"] .board-meter-track { background: transparent; }
+html[data-theme="eink"] .board-meter-fill.is-warn { background: #bdbdbd; }
+html[data-theme="eink"] .board-meter-fill.is-high { background: #ffffff; }
+html[data-theme="eink"] .board-stale { color: #bdbdbd; }
+html[data-theme="eink"] .board-calendar .is-sun { color: #ffffff; font-weight: 700; }
+html[data-theme="eink"] .board-calendar td.is-holiday:not(.is-today) { background: transparent; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+/* 달 위상 이모지는 글꼴 색이라 CSS 색이 적용되지 않으므로 필터로 회색조로 만듭니다. */
+html[data-theme="eink"] .moon-emoji { filter: grayscale(1); }
