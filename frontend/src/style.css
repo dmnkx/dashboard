@@ -1050,6 +1050,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-facts li { display: flex; align-items: center; gap: .4rem; } .board-facts svg { width: 1em; height: 1em; color: var(--vsc-muted); }
 .board-days ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
 .board-days li { display: grid; justify-items: center; gap: .4rem; padding: .6rem .2rem; border-radius: .4rem; background: #ffffff08; text-align: center; }
+.board-days .is-weekend { color: #f48771; }
 .board-days li.is-today { background: #0078d433; }
 .board-day-icons { display: flex; gap: .4rem; } .board-day-icons svg { width: 1.6em; height: 1.6em; color: var(--vsc-link); }
 .board-range b { color: var(--vsc-fg-strong); font-weight: 600; } .board-pop { font-size: .85em; color: var(--vsc-muted); }

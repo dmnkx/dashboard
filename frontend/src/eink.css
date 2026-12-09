@@ -44,7 +44,6 @@ html[data-theme="eink"] .otp-dialog { border: 1px solid #5c5c5c; background: #00
 html[data-theme="eink"] .otp-dialog input { border: 1px solid #5c5c5c; background: #1c1c1c; }
 html[data-theme="eink"] .manual-shot img { filter: grayscale(1); }
 html[data-theme="eink"] .manual-shot-wide img { background: #000000; }
-html[data-theme="eink"] .weather-weekend { color: #ffffff !important; font-weight: 700; }
 html[data-theme="eink"] .weather-part { background: transparent; }
 html[data-theme="eink"] .activity-issue-closed > svg, html[data-theme="eink"] .activity-pr-merged > svg { color: #c8c8c8; }
 html[data-theme="eink"] .sky-radar { background: transparent; }

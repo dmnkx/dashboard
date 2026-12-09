@@ -161,7 +161,7 @@ export function LiveBoard() {
           const am = describeWeather(day.am?.code ?? null);
           const pm = describeWeather(day.pm?.code ?? null);
           return <li key={day.date} className={index === 0 ? 'is-today' : undefined}>
-            <strong>{index === 0 ? '오늘' : weekday.format(date)}</strong>
+            <strong className={[0, 6].includes(date.getDay()) ? 'is-weekend' : undefined}>{index === 0 ? '오늘' : weekday.format(date)}</strong>
             <span className="board-day-icons"><am.icon aria-label={`오전 ${am.label}`} /><pm.icon aria-label={`오후 ${pm.label}`} /></span>
             <span className="board-range"><b>{Math.round(day.max)}°</b> {Math.round(day.min)}°</span>
             <span className="board-pop">{Math.max(day.am?.pop ?? 0, day.pm?.pop ?? 0)}%</span>
