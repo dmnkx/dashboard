@@ -1355,7 +1355,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .vsc-titlebar-actions .theme-toggle { padding-inline: .55rem; }
 
 /* 가로로 넓고 높이가 낮은 화면(전체 화면 등): 고정 높이를 풀어 카드 내용이 잘리지 않게 하고, 넘치면 스크롤합니다. */
-@media (min-width: 62.01rem) and (max-height: 41rem) {
+@media (min-width: 62.01rem) and (max-height: 41rem), (min-width: 62.01rem) and (min-aspect-ratio: 19/10) and (max-height: 52rem) {
   .board { height: auto; min-height: 100dvh; overflow: visible; grid-template-rows: none; grid-auto-rows: min-content; }
   .board-card { overflow: visible; }
   .board-time { font-size: 4.5rem; }
