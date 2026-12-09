@@ -64,3 +64,29 @@ html[data-theme="eink"] .board-calendar .is-sun { font-weight: 700; }
 html[data-theme="eink"] .board-calendar td.is-holiday:not(.is-today) { background: transparent; font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 /* 달 위상 이모지는 글꼴 색이라 CSS 색이 적용되지 않으므로 필터로 회색조로 만듭니다. */
 html[data-theme="eink"] .moon-emoji { filter: grayscale(1); }
+
+/* 라이트 모드(/dashboard): 흰 배경 + 회색조. 파랑과 빨강은 밝은 배경에서 읽히는 톤으로 둡니다. */
+html[data-theme="eink"][data-mode="light"] {
+  --vsc-bg: #ffffff;
+  --vsc-bar: #ffffff;
+  --vsc-border: #b5b5b5;
+  --vsc-widget: #eeeeee;
+  --vsc-hover: #eeeeee;
+  --vsc-selection: #dddddd;
+  --vsc-fg: #1a1a1a;
+  --vsc-fg-strong: #000000;
+  --vsc-muted: #555555;
+  --vsc-link: #005fb8;
+  --vsc-error: #000000;
+}
+html[data-theme="eink"][data-mode="light"] .board { background: #ffffff; }
+html[data-theme="eink"][data-mode="light"] .board-meter-fill.is-warn { background: #7a7a7a; }
+html[data-theme="eink"][data-mode="light"] .board-meter-fill.is-high { background: #000000; }
+html[data-theme="eink"][data-mode="light"] .board-stale { color: #555555; }
+html[data-theme="eink"][data-mode="light"] .skeleton { background: linear-gradient(90deg, transparent 25%, #e4e4e4 50%, transparent 75%); }
+html[data-theme="eink"][data-mode="light"] .is-up,
+html[data-theme="eink"][data-mode="light"] .board-calendar .is-sun,
+html[data-theme="eink"][data-mode="light"] .board-days .is-weekend { color: #c4301c; }
+html[data-theme="eink"][data-mode="light"] .is-down,
+html[data-theme="eink"][data-mode="light"] .board-calendar .is-sat { color: #005fb8; }
+html[data-theme="eink"][data-mode="light"] .board-calendar td.is-today { color: #ffffff; }

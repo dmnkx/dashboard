@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Droplets, Expand, House, Minimize, Wind } from 'lucide-react';
+import { Droplets, Expand, House, Minimize, Moon, Sun, Wind } from 'lucide-react';
+import { readThemeMode, saveThemeMode, type ThemeMode } from './theme';
 
 import { describeWeather, dustGrade, type WeatherSnapshot } from './WeatherPanel';
 import type { NewsSnapshot } from './NewsPanel';
@@ -82,6 +83,7 @@ export function LiveBoard() {
   const metrics = usePoll<Metrics>('/api/metrics', 5);
   const blogs = usePoll<TechSnapshot>('/api/tech?source=blogs', 600, (body) => (body?.items?.length ? body : null));
   const news = usePoll<NewsSnapshot>('/api/news', 600, (body) => (body?.items?.length ? body : null));
+  const [mode, setMode] = useState<ThemeMode>(readThemeMode);
   const [fullscreen, setFullscreen] = useState(Boolean(document.fullscreenElement));
 
   useEffect(() => { document.title = '대시보드 · DMNKX'; }, []);
@@ -126,6 +128,10 @@ export function LiveBoard() {
         {metrics.failed && <p className="board-stale">연결 끊김</p>}
       </div>
       <a className="board-fullscreen board-home" href="/"><House aria-hidden="true" /><span>홈으로</span></a>
+      <button type="button" className="board-fullscreen" aria-label={mode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+        onClick={() => { const next: ThemeMode = mode === 'dark' ? 'light' : 'dark'; saveThemeMode(next); setMode(next); }}>
+        {mode === 'dark' ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+      </button>
       <button type="button" className="board-fullscreen" aria-label={fullscreen ? '전체 화면 종료' : '전체 화면'}
         onClick={() => { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.(); }}>
         {fullscreen ? <Minimize aria-hidden="true" /> : <Expand aria-hidden="true" />}

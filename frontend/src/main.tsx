@@ -894,7 +894,7 @@ function App() {
 const boardRoute = window.location.pathname.replace(/\/$/, '') === '/dashboard';
 // 상시 표시용 대시보드 화면만 이북리더기용 회색조 테마(eink.css)를 씁니다. 다른 화면은 원래 컬러입니다.
 if (boardRoute) document.documentElement.dataset.theme = 'eink';
-else applyThemeMode(readThemeMode());
+applyThemeMode(readThemeMode()); // 라이트/다크 선택은 대시보드 화면에서도 같은 저장값을 씁니다
 createRoot(document.getElementById('root')!).render(boardRoute ? <LiveBoard /> : <App />);
 
 // PWA: HTTPS(또는 localhost)에서만 서비스 워커를 등록합니다. 데이터·인증 요청은 서비스 워커가 캐시하지 않습니다.
