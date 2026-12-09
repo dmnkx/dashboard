@@ -174,7 +174,7 @@ export function LiveBoard() {
       <ul>
         <li><span>일출</span><strong>{sunTime(days[0]?.sunrise)}</strong></li>
         <li><span>일몰</span><strong>{sunTime(days[0]?.sunset)}</strong></li>
-        <li><span>달</span><strong><span aria-hidden="true">{moon.emoji} </span>{moon.name} · {moon.illumination}%</strong></li>
+        <li><span>달</span><strong><span className="moon-emoji" aria-hidden="true">{moon.emoji} </span>{moon.name} · {moon.illumination}%</strong></li>
       </ul>
     </Card>
 

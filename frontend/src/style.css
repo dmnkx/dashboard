@@ -1,18 +1,18 @@
-/* VSCode Dark Modern 팔레트 */
+/* 이북리더기용 회색조 팔레트: 파란색 강조만 유지합니다. 이전 컬러 팔레트는 themes/original-colors.md 와 git 태그 theme-color-original 에 보관합니다. */
 :root {
-  --vsc-bg: #1f1f1f;
-  --vsc-bar: #181818;
-  --vsc-border: #2b2b2b;
-  --vsc-widget: #313131;
-  --vsc-hover: #2a2d2e;
-  --vsc-selection: #37373d;
-  --vsc-fg: #cccccc;
+  --vsc-bg: #000000;
+  --vsc-bar: #000000;
+  --vsc-border: #5c5c5c;
+  --vsc-widget: #1c1c1c;
+  --vsc-hover: #1c1c1c;
+  --vsc-selection: #303030;
+  --vsc-fg: #ececec;
   --vsc-fg-strong: #ffffff;
-  --vsc-muted: #9d9d9d;
+  --vsc-muted: #a8a8a8;
   --vsc-accent: #0078d4;
   --vsc-link: #4daafc;
   --vsc-status: #007acc;
-  --vsc-error: #f48771;
+  --vsc-error: #ffffff;
   --vsc-mono: 'Cascadia Code', 'JetBrains Mono', Consolas, 'D2Coding', monospace;
 
   color-scheme: dark;
@@ -72,20 +72,20 @@ body { margin: 0; }
   min-width: 0;
   height: 2rem;
   padding: 0 .85rem;
-  border: 1px solid #3c3c3c;
+  border: 1px solid #5c5c5c;
   border-radius: .375rem;
-  background: #222;
+  background: #000000;
   color: var(--vsc-muted);
   font-size: .875rem;
 }
 .vsc-command-center { position: relative; width: 100%; padding-inline: 4.5rem; font-family: inherit; cursor: pointer; }
-.vsc-command-center:hover { border-color: #4a4a4a; background: #292929; color: var(--vsc-fg); }
+.vsc-command-center:hover { border-color: #5c5c5c; background: #1c1c1c; color: var(--vsc-fg); }
 .vsc-command-center-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vsc-command-center-key {
   position: absolute;
   inset-inline-end: .5rem;
   padding: 0 .35rem;
-  border: 1px solid #3c3c3c;
+  border: 1px solid #5c5c5c;
   border-radius: .2rem;
   color: var(--vsc-muted);
   font: .75rem var(--vsc-mono);
@@ -98,9 +98,9 @@ body { margin: 0; }
   margin: 3.25rem auto auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid #454545;
+  border: 1px solid #5c5c5c;
   border-radius: .5rem;
-  background: #222;
+  background: #000000;
   color: var(--vsc-fg);
   box-shadow: 0 0 8px 2px #0000005c;
 }
@@ -154,7 +154,7 @@ body { margin: 0; }
 .vsc-titlebar-actions [data-slot="button"] {
   height: 2rem;
   padding-inline: .85rem;
-  border-color: #3c3c3c;
+  border-color: #5c5c5c;
   border-radius: .25rem;
   background: transparent;
   color: var(--vsc-fg);
@@ -176,7 +176,7 @@ body { margin: 0; }
   place-items: center;
   height: 3.5rem;
   border-inline-start: 2px solid transparent;
-  color: #868686;
+  color: #a8a8a8;
 }
 .vsc-activity-item:hover { color: var(--vsc-fg-strong); }
 .vsc-activity-item[aria-current="page"] { border-inline-start-color: var(--vsc-accent); color: var(--vsc-fg-strong); }
@@ -343,12 +343,12 @@ body { margin: 0; }
   color: inherit;
   text-decoration: none;
 }
-.vsc-status-remote { background: #16825d; }
-a.vsc-status-item:hover { background: #ffffff1f; }
-a.vsc-status-remote:hover { background: #1c9b72; }
+.vsc-status-remote { background: #444444; }
+a.vsc-status-item:hover { background: #1c1c1c; }
+a.vsc-status-remote:hover { background: #5c5c5c; }
 
 .vsc-statusbar .top-metrics { margin: 0 0 0 auto; flex-wrap: nowrap; gap: 1.5rem; }
-.vsc-statusbar .top-metric dt { color: #ffffffcc; }
+.vsc-statusbar .top-metric dt { color: #ececec; }
 .vsc-statusbar .resource-error { padding: 0 .5rem; color: #fff; font-weight: 650; }
 
 .top-metrics { display: flex; flex-wrap: wrap; gap: .2rem 1rem; margin: 0; }
@@ -363,7 +363,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   height: auto;
   min-height: 2.5rem;
   padding: .45rem 1rem .65rem;
-  border-color: #3c3c3c;
+  border-color: #5c5c5c;
   border-radius: .125rem;
   background: var(--vsc-accent);
   color: #fff;
@@ -381,7 +381,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   border-radius: 50%;
   background: transparent;
 }
-.refresh-button-circle:hover { background: #ffffff1f; }
+.refresh-button-circle:hover { background: #1c1c1c; }
 .refresh-button-circle svg:not(.refresh-ring) { width: 13px; height: 13px; }
 
 .refresh-ring {
@@ -394,7 +394,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   transform: rotate(-90deg);
 }
 
-.refresh-ring-track { stroke: #ffffff4d; }
+.refresh-ring-track { stroke: #5c5c5c; }
 .refresh-ring-fill { stroke: #fff; stroke-dasharray: 1; stroke-dashoffset: 0; stroke-linecap: round; }
 .refresh-ring-countdown { animation: refresh-ring-countdown linear both; }
 
@@ -409,7 +409,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   height: 2px;
   overflow: hidden;
   border-radius: 2px;
-  background: #ffffff4d;
+  background: #4d4d4d;
 }
 
 .refresh-fill { display: block; height: 100%; background: #fff; transform-origin: left; }
@@ -446,10 +446,10 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .services li + li { border-top: 1px solid var(--vsc-border); }
 .services-admin li { grid-template-columns: minmax(0, 1fr) 6rem 7rem; }
 .service-name { color: var(--vsc-fg-strong); font-family: var(--vsc-mono); font-size: .9375rem; font-weight: 400; overflow-wrap: anywhere; }
-.connection { justify-self: end; gap: .4rem; height: auto; padding: .2rem .65rem; font-size: .8125rem; border-color: #3c3c3c; color: var(--vsc-muted); }
+.connection { justify-self: end; gap: .4rem; height: auto; padding: .2rem .65rem; font-size: .8125rem; border-color: #5c5c5c; color: var(--vsc-muted); }
 .services-admin .connection { justify-self: start; }
 .dot { width: .5rem; height: .5rem; border-radius: 50%; background: currentColor; }
-.connected { color: #89d185; }
+.connected { color: #c8c8c8; }
 .offline { color: var(--vsc-error); }
 .service-link {
   justify-self: end;
@@ -481,7 +481,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 
 .github-panel { display: grid; gap: 2rem; }
 .github-profile { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.github-profile img { border-radius: 50%; }
+.github-profile img { border-radius: 50%; filter: grayscale(1); }
 .github-profile h2 { margin: 0; color: var(--vsc-fg-strong); font-size: 1.25rem; }
 .github-profile p { margin: .15rem 0 0; color: var(--vsc-muted); font-size: .9375rem; overflow-wrap: anywhere; }
 .github-profile .dashboard-link { margin-inline-start: auto; }
@@ -548,7 +548,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .todoist-check:hover:not(:disabled) > svg + svg,
 .todoist-check:focus-visible > svg + svg { opacity: 1; }
 .todoist-check:disabled { cursor: default; opacity: .6; }
-.todoist-task-done .todoist-check-icon { color: #89d185; }
+.todoist-task-done .todoist-check-icon { color: #c8c8c8; }
 
 .todoist-body { display: grid; flex: 1; gap: .2rem; min-width: 0; }
 .todoist-content { color: var(--vsc-fg-strong); overflow-wrap: anywhere; }
@@ -561,14 +561,14 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   font-size: .8125rem;
 }
 .todoist-meta > span { display: inline-flex; align-items: center; gap: .3rem; }
-.todoist-due { color: #89d185; }
+.todoist-due { color: #c8c8c8; }
 .todoist-overdue { color: var(--vsc-error); }
 .todoist-label { color: var(--vsc-link); }
-.todoist-public { color: #cca700; }
+.todoist-public { color: #bdbdbd; }
 .todoist-project { margin-inline-start: auto; }
 
-.priority-4 { color: #f48771; }
-.priority-3 { color: #cca700; }
+.priority-4 { color: #ffffff; }
+.priority-3 { color: #bdbdbd; }
 .priority-2 { color: var(--vsc-link); }
 
 .todoist-undo {
@@ -577,7 +577,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   align-items: center;
   gap: .35rem;
   padding: .25rem .6rem;
-  border: 1px solid #3c3c3c;
+  border: 1px solid #5c5c5c;
   border-radius: .25rem;
   background: transparent;
   color: var(--vsc-fg);
@@ -627,7 +627,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 }
 .todoist-column .todoist-task + .todoist-task { border-top: 1px solid var(--vsc-border); }
 .todoist-column .todoist-task[draggable="true"] { cursor: grab; }
-.todoist-column .todoist-task[draggable="true"]:hover { border-color: #3c3c3c; }
+.todoist-column .todoist-task[draggable="true"]:hover { border-color: #5c5c5c; }
 .todoist-column .todoist-task[aria-busy="true"] { opacity: .6; }
 .todoist-column .todoist-description {
   display: -webkit-box;
@@ -638,7 +638,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .todoist-empty {
   margin: 0;
   padding: 1rem .5rem;
-  border: 1px dashed #3c3c3c;
+  border: 1px dashed #5c5c5c;
   border-radius: .25rem;
   color: var(--vsc-muted);
   font-size: .8125rem;
@@ -648,7 +648,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   justify-self: start;
   margin-top: .35rem;
   padding: .15rem .35rem;
-  border: 1px solid #3c3c3c;
+  border: 1px solid #5c5c5c;
   border-radius: .2rem;
   background: var(--vsc-widget);
   color: var(--vsc-fg);
@@ -749,7 +749,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   color: var(--vsc-link);
 }
 .portfolio-card-desc { color: var(--vsc-muted); font-size: .875rem; }
-.portfolio-file { color: #6a9955; font: .8125rem var(--vsc-mono); overflow-wrap: anywhere; }
+.portfolio-file { color: #c8c8c8; font: .8125rem var(--vsc-mono); overflow-wrap: anywhere; }
 
 .portfolio-viewer { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .portfolio-toolbar {
@@ -775,7 +775,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .portfolio-back:hover,
 .portfolio-external:hover { text-decoration: underline; }
 .portfolio-toolbar .portfolio-file { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.portfolio-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #0c1118; }
+.portfolio-frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #000000; }
 
 @media (max-width: 30rem) {
   .portfolio-toolbar .portfolio-file { display: none; }
@@ -786,9 +786,9 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .otp-dialog {
   width: min(24rem, calc(100% - 2rem));
   padding: 1.5rem;
-  border: 1px solid #454545;
+  border: 1px solid #5c5c5c;
   border-radius: .375rem;
-  background: #222;
+  background: #000000;
   color: var(--vsc-fg);
   box-shadow: 0 0 8px 2px #0000005c;
 }
@@ -798,9 +798,9 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .otp-dialog input {
   width: 100%;
   padding: .6rem .75rem;
-  border: 1px solid #3c3c3c;
+  border: 1px solid #5c5c5c;
   border-radius: .125rem;
-  background: #313131;
+  background: #1c1c1c;
   color: var(--vsc-fg-strong);
   font: 1.125rem var(--vsc-mono);
   letter-spacing: .2em;
@@ -877,8 +877,8 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .vsc-tree-children .vsc-tree-item { padding-block: .15rem; }
 
 .manual-shot { margin: 0; }
-.manual-shot img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: 6px; }
-.manual-shot-wide img { max-width: 60rem; background: #02030f; }
+.manual-shot img { display: block; width: 100%; max-width: 46rem; height: auto; border-radius: 6px; filter: grayscale(1); }
+.manual-shot-wide img { max-width: 60rem; background: #000000; }
 .manual-shot figcaption { margin-top: .4rem; color: var(--vsc-muted); font-size: .875rem; }
 .projects-stack { margin: .25rem 0 0; color: var(--vsc-muted); font-size: .875rem; }
 
@@ -912,8 +912,8 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .weather-day-head strong { color: var(--vsc-fg-strong); }
 .weather-day-head small { color: var(--vsc-muted); }
 .weather-day-head .weather-temp { margin-left: auto; }
-.weather-weekend { color: #f0616d !important; }
-.weather-part { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .1rem .6rem; padding: .5rem; border-radius: .2rem; background: #ffffff0a; }
+.weather-weekend { color: #ffffff !important; font-weight: 700; }
+.weather-part { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: .1rem .6rem; padding: .5rem; border-radius: .2rem; background: transparent; }
 .weather-part svg { grid-row: span 2; }
 .weather-part-title { grid-column: 1 / -1; color: var(--vsc-muted); font-size: .75rem; }
 .weather-part strong { color: var(--vsc-fg-strong); font-size: .875rem; font-weight: 600; }
@@ -966,7 +966,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .activity-item a:hover { text-decoration: underline; }
 .activity-item small { color: var(--vsc-muted); font-size: .75rem; }
 .activity-item time { color: var(--vsc-muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
-.activity-issue-closed > svg, .activity-pr-merged > svg { color: #3fb950; }
+.activity-issue-closed > svg, .activity-pr-merged > svg { color: #c8c8c8; }
 .activity-commit > svg { color: #4daafc; }
 
 /* 하늘 */
@@ -975,20 +975,20 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .sky-card-wide { grid-column: 1 / -1; }
 .sky-card h3 { margin: 0 0 .6rem; font-size: .95rem; }
 .sky-aircraft { display: grid; grid-template-columns: minmax(12rem, 18rem) 1fr; gap: 1rem; align-items: start; }
-.sky-radar { width: 100%; aspect-ratio: 1; background: #ffffff08; border: 1px solid var(--vsc-border); }
+.sky-radar { width: 100%; aspect-ratio: 1; background: transparent; border: 1px solid var(--vsc-border); }
 .sky-ring { fill: none; stroke: var(--vsc-border); stroke-width: 1; }
-.sky-seoul { fill: #f0616d; }
+.sky-seoul { fill: #ffffff; }
 .sky-label { fill: var(--vsc-muted); font-size: 4px; }
 .sky-plane { fill: #4daafc; }
 .sky-plane-ground { fill: var(--vsc-muted); }
 .sky-quake-list { margin: 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
 .sky-quake-list li { display: grid; grid-template-columns: 2.6rem 1fr; gap: .6rem; align-items: start; font-size: .85rem; }
-.sky-quake-list b { padding: .15rem 0; border-radius: .2rem; background: #ffffff12; color: var(--vsc-fg-strong); text-align: center; font-variant-numeric: tabular-nums; }
-.sky-quake-big b { background: #f0616d; color: #fff; }
+.sky-quake-list b { padding: .15rem 0; border-radius: .2rem; background: transparent; color: var(--vsc-fg-strong); text-align: center; font-variant-numeric: tabular-nums; }
+.sky-quake-big b { background: #6b6b6b; color: #fff; }
 .sky-quake-list a, .sky-quake-list span { color: var(--vsc-fg-strong); text-decoration: none; overflow-wrap: anywhere; }
 .sky-quake-list a:hover { text-decoration: underline; }
 .sky-quake-list small { display: block; color: var(--vsc-muted); font-size: .75rem; }
-.sky-iss-map { width: 100%; aspect-ratio: 2; background: #ffffff08; border: 1px solid var(--vsc-border); }
+.sky-iss-map { width: 100%; aspect-ratio: 2; background: transparent; border: 1px solid var(--vsc-border); }
 .sky-grid { stroke: var(--vsc-border); stroke-width: 1; }
 .sky-equator { stroke: var(--vsc-muted); stroke-width: 1; opacity: .5; }
 .sky-iss-dot { fill: #4daafc; }
@@ -998,8 +998,8 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .sky-kp-now b { color: var(--vsc-fg-strong); font-size: 1.6rem; }
 .sky-kp-bars { display: flex; align-items: flex-end; gap: .3rem; height: 4.5rem; padding-bottom: 1px; border-bottom: 1px solid var(--vsc-border); }
 .sky-kp-bars span { flex: 1; background: #4daafc; border-radius: .15rem .15rem 0 0; }
-.sky-kp-active { background: #cca700 !important; }
-.sky-kp-storm { background: #f0616d !important; }
+.sky-kp-active { background: #bdbdbd !important; }
+.sky-kp-storm { background: #ffffff !important; }
 @media (max-width: 40rem) { .sky-aircraft { grid-template-columns: 1fr; } }
 
 .news-tabs { margin-bottom: 1rem; flex-wrap: wrap; }
@@ -1007,7 +1007,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 
 /* 스켈레톤(로딩 자리 표시) */
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
-.skeleton { display: block; max-width: 100%; border-radius: .25rem; background: linear-gradient(90deg, #ffffff0d 25%, #ffffff1a 50%, #ffffff0d 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; }
+.skeleton { display: block; max-width: 100%; border-radius: .25rem; background: linear-gradient(90deg, transparent 25%, #1c1c1c 50%, transparent 75%); background-size: 200% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; }
 @keyframes skeleton-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 .skeleton-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .75rem; }
@@ -1020,7 +1020,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 
 /* 상시 표시용 /dashboard 화면 */
 .board { box-sizing: border-box; min-height: 100vh; padding: clamp(.75rem, 1.6vw, 1.75rem); display: grid; gap: clamp(.6rem, 1.1vw, 1.1rem);
-  grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start; background: #121212; color: var(--vsc-fg); font-size: clamp(.9rem, 1.05vw, 1.25rem); }
+  grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: min-content; align-content: start; background: #000000; color: var(--vsc-fg); font-size: clamp(.9rem, 1.05vw, 1.25rem); }
 .board-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-start; }
 .board-time { margin: 0; font-size: clamp(3.5rem, 7.5vw, 9rem); line-height: 1; font-weight: 300; letter-spacing: -.02em; color: var(--vsc-fg-strong); font-variant-numeric: tabular-nums; }
 .board-time span { font-size: .38em; margin-left: .25em; color: var(--vsc-muted); }
@@ -1040,19 +1040,19 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: .35rem; margin-left: auto; font-size: .95em; }
 .board-facts li { display: flex; align-items: center; gap: .4rem; } .board-facts svg { width: 1em; height: 1em; color: var(--vsc-muted); }
 .board-days ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .5rem; }
-.board-days li { display: grid; justify-items: center; gap: .4rem; padding: .6rem .2rem; border-radius: .4rem; background: #ffffff08; text-align: center; }
+.board-days li { display: grid; justify-items: center; gap: .4rem; padding: .6rem .2rem; border-radius: .4rem; background: transparent; text-align: center; }
 .board-days li.is-today { background: #0078d433; }
 .board-day-icons { display: flex; gap: .4rem; } .board-day-icons svg { width: 1.6em; height: 1.6em; color: var(--vsc-link); }
 .board-range b { color: var(--vsc-fg-strong); font-weight: 600; } .board-pop { font-size: .85em; color: var(--vsc-muted); }
 .board-big { margin: 0; font-size: clamp(2.2rem, 4vw, 4.5rem); font-weight: 300; color: var(--vsc-fg-strong); font-variant-numeric: tabular-nums; }
 .board-note { margin: .4rem 0 0; font-size: .8em; color: var(--vsc-muted); }
-.is-up { color: #f48771; } .is-down { color: #4daafc; }
+.is-up { color: #ffffff; } .is-down { color: #4daafc; }
 .board-meter { display: grid; grid-template-columns: 4.2em 1fr 3em; align-items: center; gap: .6rem; margin-bottom: .7rem; }
 .board-meter strong { text-align: right; font-variant-numeric: tabular-nums; color: var(--vsc-fg-strong); }
-.board-meter-track { height: .55rem; border-radius: 1rem; background: #ffffff14; overflow: hidden; }
+.board-meter-track { height: .55rem; border-radius: 1rem; background: transparent; overflow: hidden; }
 .board-meter-fill { display: block; height: 100%; background: var(--vsc-status); transition: width .6s ease; }
-.board-meter-fill.is-warn { background: #cca700; } .board-meter-fill.is-high { background: #f14c4c; }
-.board-stale { margin: .5rem 0 0; font-size: .8em; color: #cca700; }
+.board-meter-fill.is-warn { background: #bdbdbd; } .board-meter-fill.is-high { background: #ffffff; }
+.board-stale { margin: .5rem 0 0; font-size: .8em; color: #bdbdbd; }
 .board-news ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem 2rem; }
 .board-news li { display: flex; justify-content: space-between; gap: 1rem; min-width: 0; }
 .board-news a { color: var(--vsc-fg); text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .board-news a:hover { color: var(--vsc-link); }
@@ -1095,9 +1095,9 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-calendar caption { text-align: left; color: var(--vsc-muted); padding-bottom: .35rem; }
 .board-calendar th { color: var(--vsc-muted); font-weight: 500; padding: .15rem 0; }
 .board-calendar td { padding: .22rem 0; border-radius: .3rem; }
-.board-calendar .is-sun { color: #f48771; } .board-calendar .is-sat { color: #4daafc; }
+.board-calendar .is-sun { color: #ffffff; font-weight: 700; } .board-calendar .is-sat { color: #4daafc; }
 .board-calendar td.is-today { background: var(--vsc-status); color: #fff; font-weight: 600; }
-.board-calendar td.is-holiday:not(.is-today) { background: #f4877122; }
+.board-calendar td.is-holiday:not(.is-today) { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
 @media (max-width: 36rem) { .board-holiday-body { grid-template-columns: 1fr; } }
 
 /* 대시보드 배치 개편: 넓은 화면은 24칸 격자에 위치를 직접 지정합니다 */
@@ -1337,3 +1337,6 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .notifications-message { margin-top: 1rem; color: var(--vsc-link); }
 .notifications form > button { justify-self: start; }
 .notifications form h3:not(:first-child) { margin-top: 1rem; }
+
+/* 달 위상 이모지는 글꼴 색이라 CSS 색이 적용되지 않으므로 필터로 회색조로 만듭니다. */
+.moon-emoji { filter: grayscale(1); }
