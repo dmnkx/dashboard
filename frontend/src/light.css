@@ -1,0 +1,70 @@
+/* 라이트 모드: html[data-mode="light"]일 때만 적용됩니다(theme.ts가 켭니다). 기본은 다크(style.css).
+   /dashboard 화면(이북리더기용 회색조)은 이 설정을 쓰지 않습니다. */
+html[data-mode="light"] {
+  --vsc-bg: #ffffff;
+  --vsc-bar: #f3f3f3;
+  --vsc-border: #e0e0e0;
+  --vsc-widget: #e6e6e6;
+  --vsc-hover: #ececec;
+  --vsc-selection: #dfe3f0;
+  --vsc-fg: #3b3b3b;
+  --vsc-fg-strong: #000000;
+  --vsc-muted: #666666;
+  --vsc-link: #005fb8;
+  --vsc-error: #c4301c;
+  --vsc-line: #c8c8c8;
+  --vsc-line-strong: #b0b0b0;
+  --vsc-popover: #ffffff;
+  --vsc-popover-hover: #f3f3f3;
+  --vsc-pick: #cfe6fb;
+  --vsc-pick-soft: #cfe6fb99;
+  --vsc-faint: #6f6f6f;
+  --vsc-tint: #0000001a;
+  --vsc-wash: #0000000a;
+  color-scheme: light;
+
+  --color-background: #ffffff;
+  --color-foreground: #3b3b3b;
+  --color-card: #f3f3f3;
+  --color-card-foreground: #3b3b3b;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #3b3b3b;
+  --color-secondary: #e6e6e6;
+  --color-secondary-foreground: #3b3b3b;
+  --color-muted: #ececec;
+  --color-muted-foreground: #666666;
+  --color-accent: #ececec;
+  --color-accent-foreground: #3b3b3b;
+  --color-destructive: #c4301c;
+  --color-success: #2e7d32;
+  --color-border: #e0e0e0;
+  --color-input: #c8c8c8;
+}
+
+/* 밝은 배경에서 읽히도록 어두운 톤으로 바꾼 의미 색 */
+html[data-mode="light"] .connected,
+html[data-mode="light"] .todoist-task-done .todoist-check-icon,
+html[data-mode="light"] .todoist-due { color: #2e7d32; }
+html[data-mode="light"] .todoist-public,
+html[data-mode="light"] .priority-3 { color: #8a6d00; }
+html[data-mode="light"] .priority-4 { color: #c4301c; }
+html[data-mode="light"] .portfolio-file { color: #3b7a2a; }
+html[data-mode="light"] .weather-weekend { color: #d03b4a !important; }
+html[data-mode="light"] .activity-issue-closed > svg,
+html[data-mode="light"] .activity-pr-merged > svg { color: #1a7f37; }
+html[data-mode="light"] .activity-commit > svg,
+html[data-mode="light"] .history-line { color: #005fb8; stroke: #005fb8; }
+html[data-mode="light"] .activity-commit > svg { stroke: none; }
+html[data-mode="light"] .sky-seoul { fill: #d03b4a; }
+html[data-mode="light"] .sky-plane,
+html[data-mode="light"] .sky-iss-dot,
+html[data-mode="light"] .sky-iss-halo { fill: #005fb8; }
+html[data-mode="light"] .sky-kp-bars span { background: #005fb8; }
+html[data-mode="light"] .sky-kp-active { background: #b08900 !important; }
+html[data-mode="light"] .sky-kp-storm { background: #d03b4a !important; }
+html[data-mode="light"] .weather-part,
+html[data-mode="light"] .sky-radar,
+html[data-mode="light"] .sky-iss-map { background: #0000000a; }
+html[data-mode="light"] .sky-quake-list b { background: #00000012; }
+html[data-mode="light"] .sky-quake-big b { background: #d03b4a; }
+html[data-mode="light"] .skeleton { background: linear-gradient(90deg, #0000000a 25%, #00000016 50%, #0000000a 75%); background-size: 200% 100%; }

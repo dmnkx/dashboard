@@ -4,8 +4,9 @@ import { LiveBoard } from './LiveBoard';
 import { NotificationsPanel } from './NotificationsPanel';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, Bell, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, Bell, Sun, Moon, type LucideIcon,
 } from 'lucide-react';
+import { applyThemeMode, readThemeMode, saveThemeMode, type ThemeMode } from './theme';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
 import { favoriteRepositories, GitHubPanel, profileUrl } from './GitHubPanel';
 import { EasypadPanel } from './EasypadPanel';
@@ -33,6 +34,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import './shadcn.css';
 import './style.css';
+import './light.css';
 import './eink.css';
 
 type Usage = { used: number; total: number };
@@ -260,6 +262,16 @@ const homebrewTools: HomebrewTool[] = [
 type Navigate = (event: MouseEvent<HTMLAnchorElement>, path: DashboardPath) => void;
 type Go = (path: DashboardPath) => void;
 
+function ThemeToggle() {
+  const [mode, setMode] = useState<ThemeMode>(readThemeMode);
+  const next: ThemeMode = mode === 'dark' ? 'light' : 'dark';
+  const label = next === 'light' ? '라이트 모드로 전환' : '다크 모드로 전환';
+  return <Button type="button" variant="outline" size="sm" className="theme-toggle" aria-label={label} title={label}
+    onClick={() => { saveThemeMode(next); setMode(next); }}>
+    {mode === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
+  </Button>;
+}
+
 function Brand({ navigate }: { navigate: Navigate }) {
   return <a className="dashboard-brand" href="/" onClick={(event) => navigate(event, '/')}>
     <img className="mark" src="/favicon.svg" alt="" width="26" height="26" /><span>DMNKX</span>
@@ -393,7 +405,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         <span className="vsc-command-center-text">dmnkx — {viewLabel}</span>
         <kbd className="vsc-command-center-key">{paletteShortcut}</kbd>
       </button>
-      <div className="vsc-titlebar-actions">{account}</div>
+      <div className="vsc-titlebar-actions"><ThemeToggle />{account}</div>
     </header>
 
     <nav className="vsc-activitybar" aria-label="액티비티 바">
@@ -882,6 +894,7 @@ function App() {
 const boardRoute = window.location.pathname.replace(/\/$/, '') === '/dashboard';
 // 상시 표시용 대시보드 화면만 이북리더기용 회색조 테마(eink.css)를 씁니다. 다른 화면은 원래 컬러입니다.
 if (boardRoute) document.documentElement.dataset.theme = 'eink';
+else applyThemeMode(readThemeMode());
 createRoot(document.getElementById('root')!).render(boardRoute ? <LiveBoard /> : <App />);
 
 // PWA: HTTPS(또는 localhost)에서만 서비스 워커를 등록합니다. 데이터·인증 요청은 서비스 워커가 캐시하지 않습니다.
