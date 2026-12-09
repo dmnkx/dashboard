@@ -1,5 +1,6 @@
 import { SkeletonCards } from './Skeleton';
 import { useEffect, useState } from 'react';
+import { readThemeMode } from './theme';
 import {
   ArrowLeft, BrainCircuit, Container, ExternalLink, FileInput, Globe, Layers, MessageSquareText, MonitorCheck, Play,
   Smartphone, TabletSmartphone, Workflow, type LucideIcon,
@@ -87,7 +88,7 @@ export function PortfolioPanel({ items, error }: { items: PortfolioItem[] | null
       </div>
       {/* 외부 CDN 스크립트가 대시보드에 접근하지 못하도록 allow-same-origin 없이 격리합니다. */}
       <iframe key={current.id} className="portfolio-frame" title={`${current.label} 포트폴리오`}
-        src={`/portfolio-files/${current.file}`}
+        src={`/portfolio-files/${current.file}?theme=${readThemeMode()}`}
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" />
     </div>;
   }

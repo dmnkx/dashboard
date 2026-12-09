@@ -616,6 +616,9 @@ def portfolio_page(name: str):
         return JSONResponse({'detail': 'Not Found'}, status_code=404)
     page = path.read_text()
     index = page.lower().rfind('</head>')
+    # archify로 만든 다이어그램은 자체 다크·라이트 테마가 있어 덧씌우면 글자색이 배경과 어긋납니다.
+    if 'name="generator" content="archify' in page[:4000]:
+        return Response(page, media_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-cache'})
     page = page[:index] + PORTFOLIO_THEME_LINK + '\n' + page[index:] if index >= 0 else PORTFOLIO_THEME_LINK + page
     return Response(page, media_type='text/html; charset=utf-8', headers={'Cache-Control': 'no-cache'})
 
