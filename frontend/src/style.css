@@ -1033,6 +1033,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .board-head { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: flex-start; }
 .board-time { margin: 0; font-size: clamp(3.5rem, 7.5vw, 9rem); line-height: 1; font-weight: 300; letter-spacing: -.02em; color: var(--vsc-fg-strong); font-variant-numeric: tabular-nums; }
 .board-time span { font-size: .38em; margin-left: .25em; color: var(--vsc-muted); }
+.board-date-time { display: none; margin-left: .75em; color: var(--vsc-fg-strong); font-variant-numeric: tabular-nums; }
 .board-date { margin: .4rem 0 0; font-size: clamp(1.1rem, 2vw, 2.2rem); color: var(--vsc-muted); }
 .board-fullscreen { background: none; border: 1px solid var(--vsc-border); color: var(--vsc-muted); border-radius: .35rem; padding: .5rem; cursor: pointer; opacity: .5; }
 .board-fullscreen:hover, .board-fullscreen:focus-visible { opacity: 1; }
@@ -1283,6 +1284,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 /* 모바일 대시보드 */
 @media (max-width: 48rem) {
   .board-time { display: none; }
+  .board-date-time { display: inline; }
   .board-head { flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
   .board-date { margin: 0; font-size: 1.05rem; }
   .board-actions { display: contents; }

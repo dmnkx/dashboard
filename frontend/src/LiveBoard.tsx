@@ -114,7 +114,7 @@ export function LiveBoard() {
     <header className="board-head">
       <div>
         <p className="board-time" aria-label="현재 시각">{time}<span>{String(now.getSeconds()).padStart(2, '0')}</span></p>
-        <p className="board-date">{date}</p>
+        <p className="board-date">{date}{fullscreen && <span className="board-date-time" aria-label="현재 시각">{time}</span>}</p>
       </div>
       <div className="board-actions">
       <div className="board-head-meters" aria-label="서버">
