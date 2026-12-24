@@ -141,7 +141,6 @@ The dashboard serves each Model Context Protocol (MCP) server on its own path, `
 |---|---|---|
 | `/mcp/toss` | Toss Securities, read-only | `toss:read` |
 | `/mcp/kakao` | Kakao Pay Securities, read-only | `kakaopaysec:read` |
-| `/mcp` | Deprecated alias of `/mcp/toss` with its own resource URL, kept for existing connections | `toss:read` |
 
 ### Toss Securities MCP server
 
@@ -156,9 +155,9 @@ After 20 failed attempts within a minute, the endpoint returns 429. A 401 respon
 
 ### OAuth for ChatGPT
 
-- Discovery: `/.well-known/oauth-protected-resource/<service path>` (RFC 9728 path insertion, such as `/.well-known/oauth-protected-resource/mcp/toss`) describes each service and points to the authorization server. The path-less document describes the legacy `/mcp` resource. 401 responses name the service's document in `resource_metadata`. The authorization server metadata, `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
+- Discovery: `/.well-known/oauth-protected-resource/<service path>` (RFC 9728 path insertion, such as `/.well-known/oauth-protected-resource/mcp/toss`) describes each service and points to the authorization server. The path-less document returns 404. 401 responses name the service's document in `resource_metadata`. The authorization server metadata, `/.well-known/oauth-authorization-server` (RFC 8414, also served as `openid-configuration`) describes it.
 - Clients: the server supports Client ID Metadata Documents for HTTPS `client_id` URLs on `DASHBOARD_OAUTH_CIMD_HOSTS`, which defaults to `chatgpt.com,openai.com,claude.ai`. It also supports dynamic client registration at `/oauth/register`, which returns a signed `client_id` instead of storing state. Every client is public: it uses `token_endpoint_auth_method=none` with PKCE `S256`.
-- Consent: `/oauth/authorize` reads the `resource` parameter, rejects unknown resources and scopes from other services, and shows the client name, redirect host, service, and scope. A request without `resource` targets the legacy `/mcp` resource. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
+- Consent: `/oauth/authorize` reads the `resource` parameter, rejects unknown resources and scopes from other services, and shows the client name, redirect host, service, and scope. A request without `resource` is rejected with `invalid_target`. Approving requires a fresh dashboard OTP and shares the dashboard login's replay protection and attempt limit. Authorization responses include `iss` (RFC 9207).
 - Tokens: `/oauth/token` issues one-time authorization codes valid for five minutes, access tokens valid for one hour whose audience is the requested service's resource URL, and rotating refresh tokens valid for 30 days. Each token is a JWT signed with HMAC-SHA256 using the OAuth signing key stored in your secret settings. Tokens survive restarts. To revoke every OAuth connection, rotate that key and run `./deploy.sh restart`.
 
 To add a server in ChatGPT, open Plugins, select **Add custom MCP server**, enter the service URL such as `https://dmnkx.com/mcp/toss`, and choose OAuth. When ChatGPT opens the consent page, enter the dashboard OTP.

@@ -67,8 +67,6 @@ app.router.routes.append(Route('/mcp/kakao', kakao_mcp.endpoint))
 market.warm()
 weather.warm()
 sky.warm()
-# 서비스별 경로로 옮기기 전 주소. 기존 연결을 위해 토스증권 MCP의 별칭으로 남겨 둡니다.
-app.router.routes.append(Route('/mcp', toss_mcp.legacy_endpoint))
 # ChatGPT 등 원격 MCP 클라이언트용 OAuth 2.1 (관리자 OTP로 승인)
 app.include_router(oauth.router)
 

@@ -210,8 +210,7 @@ def all_scopes():
 @router.get('/.well-known/oauth-protected-resource')
 @router.get('/.well-known/oauth-protected-resource/{path:path}')
 def resource_metadata(path: str = ''):
-    # 경로가 없으면 이전 주소(/mcp)의 메타데이터를 돌려줍니다.
-    resource = find_resource(f'{ISSUER}/{path or "mcp"}')
+    resource = find_resource(f'{ISSUER}/{path}') if path else None
     if resource is None:
         return JSONResponse({'error': 'not_found'}, status_code=404)
     entry = RESOURCES[resource]
@@ -352,8 +351,7 @@ def authorize(request: Request):
     if method != 'S256' or not re.fullmatch(r'[A-Za-z0-9_-]{43}', challenge):
         return redirect_with(redirect_uri, {'error': 'invalid_request',
                                             'error_description': 'PKCE(S256) code_challenge가 필요합니다.', **extra})
-    # resource가 없으면 이전 주소(/mcp)로 간주합니다.
-    resource = find_resource(query.get('resource') or f'{ISSUER}/mcp')
+    resource = find_resource(query.get('resource'))
     if resource is None:
         return redirect_with(redirect_uri, {'error': 'invalid_target', **extra})
     allowed = set(RESOURCES[resource]['scopes'])

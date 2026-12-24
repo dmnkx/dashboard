@@ -2,7 +2,7 @@
 
 빌드할 때 받은 토스증권 OpenAPI 명세에서 `GET /api/...` 작업만 골라 MCP 도구로 만듭니다.
 주문·조건주문을 생성·정정·취소하는 쓰기 API는 도구로 만들지 않습니다.
-대시보드 FastAPI의 `/mcp/toss` 경로에서 Streamable HTTP로 제공합니다. 이전 주소 `/mcp`는 별칭으로 남겨 둡니다.
+대시보드 FastAPI의 `/mcp/toss` 경로에서 Streamable HTTP로 제공합니다.
 고정 Bearer 토큰 또는 이 서비스용 OAuth 액세스 토큰으로 인증합니다.
 """
 
@@ -37,8 +37,6 @@ MAX_RESULT_CHARS = 100_000
 SCOPES = ['toss:read']
 CONSENT = '승인하면 이 앱이 시세와 내 계좌·보유 주식·주문 내역을 조회할 수 있습니다. 주문은 할 수 없습니다.'
 RESOURCE = oauth.register_resource('/mcp/toss', SCOPES, '토스증권 조회', CONSENT)
-# 서비스별 경로로 옮기기 전의 주소입니다. 기존 연결(고정 토큰, aud=/mcp 토큰)이 끊기지 않게 남겨 둡니다.
-LEGACY_RESOURCE = oauth.register_resource('/mcp', SCOPES, '토스증권 조회 (이전 주소)', CONSENT)
 AUTH_FAILURE_LIMIT = 20
 AUTH_FAILURE_WINDOW = 60
 
@@ -355,4 +353,3 @@ class McpEndpoint:
 
 
 endpoint = McpEndpoint(RESOURCE)
-legacy_endpoint = McpEndpoint(LEGACY_RESOURCE)
