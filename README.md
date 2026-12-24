@@ -28,7 +28,7 @@ The MINIPC deployment keeps its settings and secrets outside this repository ins
 ./deploy.sh logs -f    # any other Compose command
 ```
 
-`./deploy.sh` calls the private script at `DEPLOY_SCRIPT` (default `/srv/deploy/dashboard-deploy.sh`). Without it, the script runs `docker compose` with the defaults in `compose.yaml`. The private script supplies the settings (`DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, `DASHBOARD_PUBLIC_IP_HOST`, and the Todoist filters), the Compose file list, and the secrets. Before `up` and `restart`, it writes the TOTP secret, Todoist token, MCP token, OAuth signing key, and Toss credentials to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
+`./deploy.sh` calls the private script at `DEPLOY_SCRIPT` (default `/srv/deploy/dashboard-deploy.sh`). Without it, the script runs `docker compose` with the defaults in `compose.yaml`. The private script supplies the settings (`DASHBOARD_BIND`, `DASHBOARD_SERVICE_HOST`, `DASHBOARD_PROXY_URL`, `DASHBOARD_PORTAINER_URL`, `DASHBOARD_PUBLIC_IP_HOST`, and the Todoist filters), the Compose file list, and the secrets. Before `up` and `restart`, it writes the TOTP secret, Todoist token, MCP token, OAuth signing key, and Toss and Kakao Pay Securities credentials to the `dashboard-secrets` volume. The secret values pass only through pipes. They never appear in command arguments, terminal output, or the container environment. The service keeps its read-only root filesystem, and the volume survives reboots, so the container can restart on its own.
 
 ## Dropbox MCP server
 
@@ -38,6 +38,19 @@ Prefer a Dropbox app with **App folder** access: the folder restriction then als
 
 ```sh
 claude mcp add --transport http dropbox https://dmnkx.com/mcp/dropbox \
+  --header "Authorization: Bearer $MCP_TOKEN"
+```
+
+## Kakao Pay Securities MCP server
+
+`backend/kakao_mcp.py` serves the Kakao Pay Securities OpenAPI over MCP at `/mcp/kakao`, with the same bearer token or OAuth authentication as the Toss server. It is read-only. The tools cover accounts, holdings, cash balance, exchange rates, instrument lookup and details, current prices for up to 100 instruments, order books, daily candles, trading warnings, buyable amount, and sellable quantity. Creating or canceling orders and currency exchange are not tools. The server requests only the `openapi:read` scope, and listing order history needs `openapi:trade`, so that is left out as well.
+
+The API uses the OAuth client-credentials flow. A token lasts 24 hours and has no refresh token, and issuing a new token for the same API key revokes the previous one. The server therefore keeps one token for the whole process and issues a new one only when it expires or the API reports it as expired or revoked. Do not use the same API key from another program at the same time, or the two will keep revoking each other's tokens. Kakao also checks the caller's public IPv4 address against the allowed IPs registered for the key, so register the server's address in "내 OpenAPI" on connect.kakaopaysec.com.
+
+Store the Client ID and Client Secret in your secret settings as `kakao-client-id` and `kakao-client-secret`, then run `./deploy.sh restart`. Without them, the tools return a setup message. Without an `account` argument, the account tools use the first stock account.
+
+```sh
+claude mcp add --transport http kakaopaysec https://dmnkx.com/mcp/kakao \
   --header "Authorization: Bearer $MCP_TOKEN"
 ```
 
@@ -127,6 +140,7 @@ The dashboard serves each Model Context Protocol (MCP) server on its own path, `
 | Path | Service | Scope |
 |---|---|---|
 | `/mcp/toss` | Toss Securities, read-only | `toss:read` |
+| `/mcp/kakao` | Kakao Pay Securities, read-only | `kakaopaysec:read` |
 | `/mcp` | Deprecated alias of `/mcp/toss` with its own resource URL, kept for existing connections | `toss:read` |
 
 ### Toss Securities MCP server

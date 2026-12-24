@@ -30,6 +30,7 @@ from starlette.routing import Route
 
 import oauth
 import dropbox_mcp
+import kakao_mcp
 import activity
 import push
 import history
@@ -54,7 +55,7 @@ SERVICES = {
 
 @contextlib.asynccontextmanager
 async def mcp_lifespan(app_):
-    async with toss_mcp.lifespan(app_), dropbox_mcp.lifespan(app_):
+    async with toss_mcp.lifespan(app_), dropbox_mcp.lifespan(app_), kakao_mcp.lifespan(app_):
         yield
 
 
@@ -62,6 +63,7 @@ app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_u
 # MCP 서버는 서비스별 경로(/mcp/<서비스>)에 둡니다. Streamable HTTP, Bearer 토큰(고정 또는 OAuth) 인증.
 app.router.routes.append(Route('/mcp/toss', toss_mcp.endpoint))
 app.router.routes.append(Route('/mcp/dropbox', dropbox_mcp.endpoint))
+app.router.routes.append(Route('/mcp/kakao', kakao_mcp.endpoint))
 market.warm()
 weather.warm()
 sky.warm()
