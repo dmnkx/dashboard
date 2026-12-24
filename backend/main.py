@@ -60,6 +60,41 @@ async def mcp_lifespan(app_):
 
 
 app = FastAPI(title='MINIPC Dashboard', docs_url=None, redoc_url=None, openapi_url=None, lifespan=mcp_lifespan)
+
+
+# 모든 응답에 기본 보안 헤더를 붙입니다. 이미 같은 헤더가 있으면 덮어쓰지 않습니다.
+# 스트림(SSE 등)을 깨지 않도록 BaseHTTPMiddleware 대신 순수 ASGI로 응답 시작 메시지만 고칩니다.
+# CSP는 인라인 스타일과 포트폴리오 iframe 때문에 전체 정책 대신 안전한 지시문만 둡니다.
+SECURITY_HEADERS = [
+    (b'strict-transport-security', b'max-age=31536000'),
+    (b'x-content-type-options', b'nosniff'),
+    (b'x-frame-options', b'SAMEORIGIN'),
+    (b'referrer-policy', b'strict-origin-when-cross-origin'),
+    (b'permissions-policy', b'camera=(), microphone=(), geolocation=(), payment=(), usb=()'),
+    (b'content-security-policy', b"frame-ancestors 'self'; base-uri 'self'; object-src 'none'"),
+]
+
+
+class SecurityHeaders:
+    def __init__(self, app_):
+        self.app = app_
+
+    async def __call__(self, scope, receive, send):
+        if scope['type'] != 'http':
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message):
+            if message['type'] == 'http.response.start':
+                present = {name.lower() for name, _ in message.get('headers', [])}
+                message['headers'] = [*message.get('headers', []),
+                                      *[(name, value) for name, value in SECURITY_HEADERS if name not in present]]
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
+app.add_middleware(SecurityHeaders)
 # MCP 서버는 서비스별 경로(/mcp/<서비스>)에 둡니다. Streamable HTTP, Bearer 토큰(고정 또는 OAuth) 인증.
 app.router.routes.append(Route('/mcp/toss', toss_mcp.endpoint))
 app.router.routes.append(Route('/mcp/dropbox', dropbox_mcp.endpoint))
