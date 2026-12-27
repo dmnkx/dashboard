@@ -3,9 +3,10 @@ import { createRoot } from 'react-dom/client';
 import { LiveBoard } from './LiveBoard';
 import { NotificationsPanel } from './NotificationsPanel';
 import { DownloadPanel } from './DownloadPanel';
+import { WhiteboardPanel } from './WhiteboardPanel';
 import {
   ArrowUpRight, BookMarked, BriefcaseBusiness, ChevronDown, Download, Gauge, GitBranch, GitFork, House, KeyRound, ListTodo, LogOut, Newspaper, RefreshCw, Search, Server,
-  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, Bell, Sun, Moon, type LucideIcon,
+  ShieldCheck, Package, Zap, StickyNote, KeySquare, Globe, FolderGit2, CalendarDays, Images, Grid3x3, DatabaseZap, SquareArrowOutUpRight, Terminal, Network, UserRound, CloudSun, Activity, Plane, MonitorPlay, Bell, PenTool, Sun, Moon, type LucideIcon,
 } from 'lucide-react';
 import { applyThemeMode, readThemeMode, saveThemeMode, type ThemeMode } from './theme';
 import { CommandPalette, isPaletteShortcut, paletteShortcut, type PaletteCommand } from './CommandPalette';
@@ -232,6 +233,7 @@ const dashboardViews = {
   '/weather': { label: '날씨', icon: CloudSun, keywords: ['weather', '날씨', '기온', '비', '미세먼지', '서울', '예보'] },
   '/sky': { label: '하늘', icon: Plane, keywords: ['sky', '하늘', '항공기', '비행기', '지진', 'iss', '우주', '오로라', '지자기', 'aurora', 'earthquake'] },
   '/download': { label: '미디어 다운로드', icon: Download, keywords: ['download', '다운로드', '미디어', '동영상', '이미지', '인스타', '유튜브', 'instagram', 'youtube', 'twitter', 'x', '저장'] },
+  '/whiteboard': { label: '그림판', icon: PenTool, keywords: ['whiteboard', '그림판', '화이트보드', '그림', '낙서', '펜', '드로잉', 'draw', 'paint'] },
   '/github': { label: 'GitHub', icon: GitFork, keywords: ['깃허브', '프로필'] },
   '/news': { label: '최신뉴스', icon: Newspaper, keywords: ['geeknews', '긱뉴스', '뉴스', 'rss', 'news'] },
   '/portfolio': { label: '포트폴리오', icon: BriefcaseBusiness, keywords: ['portfolio', 'stat', '프로젝트', '이력'] },
@@ -244,7 +246,7 @@ const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
   { title: '운영', paths: ['/ops', '/status', '/activity', '/notifications', '/todoist'] },
-  { title: '더 보기', paths: ['/weather', '/sky', '/download', '/github', '/news'] },
+  { title: '더 보기', paths: ['/weather', '/sky', '/download', '/whiteboard', '/github', '/news'] },
 ];
 // 하위 메뉴를 가진 그룹입니다. '/그룹/이름' 형태의 화면은 그룹 아래에 묶여 표시됩니다.
 const viewGroups: DashboardPath[] = ['/homebrew', '/projects'];
@@ -506,6 +508,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/sky' && <SkyView />}
         {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/download' && <DownloadPanel key={admin ? 'admin' : 'demo'} admin={Boolean(admin)} />}
+        {path === '/whiteboard' && <WhiteboardPanel />}
         {path === '/notifications' && (admin ? <NotificationsPanel /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}

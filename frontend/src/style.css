@@ -1376,3 +1376,18 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .dl-meta small { grid-column: 2; opacity: .75; }
 
 .dl-demo { display: grid; gap: .5rem; margin-bottom: 1.25rem; padding: .75rem 1rem; background: var(--vsc-widget); border: 1px solid var(--vsc-border); border-left: 3px solid var(--vsc-warning, #cca700); border-radius: 3px; }
+
+/* 그림판 */
+.wb-toolbar { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.wb-group { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.wb-swatch { width: 1.4rem; height: 1.4rem; border-radius: 50%; border: 1px solid var(--vsc-border); padding: 0; cursor: pointer; }
+.wb-swatch.active { outline: 2px solid var(--vsc-accent, #0091ff); outline-offset: 2px; }
+.wb-group input[type='color'] { width: 1.8rem; height: 1.6rem; padding: 0; border: 1px solid var(--vsc-border); background: none; cursor: pointer; }
+.wb-size { display: flex; align-items: center; gap: .4rem; font-size: .85rem; }
+.wb-size input { width: 8rem; }
+.wb-file { display: inline-flex; align-items: center; gap: .35rem; height: 2rem; padding: 0 .65rem; font-size: .85rem; border: 1px solid var(--vsc-border); border-radius: 4px; cursor: pointer; }
+.wb-file input { display: none; }
+.wb-hint { margin: .5rem 0; font-size: .8rem; opacity: .7; }
+.wb-notice { color: #e5484d; font-size: .85rem; }
+.wb-stage { width: 100%; overflow: auto; border: 1px solid var(--vsc-border); border-radius: 4px; background: #fff; }
+.wb-canvas { display: block; background: #fff; cursor: crosshair; touch-action: none; }
