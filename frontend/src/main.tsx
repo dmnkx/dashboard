@@ -239,7 +239,7 @@ const dashboardViews = {
 type DashboardPath = keyof typeof dashboardViews;
 // 사이드바 묶음입니다. 활동 막대·상단 탭·명령 팔레트는 dashboardViews의 키 순서를 따르므로 두 곳의 순서를 맞춰 둡니다.
 // OTP 관리자 인증 후에만 메뉴와 화면에 나오는 화면입니다.
-const adminOnlyViews: DashboardPath[] = ['/activity', '/notifications', '/download'];
+const adminOnlyViews: DashboardPath[] = ['/activity', '/notifications'];
 const menuSections: { title: string; paths: DashboardPath[] }[] = [
   { title: '소개', paths: ['/', '/about'] },
   { title: '만든 것', paths: ['/projects', '/homebrew'] },
@@ -505,7 +505,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/weather' && <WeatherView />}
         {path === '/sky' && <SkyView />}
         {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
-        {path === '/download' && (admin ? <DownloadPanel /> : <AdminOnlyNotice onLogin={onAccount} />)}
+        {path === '/download' && <DownloadPanel />}
         {path === '/notifications' && (admin ? <NotificationsPanel /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}

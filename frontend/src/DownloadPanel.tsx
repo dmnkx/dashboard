@@ -103,7 +103,7 @@ export function DownloadPanel() {
           </li>;
         })}
       </ul>
-      <p className="dl-note">조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 개인적인 용도로만 사용하세요.</p>
+      <p className="dl-note">조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 본인이 받을 권리가 있는 콘텐츠만 개인적인 용도로 사용하세요. 과도한 요청은 제한됩니다.</p>
     </section>}
   </article>;
 }

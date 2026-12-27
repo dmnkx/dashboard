@@ -25,7 +25,7 @@ from starlette.background import BackgroundTask
 
 JOB_TTL = 30 * 60
 MAX_JOBS = 50
-MAX_BYTES = 1024 ** 3
+MAX_BYTES = 500 * 1024 ** 2
 ALLOWED_HOSTS = ('cdninstagram.com', 'fbcdn.net', 'twimg.com', 'ytimg.com', 'ggpht.com', 'googleusercontent.com')
 VIDEO_EXTENSIONS = {'mp4', 'mov', 'webm', 'm4v', 'mkv'}
 ID = re.compile(r'^[A-Za-z0-9_-]+$')
@@ -310,7 +310,7 @@ def fetch(found, directory, stem):
     if found.get('ytdlp'):
         result = run(['yt-dlp', '--ignore-config', '--no-cache-dir', '--no-playlist', '--no-overwrites',
                       '--format-sort', 'ext:mp4:m4a', '--no-progress', '--js-runtimes', 'node',
-                      '--max-filesize', '1G', '--output', str(directory / f'{stem}.%(ext)s'), '--', found['url']],
+                      '--max-filesize', '500M', '--output', str(directory / f'{stem}.%(ext)s'), '--', found['url']],
                      timeout=900)
         files = [p for p in directory.glob(f'{stem}.*') if p.suffix not in ('.part', '.ytdl')]
         if result.returncode or not files:
@@ -325,7 +325,7 @@ def fetch(found, directory, stem):
             for chunk in response.iter_bytes(1 << 16):
                 size += len(chunk)
                 if size > MAX_BYTES:
-                    raise Bad('파일이 너무 큽니다 (최대 1GB)')
+                    raise Bad('파일이 너무 큽니다 (최대 500MB)')
                 out.write(chunk)
     if not path.stat().st_size:
         raise Bad('빈 파일입니다')

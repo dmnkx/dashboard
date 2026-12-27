@@ -110,9 +110,9 @@ and requires the OTP administrator session (401 otherwise); the menu, tab and pa
 
 ## Media download page
 
-`/download` (admin only, OTP) takes a link to a single Instagram post/reel, YouTube video/short/community post, or X post, lists the images and videos it contains with previews, and downloads only the ones you select (several at once come as one ZIP). Accounts and playlists are not supported.
+`/download` (public, rate limited per visitor) takes a link to a single Instagram post/reel, YouTube video/short/community post, or X post, lists the images and videos it contains with previews, and downloads only the ones you select (several at once come as one ZIP). Accounts and playlists are not supported.
 
-The work runs in a separate `downloader` container (`downloader/`: gallery-dl, yt-dlp, FFmpeg, Node) so the public dashboard image stays small. It publishes `127.0.0.1:3010` only and shares an internal `downloader` network with the dashboard. The dashboard backend (`/api/dl/*`) checks the admin session before forwarding anything. Results are kept in memory for 30 minutes and temporary files are removed after each response. Posts that need an Instagram login are not supported here (no session is configured).
+The work runs in a separate `downloader` container (`downloader/`: gallery-dl, yt-dlp, FFmpeg, Node) so the public dashboard image stays small. It publishes `127.0.0.1:3010` only and shares an internal `downloader` network with the dashboard. The dashboard backend (`/api/dl/*`) applies per-visitor rate limits (resolve and download: 1/min and 2/hour; preview 120/min; internal, Tailscale and the server's own public IP are exempt, plus `DASHBOARD_DOWNLOAD_EXEMPT_IPS`) before forwarding anything. Results are kept in memory for 30 minutes and temporary files are removed after each response. Posts that need an Instagram login are not supported here (no session is configured). Files are capped at 500 MB.
 
 ## Sky page
 

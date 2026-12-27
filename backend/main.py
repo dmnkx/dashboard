@@ -3,6 +3,7 @@ import binascii
 import contextlib
 import errno
 import hmac
+import ipaddress
 import html
 import json
 import os
@@ -742,14 +743,76 @@ def activity_feed(request: Request):
     return JSONResponse({'available': True, 'items': items}, headers=no_store)
 
 
-# 미디어 다운로드: 작업은 별도 컨테이너(downloader)가 하고, 여기서는 관리자 인증 후에만 전달합니다.
+# 미디어 다운로드: 작업은 별도 컨테이너(downloader)가 하고, 여기서는 방문자별 요청 제한을 건 뒤 전달합니다.
 DOWNLOADER_URL = os.environ.get('DASHBOARD_DOWNLOADER_URL', 'http://127.0.0.1:3010').rstrip('/')
 DOWNLOAD_PASS_HEADERS = ('content-type', 'content-length', 'content-range', 'accept-ranges', 'content-disposition')
 
 
-def downloader_denied(request):
-    if admin_session_remaining(request) <= 0:
-        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
+# 공개 기능이므로 방문자(IP)별로 요청 횟수를 제한합니다. 프록시가 붙인 X-Forwarded-For의 마지막 값(프록시가 본 접속자)을 씁니다.
+# 조회·저장은 분당 1회, 시간당 2회입니다. 미리보기는 조회한 항목의 이미지를 불러오는 요청이라 따로 넉넉하게 둡니다.
+DOWNLOAD_LIMITS = {'resolve': [(1, 60), (2, 3600)], 'download': [(1, 60), (2, 3600)], 'preview': [(120, 60)]}
+# 제한하지 않는 주소: 서버 자신·내부망·Tailscale(프록시를 거치지 않는 접속)과 서버의 공인 IP(집 안에서 도메인으로 접속),
+# 그리고 DASHBOARD_DOWNLOAD_EXEMPT_IPS(쉼표로 구분한 주소 목록)에 적은 주소입니다.
+EXEMPT_NETWORKS = [ipaddress.ip_network(n) for n in ('127.0.0.0/8', '10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '100.64.0.0/10', '::1/128')]
+EXEMPT_ADDRESSES = {a.strip() for a in os.environ.get('DASHBOARD_DOWNLOAD_EXEMPT_IPS', '').split(',') if a.strip()}
+download_hits: dict[tuple[str, str], list[float]] = {}
+download_hits_lock = Lock()
+
+
+def client_address(request):
+    forwarded = request.headers.get('x-forwarded-for', '').split(',')[-1].strip()
+    return forwarded or (request.client.host if request.client else 'unknown')
+
+
+def download_exempt(address):
+    if address in EXEMPT_ADDRESSES or (PUBLIC_IP_HOST and address == own_public_ip()):
+        return True
+    try:
+        ip = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return any(ip in network for network in EXEMPT_NETWORKS)
+
+
+def own_public_ip():
+    # 이름 조회가 막혀도 요청이 지연되지 않도록 결과를 60초 캐시하고 짧게 끝냅니다.
+    now = time.monotonic()
+    cached = own_ip_cache
+    if now - cached['at'] > 60:
+        cached['at'] = now
+        try:
+            cached['ip'] = status_pool.submit(resolve_public_ip).result(timeout=1)
+        except Exception:
+            pass
+    return cached['ip']
+
+
+own_ip_cache = {'at': -1e9, 'ip': None}
+
+
+def downloader_denied(request, kind):
+    address = client_address(request)
+    if download_exempt(address):
+        return None
+    rules = DOWNLOAD_LIMITS[kind]
+    horizon = max(window for _, window in rules)
+    now = time.monotonic()
+    key = (address, kind)
+    with download_hits_lock:
+        if len(download_hits) > 5000:
+            for stale in [k for k, v in download_hits.items() if not v or now - v[-1] > 3600]:
+                del download_hits[stale]
+        hits = [t for t in download_hits.get(key, []) if now - t < horizon]
+        for limit, window in rules:
+            recent = [t for t in hits if now - t < window]
+            if len(recent) >= limit:
+                download_hits[key] = hits
+                wait = int(window - (now - recent[0])) + 1
+                scope = '분당' if window == 60 else '시간당'
+                return JSONResponse({'detail': f'이용 한도({scope} {limit}회)를 넘었습니다. {wait // 60 + 1 if wait > 60 else wait}{"분" if wait > 60 else "초"} 뒤 다시 시도하세요.'},
+                                    status_code=429, headers={**no_store, 'Retry-After': str(wait)})
+        hits.append(now)
+        download_hits[key] = hits
     return None
 
 
@@ -781,7 +844,7 @@ class DownloadResolve(BaseModel):
 
 @app.post('/api/dl/resolve')
 def download_resolve(payload: DownloadResolve, request: Request):
-    if denied := downloader_denied(request):
+    if denied := downloader_denied(request, 'resolve'):
         return denied
     try:
         response = httpx.post(f'{DOWNLOADER_URL}/resolve', json={'url': payload.url}, timeout=httpx.Timeout(150, connect=5))
@@ -800,14 +863,14 @@ def download_resolve(payload: DownloadResolve, request: Request):
 
 @app.get('/api/dl/preview/{job}/{number}')
 def download_preview(job: str, number: int, request: Request):
-    if denied := downloader_denied(request):
+    if denied := downloader_denied(request, 'preview'):
         return denied
     return downloader_stream(f'/preview/{quote(job, safe="")}/{number}', request)
 
 
 @app.get('/api/dl/download')
 def download_files(job: str, items: str, request: Request):
-    if denied := downloader_denied(request):
+    if denied := downloader_denied(request, 'download'):
         return denied
     return downloader_stream('/download', request, {'job': job, 'items': items})
 
