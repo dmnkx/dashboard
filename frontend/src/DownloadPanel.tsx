@@ -92,10 +92,6 @@ export function DownloadPanel({ admin }: { admin: boolean }) {
       <h2>미디어 다운로드</h2>
       <p>인스타그램·유튜브·X 게시물 링크를 넣으면 이미지와 동영상을 보여 드립니다. 필요한 것만 골라 받으세요. 계정 전체나 재생목록은 지원하지 않습니다.</p>
     </header>
-    {demo && <aside className="dl-demo" role="note">
-      <strong>인증되지 않은 사용자는 사용할 수 없습니다.</strong>
-      <span>아래는 동작을 보여 드리는 예시 화면입니다. 어떤 주소를 넣어도 샘플 이미지 목록이 나오고, 전체 또는 선택한 것만 받을 수 있습니다.</span>
-    </aside>}
     <form className="dl-form" onSubmit={resolve}>
       <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://… 게시물 링크" aria-label="게시물 링크"
         autoComplete="off" spellCheck={false} maxLength={500} />
@@ -104,6 +100,10 @@ export function DownloadPanel({ admin }: { admin: boolean }) {
     {busy && <p className="dl-note">링크를 확인하는 중입니다. 유튜브는 몇 초 걸릴 수 있습니다.</p>}
     {error && <p className="resource-error" role="alert">{error}</p>}
     {result && <section aria-label="조회 결과">
+      {demo && <aside className="dl-demo" role="note">
+      <strong>인증되지 않은 사용자는 사용할 수 없습니다.</strong>
+      <span>아래는 동작을 보여 드리는 예시 화면입니다. 어떤 주소를 넣어도 샘플 이미지 목록이 나오고, 전체 또는 선택한 것만 받을 수 있습니다.</span>
+    </aside>}
       <h3>{sites[result.site] ?? result.site} · {result.owner} · {result.items.length}개</h3>
       <div className="dl-actions">
         <Button type="button" onClick={() => save(chosen)} disabled={!chosen.length}>
