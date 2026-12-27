@@ -13,6 +13,10 @@ export function WhiteboardPanel() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
   const lasso = useRef<{ x: number; y: number }[] | null>(null);
+  type Pt = { x: number; y: number };
+  const regionRef = useRef<{ pts: Pt[]; done: boolean } | null>(null);
+  const [region, setRegionState] = useState<{ pts: Pt[]; done: boolean } | null>(null);
+  const drag = useRef<{ start: Pt; float: HTMLCanvasElement; bx: number; by: number; base: ImageData; pts0: Pt[] } | null>(null);
   const [sel, setSel] = useState<{ x: number; y: number }[] | null>(null);
   const undoStack = useRef<ImageData[]>([]);
   const [color, setColor] = useState(presets[0]);
@@ -63,6 +67,7 @@ export function WhiteboardPanel() {
     const ctx = canvasRef.current?.getContext('2d');
     const previous = undoStack.current.pop();
     if (ctx && previous) ctx.putImageData(previous, 0, 0);
+    setRegion(null);
     setUndoCount(undoStack.current.length);
   }, []);
 
@@ -100,11 +105,72 @@ export function WhiteboardPanel() {
     ctx.stroke();
   };
 
+  const setRegion = (next: { pts: Pt[]; done: boolean } | null) => {
+    regionRef.current = next;
+    setRegionState(next);
+  };
+
+  const tracePath = (ctx: CanvasRenderingContext2D, pts: Pt[]) => {
+    ctx.beginPath();
+    pts.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+  };
+
+  const inside = (pts: Pt[], p: Pt) => {
+    let hit = false;
+    for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+      const a = pts[i];
+      const b = pts[j];
+      if ((a.y > p.y) !== (b.y > p.y) && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
+    }
+    return hit;
+  };
+
+  // 선택 영역 안의 그림을 떼어 내(원래 자리는 비움) 이동 중에는 그 조각만 다시 그립니다.
+  const beginMove = (p: Pt, pts: Pt[]) => {
+    const canvas = canvasRef.current;
+    const ctx = context();
+    if (!canvas || !ctx) return;
+    snapshot();
+    const bx = Math.max(0, Math.floor(Math.min(...pts.map((q) => q.x))));
+    const by = Math.max(0, Math.floor(Math.min(...pts.map((q) => q.y))));
+    const bw = Math.max(1, Math.min(canvas.width, Math.ceil(Math.max(...pts.map((q) => q.x)))) - bx);
+    const bh = Math.max(1, Math.min(canvas.height, Math.ceil(Math.max(...pts.map((q) => q.y)))) - by);
+    const float = document.createElement('canvas');
+    float.width = bw;
+    float.height = bh;
+    const fctx = float.getContext('2d');
+    if (!fctx) return;
+    fctx.translate(-bx, -by);
+    tracePath(fctx, pts);
+    fctx.clip();
+    fctx.drawImage(canvas, 0, 0);
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    tracePath(ctx, pts);
+    ctx.clip();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+    drag.current = { start: p, float, bx, by, base: ctx.getImageData(0, 0, canvas.width, canvas.height), pts0: pts };
+  };
+
   const onDown = (event: PointerEvent<HTMLCanvasElement>) => {
-    // 마우스는 왼쪽(0)=그리기, 오른쪽(2)=지우기. 가운데 버튼은 무시합니다. 터치·펜은 선택한 도구를 씁니다.
-    if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
+    // 마우스는 왼쪽(0)=그리기, 오른쪽(2)=영역 삭제, 가운데(1)=영역 선택·이동. 터치·펜은 선택한 도구를 씁니다.
+    if (event.pointerType === 'mouse' && event.button > 2) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
+    if (event.pointerType === 'mouse' && event.button === 1) {
+      const p = point(event);
+      const current = regionRef.current;
+      if (current?.done) {
+        // 영역 안쪽이면 이동을 시작하고, 바깥쪽이면 선택을 취소합니다.
+        if (inside(current.pts, p)) beginMove(p, current.pts);
+        else setRegion(null);
+      } else {
+        setRegion({ pts: [p], done: false });
+      }
+      return;
+    }
     // 마우스 오른쪽 버튼: 누른 채 영역을 지정하고, 떼면 그 영역을 지웁니다.
     if (event.pointerType === 'mouse' && event.button === 2) {
       lasso.current = [point(event)];
@@ -119,6 +185,27 @@ export function WhiteboardPanel() {
   };
 
   const onMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    const moving = drag.current;
+    if (moving) {
+      const p = point(event);
+      const dx = p.x - moving.start.x;
+      const dy = p.y - moving.start.y;
+      const ctx = context();
+      if (ctx) {
+        ctx.putImageData(moving.base, 0, 0);
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.drawImage(moving.float, moving.bx + dx, moving.by + dy);
+      }
+      setRegion({ pts: moving.pts0.map((q) => ({ x: q.x + dx, y: q.y + dy })), done: true });
+      return;
+    }
+    const drafting = regionRef.current;
+    if (drafting && !drafting.done) {
+      const p = point(event);
+      const last = drafting.pts[drafting.pts.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) setRegion({ pts: [...drafting.pts, p], done: false });
+      return;
+    }
     if (lasso.current) {
       const p = point(event);
       const last = lasso.current[lasso.current.length - 1];
@@ -137,6 +224,15 @@ export function WhiteboardPanel() {
 
   const onUp = (event: PointerEvent<HTMLCanvasElement>) => {
     stroke.current = null;
+    if (drag.current) {
+      drag.current = null;
+      return;
+    }
+    const drafting = regionRef.current;
+    if (drafting && !drafting.done) {
+      setRegion(event.type === 'pointercancel' || drafting.pts.length < 3 ? null : { pts: drafting.pts, done: true });
+      return;
+    }
     const path = lasso.current;
     if (!path) return;
     lasso.current = null;
@@ -161,6 +257,7 @@ export function WhiteboardPanel() {
     const canvas = canvasRef.current;
     if (!canvas) return;
     snapshot();
+    setRegion(null);
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
   };
 
@@ -252,7 +349,7 @@ export function WhiteboardPanel() {
           <Button type="button" size="sm" onClick={save}><Save size={14} /> PNG 저장</Button>
         </div>
       </div>
-      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 자유롭게 영역을 둘러싸고 떼면 안쪽 삭제 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
+      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 자유롭게 영역을 둘러싸고 떼면 안쪽 삭제 · 가운데 버튼: 영역 선택 후 안쪽을 끌어 이동, 바깥을 누르면 선택 취소 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
@@ -262,8 +359,15 @@ export function WhiteboardPanel() {
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
+          onMouseDown={(event) => { if (event.button === 1) event.preventDefault(); }}
+          onAuxClick={(event) => event.preventDefault()}
           onContextMenu={(event) => event.preventDefault()}
         />
+        {region && (
+          <svg className="wb-selection wb-region" aria-hidden="true">
+            <polygon points={region.pts.map((q) => `${q.x},${q.y}`).join(' ')} />
+          </svg>
+        )}
         {sel && (
           <svg className="wb-selection" aria-hidden="true">
             <polygon points={sel.map((q) => `${q.x},${q.y}`).join(' ')} />
