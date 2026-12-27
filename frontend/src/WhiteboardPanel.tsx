@@ -12,8 +12,8 @@ export function WhiteboardPanel() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
-  const selStart = useRef<{ x: number; y: number } | null>(null);
-  const [sel, setSel] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
+  const lasso = useRef<{ x: number; y: number }[] | null>(null);
+  const [sel, setSel] = useState<{ x: number; y: number }[] | null>(null);
   const undoStack = useRef<ImageData[]>([]);
   const [color, setColor] = useState(presets[0]);
   const [size, setSize] = useState(4);
@@ -107,9 +107,8 @@ export function WhiteboardPanel() {
     event.currentTarget.setPointerCapture(event.pointerId);
     // 마우스 오른쪽 버튼: 누른 채 영역을 지정하고, 떼면 그 영역을 지웁니다.
     if (event.pointerType === 'mouse' && event.button === 2) {
-      const start = point(event);
-      selStart.current = start;
-      setSel({ x: start.x, y: start.y, w: 0, h: 0 });
+      lasso.current = [point(event)];
+      setSel(lasso.current);
       return;
     }
     const erase = tool === 'eraser';
@@ -119,13 +118,14 @@ export function WhiteboardPanel() {
     draw(p, { x: p.x + 0.01, y: p.y }, erase);
   };
 
-  const rectOf = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
-    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
-  });
-
   const onMove = (event: PointerEvent<HTMLCanvasElement>) => {
-    if (selStart.current) {
-      setSel(rectOf(selStart.current, point(event)));
+    if (lasso.current) {
+      const p = point(event);
+      const last = lasso.current[lasso.current.length - 1];
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) {
+        lasso.current = [...lasso.current, p];
+        setSel(lasso.current);
+      }
       return;
     }
     const current = stroke.current;
@@ -137,18 +137,24 @@ export function WhiteboardPanel() {
 
   const onUp = (event: PointerEvent<HTMLCanvasElement>) => {
     stroke.current = null;
-    const start = selStart.current;
-    if (!start) return;
-    selStart.current = null;
+    const path = lasso.current;
+    if (!path) return;
+    lasso.current = null;
     setSel(null);
-    if (event.type === 'pointercancel') return;
-    const r = rectOf(start, point(event));
+    if (event.type === 'pointercancel' || path.length < 3) return;
+    const canvas = canvasRef.current;
     const ctx = context();
-    if (ctx && r.w >= 2 && r.h >= 2) {
-      snapshot();
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.clearRect(r.x, r.y, r.w, r.h);
-    }
+    if (!canvas || !ctx) return;
+    // 지나온 경로를 시작점과 이어 닫은 영역의 안쪽만 지웁니다.
+    snapshot();
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.beginPath();
+    path.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
+    ctx.closePath();
+    ctx.clip();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
   };
 
   const clear = () => {
@@ -246,7 +252,7 @@ export function WhiteboardPanel() {
           <Button type="button" size="sm" onClick={save}><Save size={14} /> PNG 저장</Button>
         </div>
       </div>
-      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 영역 지정 후 떼면 삭제 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
+      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 자유롭게 영역을 둘러싸고 떼면 안쪽 삭제 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
@@ -258,7 +264,11 @@ export function WhiteboardPanel() {
           onPointerCancel={onUp}
           onContextMenu={(event) => event.preventDefault()}
         />
-        {sel && <div className="wb-selection" style={{ left: sel.x, top: sel.y, width: sel.w, height: sel.h }} />}
+        {sel && (
+          <svg className="wb-selection" aria-hidden="true">
+            <polygon points={sel.map((q) => `${q.x},${q.y}`).join(' ')} />
+          </svg>
+        )}
       </div>
     </section>
   );
