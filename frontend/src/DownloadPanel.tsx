@@ -1,0 +1,109 @@
+import { useState, type FormEvent } from 'react';
+import { Download, Search } from 'lucide-react';
+
+import { Button } from './components/ui/button';
+
+type Item = { n: number; kind: 'image' | 'video'; ext: string; label: string; width: number | null; height: number | null; duration: number | null; preview: boolean };
+type Resolved = { job: string; site: string; owner: string; items: Item[] };
+
+const sites: Record<string, string> = { instagram: '인스타그램', youtube: '유튜브', x: 'X' };
+
+function duration(seconds: number) {
+  const minutes = Math.floor(seconds / 60);
+  return `${minutes}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+}
+
+export function DownloadPanel() {
+  const [url, setUrl] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState<Resolved | null>(null);
+  const [selected, setSelected] = useState<Set<number>>(new Set());
+
+  async function resolve(event: FormEvent) {
+    event.preventDefault();
+    if (busy || !url.trim()) return;
+    setBusy(true);
+    setError('');
+    setResult(null);
+    try {
+      const response = await fetch('/api/dl/resolve', {
+        method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: url.trim() }),
+      });
+      const body = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(typeof body?.detail === 'string' ? body.detail : `조회에 실패했습니다 (HTTP ${response.status}).`);
+      setResult(body);
+      setSelected(new Set((body as Resolved).items.map((item) => item.n)));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '조회에 실패했습니다.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function toggle(n: number) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (!next.delete(n)) next.add(n);
+      return next;
+    });
+  }
+
+  function save(numbers: number[]) {
+    if (!result || !numbers.length) return;
+    const link = document.createElement('a');
+    link.href = `/api/dl/download?job=${encodeURIComponent(result.job)}&items=${numbers.join(',')}`;
+    link.download = '';
+    document.body.append(link);
+    link.click();
+    link.remove();
+  }
+
+  const chosen = result ? result.items.filter((item) => selected.has(item.n)).map((item) => item.n) : [];
+
+  return <article className="manual-panel dl-panel">
+    <header>
+      <h2>미디어 다운로드</h2>
+      <p>인스타그램·유튜브·X 게시물 링크를 넣으면 이미지와 동영상을 보여 드립니다. 필요한 것만 골라 받으세요. 계정 전체나 재생목록은 지원하지 않습니다.</p>
+    </header>
+    <form className="dl-form" onSubmit={resolve}>
+      <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://… 게시물 링크" aria-label="게시물 링크"
+        autoComplete="off" spellCheck={false} maxLength={500} />
+      <Button type="submit" disabled={busy || !url.trim()}><Search size={14} aria-hidden="true" />{busy ? '조회 중…' : '조회'}</Button>
+    </form>
+    {busy && <p className="dl-note">링크를 확인하는 중입니다. 유튜브는 몇 초 걸릴 수 있습니다.</p>}
+    {error && <p className="resource-error" role="alert">{error}</p>}
+    {result && <section aria-label="조회 결과">
+      <h3>{sites[result.site] ?? result.site} · {result.owner} · {result.items.length}개</h3>
+      <div className="dl-actions">
+        <Button type="button" onClick={() => save(chosen)} disabled={!chosen.length}>
+          <Download size={14} aria-hidden="true" />선택 {chosen.length}개 받기{chosen.length > 1 ? ' (ZIP)' : ''}
+        </Button>
+        <Button type="button" variant="outline" onClick={() => setSelected(new Set(result.items.map((item) => item.n)))}>전체 선택</Button>
+        <Button type="button" variant="outline" onClick={() => setSelected(new Set())}>선택 해제</Button>
+      </div>
+      <ul className="dl-grid">
+        {result.items.map((item) => {
+          const source = `/api/dl/preview/${encodeURIComponent(result.job)}/${item.n}`;
+          const video = item.kind === 'video';
+          // 유튜브 동영상은 썸네일만 미리 보여 주고, 직접 재생 가능한 항목만 재생기를 씁니다.
+          const playable = video && result.site !== 'youtube';
+          return <li key={item.n} className={selected.has(item.n) ? 'dl-card dl-card-on' : 'dl-card'}>
+            <div className="dl-thumb">
+              {!item.preview ? <span className="dl-nothumb">미리보기 없음</span>
+                : playable ? <video src={source} controls preload="metadata" playsInline />
+                  : <img src={source} alt={`${item.label} ${item.n}`} loading="lazy" />}
+            </div>
+            <label className="dl-meta">
+              <input type="checkbox" checked={selected.has(item.n)} onChange={() => toggle(item.n)} />
+              <span>{item.n}. {item.label}</span>
+              <small>{item.ext.toUpperCase()}{item.width && item.height ? ` · ${item.width}×${item.height}` : ''}{item.duration ? ` · ${duration(item.duration)}` : ''}</small>
+            </label>
+            <Button type="button" variant="outline" size="sm" onClick={() => save([item.n])}><Download size={13} aria-hidden="true" />이 항목만</Button>
+          </li>;
+        })}
+      </ul>
+      <p className="dl-note">조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 개인적인 용도로만 사용하세요.</p>
+    </section>}
+  </article>;
+}

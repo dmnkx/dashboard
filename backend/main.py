@@ -21,9 +21,11 @@ from urllib.parse import parse_qs, parse_qsl, quote, urlencode, urlparse, urlunp
 from urllib.request import Request as HttpRequest, urlopen
 from xml.etree import ElementTree
 
+import httpx
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from starlette.routing import Route
@@ -720,6 +722,76 @@ def activity_feed(request: Request):
     return JSONResponse({'available': True, 'items': items}, headers=no_store)
 
 
+# 미디어 다운로드: 작업은 별도 컨테이너(downloader)가 하고, 여기서는 관리자 인증 후에만 전달합니다.
+DOWNLOADER_URL = os.environ.get('DASHBOARD_DOWNLOADER_URL', 'http://127.0.0.1:3010').rstrip('/')
+DOWNLOAD_PASS_HEADERS = ('content-type', 'content-length', 'content-range', 'accept-ranges', 'content-disposition')
+
+
+def downloader_denied(request):
+    if admin_session_remaining(request) <= 0:
+        return JSONResponse({'detail': '관리자 인증이 필요합니다.'}, status_code=401, headers=no_store)
+    return None
+
+
+def downloader_stream(path, request, params=None):
+    headers = {'Range': request.headers['range']} if 'range' in request.headers else {}
+    client = httpx.Client(timeout=httpx.Timeout(900, connect=5))
+    try:
+        upstream = client.send(client.build_request('GET', f'{DOWNLOADER_URL}{path}', params=params, headers=headers), stream=True)
+    except httpx.HTTPError:
+        client.close()
+        return JSONResponse({'detail': '다운로드 서버에 연결하지 못했습니다.'}, status_code=503, headers=no_store)
+    if upstream.status_code >= 400:
+        try:
+            detail = json.loads(upstream.read()).get('detail')
+        except ValueError:
+            detail = None
+        upstream.close()
+        client.close()
+        return JSONResponse({'detail': detail if isinstance(detail, str) else '요청에 실패했습니다.'},
+                            status_code=upstream.status_code, headers=no_store)
+    passed = {k: v for k, v in upstream.headers.items() if k.lower() in DOWNLOAD_PASS_HEADERS}
+    return StreamingResponse(upstream.iter_raw(), status_code=upstream.status_code, headers={**passed, 'Cache-Control': 'private, no-store'},
+                             background=BackgroundTask(lambda: (upstream.close(), client.close())))
+
+
+class DownloadResolve(BaseModel):
+    url: str = Field(min_length=8, max_length=500)
+
+
+@app.post('/api/dl/resolve')
+def download_resolve(payload: DownloadResolve, request: Request):
+    if denied := downloader_denied(request):
+        return denied
+    try:
+        response = httpx.post(f'{DOWNLOADER_URL}/resolve', json={'url': payload.url}, timeout=httpx.Timeout(150, connect=5))
+    except httpx.HTTPError:
+        return JSONResponse({'detail': '다운로드 서버에 연결하지 못했습니다.'}, status_code=503, headers=no_store)
+    try:
+        body = response.json()
+    except ValueError:
+        body = {}
+    if response.status_code >= 400:
+        detail = body.get('detail') if isinstance(body, dict) else None
+        return JSONResponse({'detail': detail if isinstance(detail, str) else '조회에 실패했습니다.'},
+                            status_code=response.status_code, headers=no_store)
+    return JSONResponse(body, headers=no_store)
+
+
+@app.get('/api/dl/preview/{job}/{number}')
+def download_preview(job: str, number: int, request: Request):
+    if denied := downloader_denied(request):
+        return denied
+    return downloader_stream(f'/preview/{quote(job, safe="")}/{number}', request)
+
+
+@app.get('/api/dl/download')
+def download_files(job: str, items: str, request: Request):
+    if denied := downloader_denied(request):
+        return denied
+    return downloader_stream('/download', request, {'job': job, 'items': items})
+
+
 class PushKeys(BaseModel):
     p256dh: str = Field(min_length=10, max_length=256)
     auth: str = Field(min_length=10, max_length=128)
@@ -933,6 +1005,7 @@ if DIST.is_dir():
     @app.get('/ops')
     @app.get('/about')
     @app.get('/sky')
+    @app.get('/download')
     @app.get('/activity')
     @app.get('/notifications')
     @app.get('/weather')

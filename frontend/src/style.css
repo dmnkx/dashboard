@@ -1361,3 +1361,16 @@ a.vsc-status-remote:hover { background: #1c9b72; }
   .board-time { font-size: 4.5rem; }
   .board-date { font-size: 1.25rem; }
 }
+
+/* 미디어 다운로드 */
+.dl-form { display: flex; gap: .5rem; flex-wrap: wrap; }
+.dl-form input { flex: 1 1 18rem; min-width: 0; padding: .45rem .6rem; background: var(--vsc-widget); color: var(--vsc-fg); border: 1px solid var(--vsc-border); border-radius: 3px; font: inherit; }
+.dl-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin: .75rem 0; }
+.dl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: .75rem; }
+.dl-card { display: grid; gap: .5rem; padding: .5rem; background: var(--vsc-widget); border: 1px solid var(--vsc-border); border-radius: 4px; }
+.dl-card-on { border-color: var(--vsc-link); }
+.dl-thumb { display: grid; place-items: center; aspect-ratio: 4 / 3; overflow: hidden; background: rgba(127, 127, 127, .15); border-radius: 3px; }
+.dl-thumb img, .dl-thumb video { width: 100%; height: 100%; object-fit: contain; }
+.dl-nothumb, .dl-note { color: var(--vsc-fg-muted, var(--vsc-fg)); font-size: .875rem; opacity: .8; }
+.dl-meta { display: grid; grid-template-columns: auto 1fr; gap: 0 .5rem; align-items: center; cursor: pointer; }
+.dl-meta small { grid-column: 2; opacity: .75; }

@@ -14,6 +14,7 @@ services:
       DASHBOARD_PUBLIC_IP_HOST: '${DASHBOARD_PUBLIC_IP_HOST:-}'
       DASHBOARD_PROXY_URL: '${DASHBOARD_PROXY_URL:-}'
       DASHBOARD_PORTAINER_URL: '${DASHBOARD_PORTAINER_URL:-}'
+      DASHBOARD_DOWNLOADER_URL: '${DASHBOARD_DOWNLOADER_URL:-http://127.0.0.1:3010}'
       DASHBOARD_COCKPIT_URL: '${DASHBOARD_COCKPIT_URL:-https://server.dmnkx.com/}'
       DASHBOARD_TODOIST_FILTER: '${DASHBOARD_TODOIST_FILTER:-}'
       DASHBOARD_TODOIST_PUBLIC_FILTER: '${DASHBOARD_TODOIST_PUBLIC_FILTER:-}'
@@ -25,6 +26,27 @@ services:
       - /proc/meminfo:/host/meminfo:ro
       - /proc/uptime:/host/uptime:ro
       - ./backend:/dashboard-volume:ro
+
+  # 미디어 다운로드 작업 컨테이너. 서버 내부 주소로만 열고, 대시보드 백엔드가 관리자 인증 후에만 호출합니다.
+  downloader:
+    build: ./downloader
+    image: minipc-react-downloader
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 1536m
+    pids_limit: 256
+    ports:
+      - '127.0.0.1:3010:3010'
+    tmpfs:
+      - /tmp:size=3g,mode=1777
+    networks:
+      - downloader
+
+# 대시보드와 다운로드 컨테이너만 쓰는 내부 네트워크입니다.
+networks:
+  downloader:
 
 # ./deploy.sh가 배포할 때마다 비밀값(totp, todoist 등)을 이 볼륨에 다시 씁니다.
 volumes:

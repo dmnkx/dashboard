@@ -108,6 +108,12 @@ issue open/close, pull request and release events in the `activity_events` table
 through the compare API because they carry no commit list). Private repositories never appear. `GET /api/activity` returns the latest 300
 and requires the OTP administrator session (401 otherwise); the menu, tab and palette entries are hidden until you sign in.
 
+## Media download page
+
+`/download` (admin only, OTP) takes a link to a single Instagram post/reel, YouTube video/short/community post, or X post, lists the images and videos it contains with previews, and downloads only the ones you select (several at once come as one ZIP). Accounts and playlists are not supported.
+
+The work runs in a separate `downloader` container (`downloader/`: gallery-dl, yt-dlp, FFmpeg, Node) so the public dashboard image stays small. It publishes `127.0.0.1:3010` only and shares an internal `downloader` network with the dashboard. The dashboard backend (`/api/dl/*`) checks the admin session before forwarding anything. Results are kept in memory for 30 minutes and temporary files are removed after each response. Posts that need an Instagram login are not supported here (no session is configured).
+
 ## Sky page
 
 `/sky` shows aircraft over Seoul (OpenSky, anonymous, counted against a 300-calls/day budget), recent earthquakes in East Asia (USGS),

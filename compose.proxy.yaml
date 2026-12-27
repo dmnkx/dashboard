@@ -5,6 +5,7 @@ services:
       DASHBOARD_BIND: '0.0.0.0'
       DASHBOARD_PORT: '3000'
       DASHBOARD_POSTGRES_HOST: '${DASHBOARD_POSTGRES_HOST:-postgresql}'
+      DASHBOARD_DOWNLOADER_URL: '${DASHBOARD_DOWNLOADER_URL:-http://downloader:3010}'
       DASHBOARD_PROXY_HOST: '${DASHBOARD_PROXY_HOST:-nginx-proxy-manager}'
       DASHBOARD_PORTAINER_HOST: '${DASHBOARD_PORTAINER_HOST:-portainer}'
     ports:
@@ -14,6 +15,7 @@ services:
         aliases: [dashboard]
       database:
       portainer:
+      downloader:
 
 networks:
   proxy:
