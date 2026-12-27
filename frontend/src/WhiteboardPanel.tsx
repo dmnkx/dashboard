@@ -12,6 +12,8 @@ export function WhiteboardPanel() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
+  const selStart = useRef<{ x: number; y: number } | null>(null);
+  const [sel, setSel] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const undoStack = useRef<ImageData[]>([]);
   const [color, setColor] = useState(presets[0]);
   const [size, setSize] = useState(4);
@@ -21,29 +23,31 @@ export function WhiteboardPanel() {
 
   const context = () => canvasRef.current?.getContext('2d', { willReadFrequently: true }) ?? null;
 
-  // 창 크기에 맞춰 캔버스를 키우고, 이미 그린 내용은 그대로 옮겨 둡니다.
+  // 영역 크기에 캔버스를 정확히 맞추고, 이미 그린 내용은 왼쪽 위 기준으로 옮겨 둡니다(줄이면 잘립니다).
   const fit = useCallback(() => {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
-    const width = Math.max(280, Math.floor(wrap.clientWidth));
-    const height = Math.max(320, Math.floor(window.innerHeight * 0.65));
-    if (canvas.width >= width && canvas.height >= height) return;
-    const next = document.createElement('canvas');
-    next.width = Math.max(canvas.width, width);
-    next.height = Math.max(canvas.height, height);
-    if (canvas.width) next.getContext('2d')?.drawImage(canvas, 0, 0);
-    canvas.width = next.width;
-    canvas.height = next.height;
-    canvas.getContext('2d')?.drawImage(next, 0, 0);
+    const width = Math.floor(wrap.clientWidth);
+    const height = Math.floor(wrap.clientHeight);
+    if (width < 1 || height < 1 || (canvas.width === width && canvas.height === height)) return;
+    const copy = document.createElement('canvas');
+    copy.width = canvas.width;
+    copy.height = canvas.height;
+    if (canvas.width && canvas.height) copy.getContext('2d')?.drawImage(canvas, 0, 0);
+    canvas.width = width;
+    canvas.height = height;
+    if (copy.width && copy.height) canvas.getContext('2d')?.drawImage(copy, 0, 0);
     undoStack.current = [];
     setUndoCount(0);
   }, []);
 
   useEffect(() => {
     fit();
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    const wrap = wrapRef.current;
+    const observer = wrap ? new ResizeObserver(fit) : null;
+    if (wrap && observer) observer.observe(wrap);
+    return () => observer?.disconnect();
   }, [fit]);
 
   const snapshot = () => {
@@ -101,14 +105,29 @@ export function WhiteboardPanel() {
     if (event.pointerType === 'mouse' && event.button !== 0 && event.button !== 2) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    const erase = event.pointerType === 'mouse' ? event.button === 2 : tool === 'eraser';
+    // 마우스 오른쪽 버튼: 누른 채 영역을 지정하고, 떼면 그 영역을 지웁니다.
+    if (event.pointerType === 'mouse' && event.button === 2) {
+      const start = point(event);
+      selStart.current = start;
+      setSel({ x: start.x, y: start.y, w: 0, h: 0 });
+      return;
+    }
+    const erase = tool === 'eraser';
     snapshot();
     const p = point(event);
     stroke.current = { erase, ...p };
     draw(p, { x: p.x + 0.01, y: p.y }, erase);
   };
 
+  const rectOf = (a: { x: number; y: number }, b: { x: number; y: number }) => ({
+    x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y),
+  });
+
   const onMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    if (selStart.current) {
+      setSel(rectOf(selStart.current, point(event)));
+      return;
+    }
     const current = stroke.current;
     if (!current) return;
     const p = point(event);
@@ -116,8 +135,20 @@ export function WhiteboardPanel() {
     stroke.current = { erase: current.erase, ...p };
   };
 
-  const onUp = () => {
+  const onUp = (event: PointerEvent<HTMLCanvasElement>) => {
     stroke.current = null;
+    const start = selStart.current;
+    if (!start) return;
+    selStart.current = null;
+    setSel(null);
+    if (event.type === 'pointercancel') return;
+    const r = rectOf(start, point(event));
+    const ctx = context();
+    if (ctx && r.w >= 2 && r.h >= 2) {
+      snapshot();
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.clearRect(r.x, r.y, r.w, r.h);
+    }
   };
 
   const clear = () => {
@@ -215,7 +246,7 @@ export function WhiteboardPanel() {
           <Button type="button" size="sm" onClick={save}><Save size={14} /> PNG 저장</Button>
         </div>
       </div>
-      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭: 지우기 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
+      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 영역 지정 후 떼면 삭제 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
@@ -227,6 +258,7 @@ export function WhiteboardPanel() {
           onPointerCancel={onUp}
           onContextMenu={(event) => event.preventDefault()}
         />
+        {sel && <div className="wb-selection" style={{ left: sel.x, top: sel.y, width: sel.w, height: sel.h }} />}
       </div>
     </section>
   );

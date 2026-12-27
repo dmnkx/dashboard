@@ -499,7 +499,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         <span>DMNKX</span><span aria-hidden="true">›</span>
         <h1 className="vsc-breadcrumb-current"><ViewIcon size={15} aria-hidden="true" />{viewLabel}</h1>
       </div>
-      <div className={path === '/portfolio' ? 'vsc-content vsc-content-full' : 'vsc-content'}>
+      <div className={path === '/portfolio' ? 'vsc-content vsc-content-full' : path === '/whiteboard' ? 'vsc-content vsc-content-wb' : 'vsc-content'}>
         {path === '/status' && <StatusPanel admin={admin} refreshSignal={statusRefreshSignal} />}
         {path === '/github' && <GitHubPanel />}
         {path === '/todoist' && <TodoistView admin={admin} />}
