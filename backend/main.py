@@ -11,6 +11,7 @@ import secrets
 import shutil
 import socket
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from http.client import HTTPException
@@ -408,16 +409,35 @@ def read_metrics():
     }
 
 
+def resolve_public_ip():
+    try:
+        return socket.gethostbyname(PUBLIC_IP_HOST) if PUBLIC_IP_HOST else None
+    except OSError:
+        return None
+
+
+# 이름 조회가 막히면 연결 제한 시간(1초)이 적용되지 않아 오래 걸리므로, 병렬로 확인하고 전체에 제한 시간을 둡니다.
+STATUS_DEADLINE = 2
+status_pool = ThreadPoolExecutor(max_workers=8, thread_name_prefix='status')
+
+
 def read_server_status(include_public_ip):
+    checks = {name: status_pool.submit(accepts_connections, address) for name, address in SERVICES.items()}
+    ip = status_pool.submit(resolve_public_ip) if include_public_ip else None
+    deadline = time.monotonic() + STATUS_DEADLINE
+
+    def done(future, default):
+        try:
+            return future.result(timeout=max(deadline - time.monotonic(), 0))
+        except Exception:
+            return default
+
     result = {
         'uptime': int(float((PROC / 'uptime').read_text().split()[0])),
-        'services': {name: accepts_connections(address) for name, address in SERVICES.items()},
+        'services': {name: done(future, False) for name, future in checks.items()},
     }
-    if include_public_ip:
-        try:
-            result['publicIp'] = socket.gethostbyname(PUBLIC_IP_HOST) if PUBLIC_IP_HOST else None
-        except OSError:
-            result['publicIp'] = None
+    if ip:
+        result['publicIp'] = done(ip, None)
     return result
 
 
