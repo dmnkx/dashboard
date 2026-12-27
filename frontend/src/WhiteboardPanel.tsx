@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
-import { Eraser, ImageUp, Pencil, Save, Trash2, Undo2 } from 'lucide-react';
+import { Eraser, ImageUp, Lasso, Pencil, Save, Trash2, Undo2 } from 'lucide-react';
 
 import { Button } from './components/ui/button';
 
 const presets = ['#111111', '#e5484d', '#f76b15', '#f5c400', '#30a46c', '#0091ff', '#8e4ec6', '#ffffff'];
 const historyLimit = 30;
 
-// 왼쪽 클릭(또는 터치·펜)은 그리기, 오른쪽 클릭은 지우기입니다. 캔버스는 투명 바탕에 그리고,
+// 마우스 왼쪽 버튼(또는 터치·펜)만 쓰고, 숫자키 1=영역 이동, 2=펜, 3=브러시 지우개로 도구를 바꿉니다. 캔버스는 투명 바탕에 그리고,
 // 화면에서는 흰 배경 위에 보이며 저장할 때 흰 배경을 깔아 PNG로 내보냅니다.
 export function WhiteboardPanel() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
-  const lasso = useRef<{ x: number; y: number }[] | null>(null);
   type Pt = { x: number; y: number };
   const regionRef = useRef<{ pts: Pt[]; done: boolean } | null>(null);
   const [region, setRegionState] = useState<{ pts: Pt[]; done: boolean } | null>(null);
   const drag = useRef<{ start: Pt; float: HTMLCanvasElement; bx: number; by: number; base: ImageData; pts0: Pt[] } | null>(null);
-  const [sel, setSel] = useState<{ x: number; y: number }[] | null>(null);
+  const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
+  const [eraserSize, setEraserSize] = useState(24);
   const undoStack = useRef<ImageData[]>([]);
   const [color, setColor] = useState(presets[0]);
   const [size, setSize] = useState(4);
-  const [tool, setTool] = useState<'pen' | 'eraser'>('pen');
+  const [tool, setTool] = useState<'move' | 'pen' | 'eraser'>('pen');
   const [undoCount, setUndoCount] = useState(0);
   const [notice, setNotice] = useState('');
 
@@ -82,6 +82,34 @@ export function WhiteboardPanel() {
     return () => window.removeEventListener('keydown', onKey);
   }, [undo]);
 
+  const chooseTool = useCallback((next: 'move' | 'pen' | 'eraser') => {
+    setTool(next);
+    setCursor(null);
+    if (next !== 'move') setRegion(null);
+  }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      const next = ({ '1': 'move', '2': 'pen', '3': 'eraser' } as const)[event.key as '1' | '2' | '3'];
+      if (next) chooseTool(next);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [chooseTool]);
+
+  // 지우개 도구에서는 마우스 휠로 브러시 크기를 바꿉니다(위로 굴리면 커짐).
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || tool !== 'eraser') return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      setEraserSize((value) => Math.min(200, Math.max(4, value + (event.deltaY < 0 ? 4 : -4))));
+    };
+    canvas.addEventListener('wheel', onWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', onWheel);
+  }, [tool]);
+
   const point = (event: PointerEvent<HTMLCanvasElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     return {
@@ -96,7 +124,7 @@ export function WhiteboardPanel() {
     ctx.globalCompositeOperation = erase ? 'destination-out' : 'source-over';
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
-    ctx.lineWidth = erase ? size * 4 : size;
+    ctx.lineWidth = erase ? eraserSize : size;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     ctx.beginPath();
@@ -155,12 +183,12 @@ export function WhiteboardPanel() {
   };
 
   const onDown = (event: PointerEvent<HTMLCanvasElement>) => {
-    // 마우스는 왼쪽(0)=그리기, 오른쪽(2)=영역 삭제, 가운데(1)=영역 선택·이동. 터치·펜은 선택한 도구를 씁니다.
-    if (event.pointerType === 'mouse' && event.button > 2) return;
+    // 마우스는 왼쪽 버튼만 씁니다. 터치·펜은 주 입력을 그대로 씁니다.
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
-    if (event.pointerType === 'mouse' && event.button === 1) {
-      const p = point(event);
+    const p = point(event);
+    if (tool === 'move') {
       const current = regionRef.current;
       if (current?.done) {
         // 영역 안쪽이면 이동을 시작하고, 바깥쪽이면 선택을 취소합니다.
@@ -171,23 +199,17 @@ export function WhiteboardPanel() {
       }
       return;
     }
-    // 마우스 오른쪽 버튼: 누른 채 영역을 지정하고, 떼면 그 영역을 지웁니다.
-    if (event.pointerType === 'mouse' && event.button === 2) {
-      lasso.current = [point(event)];
-      setSel(lasso.current);
-      return;
-    }
     const erase = tool === 'eraser';
     snapshot();
-    const p = point(event);
     stroke.current = { erase, ...p };
     draw(p, { x: p.x + 0.01, y: p.y }, erase);
   };
 
   const onMove = (event: PointerEvent<HTMLCanvasElement>) => {
+    const p = point(event);
+    setCursor(tool === 'eraser' ? p : null);
     const moving = drag.current;
     if (moving) {
-      const p = point(event);
       const dx = p.x - moving.start.x;
       const dy = p.y - moving.start.y;
       const ctx = context();
@@ -201,23 +223,12 @@ export function WhiteboardPanel() {
     }
     const drafting = regionRef.current;
     if (drafting && !drafting.done) {
-      const p = point(event);
       const last = drafting.pts[drafting.pts.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) setRegion({ pts: [...drafting.pts, p], done: false });
       return;
     }
-    if (lasso.current) {
-      const p = point(event);
-      const last = lasso.current[lasso.current.length - 1];
-      if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) {
-        lasso.current = [...lasso.current, p];
-        setSel(lasso.current);
-      }
-      return;
-    }
     const current = stroke.current;
     if (!current) return;
-    const p = point(event);
     draw(current, p, current.erase);
     stroke.current = { erase: current.erase, ...p };
   };
@@ -231,26 +242,7 @@ export function WhiteboardPanel() {
     const drafting = regionRef.current;
     if (drafting && !drafting.done) {
       setRegion(event.type === 'pointercancel' || drafting.pts.length < 3 ? null : { pts: drafting.pts, done: true });
-      return;
     }
-    const path = lasso.current;
-    if (!path) return;
-    lasso.current = null;
-    setSel(null);
-    if (event.type === 'pointercancel' || path.length < 3) return;
-    const canvas = canvasRef.current;
-    const ctx = context();
-    if (!canvas || !ctx) return;
-    // 지나온 경로를 시작점과 이어 닫은 영역의 안쪽만 지웁니다.
-    snapshot();
-    ctx.save();
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.beginPath();
-    path.forEach((q, i) => (i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)));
-    ctx.closePath();
-    ctx.clip();
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.restore();
   };
 
   const clear = () => {
@@ -320,8 +312,9 @@ export function WhiteboardPanel() {
     <section className="wb-panel">
       <div className="wb-toolbar">
         <div className="wb-group" role="group" aria-label="도구">
-          <Button type="button" variant={tool === 'pen' ? 'default' : 'outline'} size="sm" onClick={() => setTool('pen')}><Pencil size={14} /> 펜</Button>
-          <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" onClick={() => setTool('eraser')}><Eraser size={14} /> 지우개</Button>
+          <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('move')}><Lasso size={14} /> 1 영역 이동</Button>
+          <Button type="button" variant={tool === 'pen' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('pen')}><Pencil size={14} /> 2 펜</Button>
+          <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('eraser')}><Eraser size={14} /> 3 지우개 {tool === 'eraser' ? eraserSize : ''}</Button>
         </div>
         <div className="wb-group" role="group" aria-label="색상">
           {presets.map((preset) => (
@@ -331,10 +324,10 @@ export function WhiteboardPanel() {
               className={color === preset ? 'wb-swatch active' : 'wb-swatch'}
               style={{ background: preset }}
               aria-label={`색상 ${preset}`}
-              onClick={() => { setColor(preset); setTool('pen'); }}
+              onClick={() => { setColor(preset); chooseTool('pen'); }}
             />
           ))}
-          <input type="color" value={color} aria-label="색상 직접 선택" onChange={(event) => { setColor(event.target.value); setTool('pen'); }} />
+          <input type="color" value={color} aria-label="색상 직접 선택" onChange={(event) => { setColor(event.target.value); chooseTool('pen'); }} />
         </div>
         <label className="wb-size">굵기 {size}
           <input type="range" min={1} max={40} value={size} onChange={(event) => setSize(Number(event.target.value))} />
@@ -349,28 +342,24 @@ export function WhiteboardPanel() {
           <Button type="button" size="sm" onClick={save}><Save size={14} /> PNG 저장</Button>
         </div>
       </div>
-      <p className="wb-hint">왼쪽 클릭: 그리기 · 오른쪽 클릭을 누른 채 자유롭게 영역을 둘러싸고 떼면 안쪽 삭제 · 가운데 버튼: 영역 선택 후 안쪽을 끌어 이동, 바깥을 누르면 선택 취소 · Ctrl+Z: 되돌리기 (터치는 위의 펜/지우개 선택)</p>
+      <p className="wb-hint">마우스 왼쪽 버튼만 사용합니다. 1: 영역 이동(영역을 둘러싼 뒤 안쪽을 끌어 이동, 바깥을 누르면 취소) · 2: 글씨 쓰기 · 3: 브러시로 지우기(휠로 크기 조절) · Ctrl+Z: 되돌리기</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
           ref={canvasRef}
-          className="wb-canvas"
+          className={tool === 'eraser' ? 'wb-canvas wb-canvas-brush' : 'wb-canvas'}
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
-          onMouseDown={(event) => { if (event.button === 1) event.preventDefault(); }}
-          onAuxClick={(event) => event.preventDefault()}
-          onContextMenu={(event) => event.preventDefault()}
+          onPointerLeave={() => setCursor(null)}
         />
+        {tool === 'eraser' && cursor && (
+          <div className="wb-brush" style={{ left: cursor.x, top: cursor.y, width: eraserSize, height: eraserSize }} />
+        )}
         {region && (
           <svg className="wb-selection wb-region" aria-hidden="true">
             <polygon points={region.pts.map((q) => `${q.x},${q.y}`).join(' ')} />
-          </svg>
-        )}
-        {sel && (
-          <svg className="wb-selection" aria-hidden="true">
-            <polygon points={sel.map((q) => `${q.x},${q.y}`).join(' ')} />
           </svg>
         )}
       </div>
