@@ -110,7 +110,7 @@ and requires the OTP administrator session (401 otherwise); the menu, tab and pa
 
 ## Media download page
 
-`/download` takes a link to a single Instagram post/reel, YouTube video/short/community post, or X post, lists the images and videos it contains with previews, and downloads only the ones you select (several at once come as one ZIP). Accounts and playlists are not supported. The real feature requires the OTP administrator session. Visitors without it see a notice and a sample screen: a built-in sample link lists static sample images and a video (`frontend/public/demo/`) that can be selected and saved, all inside the browser with no server calls.
+`/download` takes a link to a single Instagram post/reel, YouTube video/short/community post, or X post, lists the images and videos it contains with previews, and downloads only the ones you select (several at once come as one ZIP). Accounts and playlists are not supported. The real feature requires the OTP administrator session. Visitors without it see a notice and a sample screen: any link entered lists two static sample images (`frontend/public/demo/`) that can be selected or all saved, entirely in the browser with no server calls.
 
 The work runs in a separate `downloader` container (`downloader/`: gallery-dl, yt-dlp, FFmpeg, Node) so the public dashboard image stays small. It publishes `127.0.0.1:3010` only and shares an internal `downloader` network with the dashboard. The dashboard backend (`/api/dl/*`) checks the admin session before forwarding anything. Results are kept in memory for 30 minutes and temporary files are removed after each response. Posts that need an Instagram login are not supported here (no session is configured). Files are capped at 500 MB.
 

@@ -8,15 +8,13 @@ type Resolved = { job: string; site: string; owner: string; items: Item[] };
 
 const sites: Record<string, string> = { instagram: '인스타그램', youtube: '유튜브', x: 'X', sample: '샘플' };
 
-// 인증하지 않은 방문자에게 보여 주는 예시입니다. 서버나 외부 사이트를 호출하지 않고 정적 샘플 파일만 씁니다.
-const SAMPLE_URL = 'https://example.com/sample-post';
+// 인증하지 않은 방문자에게 보여 주는 예시입니다. 어떤 주소를 넣어도 같은 샘플이 나오며,
+// 서버나 외부 사이트를 호출하지 않고 정적 샘플 파일만 씁니다.
 const sampleResult: Resolved = {
   job: 'demo', site: 'sample', owner: 'dmnkx',
   items: [
-    { n: 1, kind: 'image', ext: 'svg', label: '이미지', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-1.svg' },
-    { n: 2, kind: 'image', ext: 'svg', label: '이미지', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-2.svg' },
-    { n: 3, kind: 'image', ext: 'svg', label: '이미지', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-3.svg' },
-    { n: 4, kind: 'video', ext: 'mp4', label: '동영상', width: 640, height: 360, duration: 4, preview: true, file: '/demo/sample-video.mp4' },
+    { n: 1, kind: 'image', ext: 'svg', label: '샘플 이미지 1', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-1.svg' },
+    { n: 2, kind: 'image', ext: 'svg', label: '샘플 이미지 2', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-2.svg' },
   ],
 };
 
@@ -25,7 +23,7 @@ function duration(seconds: number) {
   return `${minutes}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
 }
 
-export function DownloadPanel({ admin, onLogin }: { admin: boolean; onLogin: () => void }) {
+export function DownloadPanel({ admin }: { admin: boolean }) {
   const demo = !admin;
   const [url, setUrl] = useState('');
   const [busy, setBusy] = useState(false);
@@ -41,12 +39,8 @@ export function DownloadPanel({ admin, onLogin }: { admin: boolean; onLogin: () 
     setResult(null);
     if (demo) {
       await new Promise((done) => window.setTimeout(done, 500));
-      if (url.trim() === SAMPLE_URL) {
-        setResult(sampleResult);
-        setSelected(new Set(sampleResult.items.map((item) => item.n)));
-      } else {
-        setError('인증되지 않은 사용자는 샘플 링크만 조회할 수 있습니다. OTP 인증 후 실제 링크를 사용하세요.');
-      }
+      setResult(sampleResult);
+      setSelected(new Set(sampleResult.items.map((item) => item.n)));
       setBusy(false);
       return;
     }
@@ -100,14 +94,10 @@ export function DownloadPanel({ admin, onLogin }: { admin: boolean; onLogin: () 
     </header>
     {demo && <aside className="dl-demo" role="note">
       <strong>인증되지 않은 사용자는 사용할 수 없습니다.</strong>
-      <span>아래는 동작을 보여 드리는 예시 화면입니다. 샘플 링크를 조회하면 샘플 이미지·동영상 목록이 나오고, 필요한 것만 골라 받을 수 있습니다. 실제 링크는 OTP 인증 후 이용할 수 있습니다.</span>
-      <span className="dl-demo-actions">
-        <Button type="button" variant="outline" size="sm" onClick={() => { setUrl(SAMPLE_URL); setError(''); }}>샘플 링크 넣기</Button>
-        <Button type="button" size="sm" onClick={onLogin}>OTP 인증</Button>
-      </span>
+      <span>아래는 동작을 보여 드리는 예시 화면입니다. 어떤 주소를 넣어도 샘플 이미지 목록이 나오고, 전체 또는 선택한 것만 받을 수 있습니다.</span>
     </aside>}
     <form className="dl-form" onSubmit={resolve}>
-      <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder={demo ? `샘플 링크: ${SAMPLE_URL}` : 'https://… 게시물 링크'} aria-label="게시물 링크"
+      <input type="url" value={url} onChange={(event) => setUrl(event.target.value)} placeholder="https://… 게시물 링크" aria-label="게시물 링크"
         autoComplete="off" spellCheck={false} maxLength={500} />
       <Button type="submit" disabled={busy || !url.trim()}><Search size={14} aria-hidden="true" />{busy ? '조회 중…' : '조회'}</Button>
     </form>
@@ -119,6 +109,7 @@ export function DownloadPanel({ admin, onLogin }: { admin: boolean; onLogin: () 
         <Button type="button" onClick={() => save(chosen)} disabled={!chosen.length}>
           <Download size={14} aria-hidden="true" />선택 {chosen.length}개 받기{chosen.length > 1 && !demo ? ' (ZIP)' : ''}
         </Button>
+        <Button type="button" variant="outline" onClick={() => save(result.items.map((item) => item.n))}>전체 받기</Button>
         <Button type="button" variant="outline" onClick={() => setSelected(new Set(result.items.map((item) => item.n)))}>전체 선택</Button>
         <Button type="button" variant="outline" onClick={() => setSelected(new Set())}>선택 해제</Button>
       </div>
@@ -143,7 +134,7 @@ export function DownloadPanel({ admin, onLogin }: { admin: boolean; onLogin: () 
           </li>;
         })}
       </ul>
-      <p className="dl-note">{demo ? '샘플 파일은 이 사이트에 직접 만들어 둔 것입니다.' : '조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 본인이 받을 권리가 있는 콘텐츠만 개인적인 용도로 사용하세요.'}</p>
+      <p className="dl-note">{demo ? '샘플 파일은 이 사이트에 직접 만들어 둔 것이며, 입력한 주소와는 관계가 없습니다.' : '조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 본인이 받을 권리가 있는 콘텐츠만 개인적인 용도로 사용하세요.'}</p>
     </section>}
   </article>;
 }

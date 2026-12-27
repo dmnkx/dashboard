@@ -1,8 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="810" viewBox="0 0 1080 810">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b5651d"/><stop offset="1" stop-color="#1b1b1f"/></linearGradient></defs>
-<rect width="1080" height="810" fill="url(#g)"/>
-<circle cx="820" cy="250" r="120" fill="#ffffff" fill-opacity=".18"/>
-<path d="M0 640 L260 420 L460 580 L700 360 L1080 650 L1080 810 L0 810Z" fill="#000" fill-opacity=".28"/>
-<text x="64" y="120" font-family="sans-serif" font-size="56" font-weight="700" fill="#fff">샘플 이미지 3</text>
-<text x="64" y="176" font-family="sans-serif" font-size="30" fill="#fff" fill-opacity=".8">dmnkx.com 미디어 다운로드 예시</text>
-</svg>
