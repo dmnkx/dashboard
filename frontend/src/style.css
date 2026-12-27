@@ -1374,3 +1374,6 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .dl-nothumb, .dl-note { color: var(--vsc-fg-muted, var(--vsc-fg)); font-size: .875rem; opacity: .8; }
 .dl-meta { display: grid; grid-template-columns: auto 1fr; gap: 0 .5rem; align-items: center; cursor: pointer; }
 .dl-meta small { grid-column: 2; opacity: .75; }
+
+.dl-demo { display: grid; gap: .5rem; padding: .75rem 1rem; background: var(--vsc-widget); border: 1px solid var(--vsc-border); border-left: 3px solid var(--vsc-warning, #cca700); border-radius: 3px; }
+.dl-demo-actions { display: flex; gap: .5rem; flex-wrap: wrap; }

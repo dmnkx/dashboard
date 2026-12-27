@@ -505,7 +505,7 @@ function DashboardLayout({ admin, account, onAccount, path, navigate, go }: {
         {path === '/weather' && <WeatherView />}
         {path === '/sky' && <SkyView />}
         {path === '/activity' && (admin ? <ActivityView /> : <AdminOnlyNotice onLogin={onAccount} />)}
-        {path === '/download' && <DownloadPanel />}
+        {path === '/download' && <DownloadPanel key={admin ? 'admin' : 'demo'} admin={Boolean(admin)} onLogin={onAccount} />}
         {path === '/notifications' && (admin ? <NotificationsPanel /> : <AdminOnlyNotice onLogin={onAccount} />)}
         {path === '/homebrew' && <HomebrewPanel tools={homebrewTools}
           navigate={(event, destination) => navigate(event, destination as DashboardPath)} />}
