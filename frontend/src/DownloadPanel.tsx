@@ -13,8 +13,8 @@ const sites: Record<string, string> = { instagram: '인스타그램', youtube: '
 const sampleResult: Resolved = {
   job: 'demo', site: 'sample', owner: 'dmnkx',
   items: [
-    { n: 1, kind: 'image', ext: 'svg', label: '샘플 이미지 1', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-1.svg' },
-    { n: 2, kind: 'image', ext: 'svg', label: '샘플 이미지 2', width: 1080, height: 810, duration: null, preview: true, file: '/demo/sample-2.svg' },
+    { n: 1, kind: 'image', ext: 'jpg', label: '샘플 이미지 1', width: 1280, height: 857, duration: null, preview: true, file: '/demo/sample-1.jpg' },
+    { n: 2, kind: 'image', ext: 'jpg', label: '샘플 이미지 2', width: 1280, height: 960, duration: null, preview: true, file: '/demo/sample-2.jpg' },
   ],
 };
 
@@ -134,7 +134,7 @@ export function DownloadPanel({ admin }: { admin: boolean }) {
           </li>;
         })}
       </ul>
-      <p className="dl-note">{demo ? '샘플 파일은 이 사이트에 직접 만들어 둔 것이며, 입력한 주소와는 관계가 없습니다.' : '조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 본인이 받을 권리가 있는 콘텐츠만 개인적인 용도로 사용하세요.'}</p>
+      <p className="dl-note">{demo ? '샘플 이미지는 저작권 없는 사진(CC0)이며, 입력한 주소와는 관계가 없습니다.' : '조회 결과는 30분 뒤 사라집니다. 저작권과 각 서비스의 이용 약관을 지켜 본인이 받을 권리가 있는 콘텐츠만 개인적인 용도로 사용하세요.'}</p>
     </section>}
   </article>;
 }
