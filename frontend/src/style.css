@@ -1399,3 +1399,5 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .wb-region polygon { fill: rgba(0, 145, 255, .10); stroke: #0091ff; }
 .wb-canvas-brush { cursor: none; }
 .wb-brush { position: absolute; transform: translate(-50%, -50%); border: 1.5px solid #e5484d; border-radius: 50%; background: rgba(229, 72, 77, .08); pointer-events: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); }
+.wb-standalone { box-sizing: border-box; height: 100dvh; display: flex; flex-direction: column; padding: 1rem; background: var(--vsc-bg); color: var(--vsc-fg); }
+.wb-standalone .wb-panel { height: 100%; }

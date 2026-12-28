@@ -1029,6 +1029,7 @@ if DIST.is_dir():
     @app.get('/sky')
     @app.get('/download')
     @app.get('/whiteboard')
+    @app.get('/board')
     @app.get('/activity')
     @app.get('/notifications')
     @app.get('/weather')

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type PointerEvent } from 'react';
-import { Eraser, ImageUp, Lasso, Pencil, Save, Trash2, Undo2 } from 'lucide-react';
+import { Eraser, ExternalLink, ImageUp, Lasso, Pencil, Save, Trash2, Undo2 } from 'lucide-react';
 
 import { Button } from './components/ui/button';
 
@@ -8,7 +8,7 @@ const historyLimit = 30;
 
 // 마우스 왼쪽 버튼(또는 터치·펜)만 쓰고, 숫자키 1=영역 이동, 2=펜, 3=브러시 지우개로 도구를 바꿉니다. 캔버스는 투명 바탕에 그리고,
 // 화면에서는 흰 배경 위에 보이며 저장할 때 흰 배경을 깔아 PNG로 내보냅니다.
-export function WhiteboardPanel() {
+export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
@@ -340,6 +340,11 @@ export function WhiteboardPanel() {
             <input type="file" accept="image/*" onChange={load} />
           </label>
           <Button type="button" size="sm" onClick={save}><Save size={14} /> PNG 저장</Button>
+          {!standalone && (
+            <Button type="button" variant="outline" size="sm" onClick={() => window.open('/board', 'dmnkx-whiteboard', 'popup=yes,width=1280,height=860')}>
+              <ExternalLink size={14} /> 새 창으로 열기
+            </Button>
+          )}
         </div>
       </div>
       <p className="wb-hint">마우스 왼쪽 버튼만 사용합니다. 1: 영역 이동(영역을 둘러싼 뒤 안쪽을 끌어 이동, 바깥을 누르면 취소) · 2: 글씨 쓰기 · 3: 브러시로 지우기(휠로 크기 조절) · Ctrl+Z: 되돌리기</p>
