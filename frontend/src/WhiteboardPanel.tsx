@@ -73,7 +73,8 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+      const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
+      if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') || (plain && event.key === '4')) {
         event.preventDefault();
         undo();
       }
@@ -333,7 +334,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           <input type="range" min={1} max={40} value={size} onChange={(event) => setSize(Number(event.target.value))} />
         </label>
         <div className="wb-group">
-          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 되돌리기</Button>
+          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 4 되돌리기</Button>
           <Button type="button" variant="outline" size="sm" onClick={clear}><Trash2 size={14} /> 모두 지우기</Button>
           <label className="wb-file">
             <ImageUp size={14} /> 이미지 불러오기
@@ -347,7 +348,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           )}
         </div>
       </div>
-      <p className="wb-hint">마우스 왼쪽 버튼만 사용합니다. 1: 영역 이동(영역을 둘러싼 뒤 안쪽을 끌어 이동, 바깥을 누르면 취소) · 2: 글씨 쓰기 · 3: 브러시로 지우기(휠로 크기 조절) · Ctrl+Z: 되돌리기</p>
+      <p className="wb-hint">마우스 왼쪽 버튼만 사용합니다. 1: 영역 이동(영역을 둘러싼 뒤 안쪽을 끌어 이동, 바깥을 누르면 취소) · 2: 글씨 쓰기 · 3: 브러시로 지우기(휠로 크기 조절) · 4 또는 Ctrl+Z: 되돌리기</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
