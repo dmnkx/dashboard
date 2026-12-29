@@ -62,6 +62,13 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
   const [color, setColor] = useState(() => (/^#[0-9a-f]{6}$/i.test(saved.current.color ?? '') ? saved.current.color! : presets[0]));
   const [size, setSize] = useState(() => Math.min(40, Math.max(1, saved.current.size ?? 4)));
   const [tool, setTool] = useState<'move' | 'pen' | 'eraser'>('pen');
+  // 영역 이동의 선택 방식: 기본은 사각형이고, 1번을 다시 누를 때마다 자유 영역과 번갈아 바뀝니다.
+  const [shape, setShape] = useState<'rect' | 'free'>('rect');
+  const toolRef = useRef(tool);
+  const shapeRef = useRef(shape);
+  const rectStart = useRef<{ x: number; y: number } | null>(null);
+  toolRef.current = tool;
+  shapeRef.current = shape;
   const [undoCount, setUndoCount] = useState(0);
   const [notice, setNotice] = useState('');
 
@@ -151,6 +158,17 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     return () => window.removeEventListener('keydown', onKey);
   }, [undo]);
 
+  // 1번: 다른 도구에서는 사각형 영역으로 들어가고, 이미 영역 이동이면 사각형↔자유 영역을 전환합니다.
+  const pickMove = useCallback(() => {
+    if (toolRef.current === 'move') {
+      setShape((value) => (value === 'rect' ? 'free' : 'rect'));
+    } else {
+      setTool('move');
+      setShape('rect');
+      setCursor(null);
+    }
+  }, []);
+
   const chooseTool = useCallback((next: 'move' | 'pen' | 'eraser') => {
     setTool(next);
     setCursor(null);
@@ -160,12 +178,16 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      const next = ({ '1': 'move', '2': 'pen', '3': 'eraser' } as const)[event.key as '1' | '2' | '3'];
+      if (event.key === '1') {
+        pickMove();
+        return;
+      }
+      const next = ({ '2': 'pen', '3': 'eraser' } as const)[event.key as '2' | '3'];
       if (next) chooseTool(next);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [chooseTool]);
+  }, [chooseTool, pickMove]);
 
   // 지우개 도구에서는 마우스 휠로 브러시 크기를 바꿉니다(위로 굴리면 커짐).
   useEffect(() => {
@@ -264,6 +286,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         if (inside(current.pts, p)) beginMove(p, current.pts);
         else setRegion(null);
       } else {
+        rectStart.current = p;
         setRegion({ pts: [p], done: false });
       }
       return;
@@ -292,6 +315,11 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     }
     const drafting = regionRef.current;
     if (drafting && !drafting.done) {
+      const start = rectStart.current;
+      if (shapeRef.current === 'rect' && start) {
+        setRegion({ pts: [start, { x: p.x, y: start.y }, p, { x: start.x, y: p.y }], done: false });
+        return;
+      }
       const last = drafting.pts[drafting.pts.length - 1];
       if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) setRegion({ pts: [...drafting.pts, p], done: false });
       return;
@@ -311,7 +339,11 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     }
     const drafting = regionRef.current;
     if (drafting && !drafting.done) {
-      setRegion(event.type === 'pointercancel' || drafting.pts.length < 3 ? null : { pts: drafting.pts, done: true });
+      const xs = drafting.pts.map((q) => q.x);
+      const ys = drafting.pts.map((q) => q.y);
+      const tooSmall = shapeRef.current === 'rect' && (Math.max(...xs) - Math.min(...xs) < 3 || Math.max(...ys) - Math.min(...ys) < 3);
+      rectStart.current = null;
+      setRegion(event.type === 'pointercancel' || drafting.pts.length < 3 || tooSmall ? null : { pts: drafting.pts, done: true });
     }
   };
 
@@ -384,7 +416,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     <section className="wb-panel">
       <div className="wb-toolbar">
         <div className="wb-group" role="group" aria-label="도구">
-          <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('move')}><Lasso size={14} /> 1 영역 이동</Button>
+          <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" onClick={pickMove}><Lasso size={14} /> 1 영역 이동{tool === 'move' ? (shape === 'rect' ? ' · 사각형' : ' · 자유') : ''}</Button>
           <Button type="button" variant={tool === 'pen' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('pen')}><Pencil size={14} /> 2 펜</Button>
           <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('eraser')}><Eraser size={14} /> 3 지우개 {tool === 'eraser' ? eraserSize : ''}</Button>
           <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 4 되돌리기</Button>
