@@ -5,6 +5,44 @@ import { Button } from './components/ui/button';
 
 const presets = ['#111111', '#e5484d', '#f76b15', '#f5c400', '#30a46c', '#0091ff', '#8e4ec6', '#ffffff'];
 const historyLimit = 30;
+const settingsKey = 'dmnkx.whiteboard.settings';
+
+// 그림은 이 브라우저의 IndexedDB에만 저장합니다(서버로 보내지 않습니다). 새로고침해도 이어서 그릴 수 있게 하는 용도입니다.
+function openStore(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open('dmnkx-whiteboard', 1);
+    request.onupgradeneeded = () => request.result.createObjectStore('drawing');
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function readDrawing(): Promise<Blob | null> {
+  const db = await openStore();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction('drawing').objectStore('drawing').get('current');
+    request.onsuccess = () => resolve((request.result as Blob | undefined) ?? null);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+async function writeDrawing(blob: Blob): Promise<void> {
+  const db = await openStore();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('drawing', 'readwrite');
+    tx.objectStore('drawing').put(blob, 'current');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function readSettings(): { color?: string; size?: number; eraserSize?: number } {
+  try {
+    return JSON.parse(localStorage.getItem(settingsKey) ?? '{}');
+  } catch {
+    return {};
+  }
+}
 
 // 마우스 왼쪽 버튼(또는 터치·펜)만 쓰고, 숫자키 1=영역 이동, 2=펜, 3=브러시 지우개로 도구를 바꿉니다. 캔버스는 투명 바탕에 그리고,
 // 화면에서는 흰 배경 위에 보이며 저장할 때 흰 배경을 깔아 PNG로 내보냅니다.
@@ -17,10 +55,12 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
   const [region, setRegionState] = useState<{ pts: Pt[]; done: boolean } | null>(null);
   const drag = useRef<{ start: Pt; float: HTMLCanvasElement; bx: number; by: number; base: ImageData; pts0: Pt[] } | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
-  const [eraserSize, setEraserSize] = useState(24);
+  const saved = useRef(readSettings());
+  const saveTimer = useRef<number | undefined>(undefined);
+  const [eraserSize, setEraserSize] = useState(() => Math.min(200, Math.max(4, saved.current.eraserSize ?? 24)));
   const undoStack = useRef<ImageData[]>([]);
-  const [color, setColor] = useState(presets[0]);
-  const [size, setSize] = useState(4);
+  const [color, setColor] = useState(() => (/^#[0-9a-f]{6}$/i.test(saved.current.color ?? '') ? saved.current.color! : presets[0]));
+  const [size, setSize] = useState(() => Math.min(40, Math.max(1, saved.current.size ?? 4)));
   const [tool, setTool] = useState<'move' | 'pen' | 'eraser'>('pen');
   const [undoCount, setUndoCount] = useState(0);
   const [notice, setNotice] = useState('');
@@ -54,6 +94,33 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     return () => observer?.disconnect();
   }, [fit]);
 
+  // 그림이 바뀐 뒤 잠깐 기다렸다가 PNG로 저장합니다.
+  const scheduleSave = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      canvasRef.current?.toBlob((blob) => {
+        if (blob) writeDrawing(blob).catch(() => setNotice('브라우저에 그림을 저장하지 못했습니다. PNG로 저장해 두세요.'));
+      }, 'image/png');
+    }, 400);
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem(settingsKey, JSON.stringify({ color, size, eraserSize }));
+  }, [color, size, eraserSize]);
+
+  // 열 때 저장된 그림을 복원합니다. 복원 전에 이미 그렸다면 덮어쓰지 않습니다.
+  useEffect(() => {
+    let cancelled = false;
+    readDrawing().then(async (blob) => {
+      const canvas = canvasRef.current;
+      if (!blob || !canvas || cancelled || undoStack.current.length) return;
+      const bitmap = await createImageBitmap(blob);
+      canvas.getContext('2d')?.drawImage(bitmap, 0, 0);
+      bitmap.close();
+    }).catch(() => undefined);
+    return () => { cancelled = true; window.clearTimeout(saveTimer.current); };
+  }, []);
+
   const snapshot = () => {
     const canvas = canvasRef.current;
     const ctx = context();
@@ -69,7 +136,8 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     if (ctx && previous) ctx.putImageData(previous, 0, 0);
     setRegion(null);
     setUndoCount(undoStack.current.length);
-  }, []);
+    scheduleSave();
+  }, [scheduleSave]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -236,6 +304,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
 
   const onUp = (event: PointerEvent<HTMLCanvasElement>) => {
     stroke.current = null;
+    scheduleSave();
     if (drag.current) {
       drag.current = null;
       return;
@@ -252,6 +321,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     snapshot();
     setRegion(null);
     canvas.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+    scheduleSave();
   };
 
   const save = () => {
@@ -299,6 +369,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         ctx.globalCompositeOperation = 'source-over';
         ctx.drawImage(image, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
         setNotice('');
+        scheduleSave();
       }
       URL.revokeObjectURL(url);
     };
@@ -316,6 +387,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('move')}><Lasso size={14} /> 1 영역 이동</Button>
           <Button type="button" variant={tool === 'pen' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('pen')}><Pencil size={14} /> 2 펜</Button>
           <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('eraser')}><Eraser size={14} /> 3 지우개 {tool === 'eraser' ? eraserSize : ''}</Button>
+          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 4 되돌리기</Button>
         </div>
         <div className="wb-group" role="group" aria-label="색상">
           {presets.map((preset) => (
@@ -334,7 +406,6 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           <input type="range" min={1} max={40} value={size} onChange={(event) => setSize(Number(event.target.value))} />
         </label>
         <div className="wb-group">
-          <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 4 되돌리기</Button>
           <Button type="button" variant="outline" size="sm" onClick={clear}><Trash2 size={14} /> 모두 지우기</Button>
           <label className="wb-file">
             <ImageUp size={14} /> 이미지 불러오기
@@ -348,7 +419,6 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           )}
         </div>
       </div>
-      <p className="wb-hint">마우스 왼쪽 버튼만 사용합니다. 1: 영역 이동(영역을 둘러싼 뒤 안쪽을 끌어 이동, 바깥을 누르면 취소) · 2: 글씨 쓰기 · 3: 브러시로 지우기(휠로 크기 조절) · 4 또는 Ctrl+Z: 되돌리기</p>
       {notice && <p className="wb-notice" role="alert">{notice}</p>}
       <div className="wb-stage" ref={wrapRef}>
         <canvas
