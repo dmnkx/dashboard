@@ -1406,3 +1406,6 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .wb-toolbar button:not(.wb-swatch) { height: 36px !important; min-width: 36px; padding: 0 14px !important; gap: 6px !important; font-size: 14px !important; }
 .wb-toolbar button:not(.wb-swatch) svg { width: 17px !important; height: 17px !important; }
 .wb-file svg { width: 17px; height: 17px; }
+/* 모드·크기 표시가 바뀌어도 버튼 너비가 변하지 않도록 가장 긴 표시에 맞춰 고정합니다. */
+.wb-toolbar .wb-tool-move { width: 184px; }
+.wb-toolbar .wb-tool-eraser { width: 132px; }

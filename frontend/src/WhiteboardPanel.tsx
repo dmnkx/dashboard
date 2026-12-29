@@ -416,9 +416,9 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     <section className="wb-panel">
       <div className="wb-toolbar">
         <div className="wb-group" role="group" aria-label="도구">
-          <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" onClick={pickMove}><Lasso size={14} /> 1 영역 이동{tool === 'move' ? (shape === 'rect' ? ' · 사각형' : ' · 자유') : ''}</Button>
+          <Button type="button" variant={tool === 'move' ? 'default' : 'outline'} size="sm" className="wb-tool-move" onClick={pickMove}><Lasso size={14} /> 1 영역 이동{tool === 'move' ? (shape === 'rect' ? ' · 사각형' : ' · 자유') : ''}</Button>
           <Button type="button" variant={tool === 'pen' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('pen')}><Pencil size={14} /> 2 펜</Button>
-          <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" onClick={() => chooseTool('eraser')}><Eraser size={14} /> 3 지우개 {tool === 'eraser' ? eraserSize : ''}</Button>
+          <Button type="button" variant={tool === 'eraser' ? 'default' : 'outline'} size="sm" className="wb-tool-eraser" onClick={() => chooseTool('eraser')}><Eraser size={14} /> 3 지우개 {tool === 'eraser' ? eraserSize : ''}</Button>
           <Button type="button" variant="outline" size="sm" onClick={undo} disabled={undoCount === 0}><Undo2 size={14} /> 4 되돌리기</Button>
         </div>
         <div className="wb-group" role="group" aria-label="색상">
