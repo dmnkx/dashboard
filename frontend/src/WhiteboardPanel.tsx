@@ -52,12 +52,16 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
   const stroke = useRef<{ erase: boolean; x: number; y: number } | null>(null);
   type Pt = { x: number; y: number };
   type Region = { pts: Pt[]; done: boolean; rect?: boolean };
-  type Lifted = { float: HTMLCanvasElement; bx: number; by: number; bw: number; bh: number; base: ImageData };
+  // 영역이 선택되어 있는 동안은 영역 안의 그림을 '떠 있는 조각'으로 따로 들고 있고, 아래 그림(base)은 그대로 보관합니다.
+  // 옮기거나 크기를 바꿀 때마다 아래 그림 위에 조각을 다시 올려 그리므로 아래 글씨가 지워지지 않고,
+  // 선택을 해제하는 순간 지금 보이는 모습 그대로 그림에 합쳐집니다.
+  type Lifted = { float: HTMLCanvasElement; base: ImageData };
+  const floating = useRef<Lifted | null>(null);
   const regionRef = useRef<Region | null>(null);
   const [region, setRegionState] = useState<Region | null>(null);
-  const drag = useRef<(Lifted & { start: Pt; pts0: Pt[]; rect?: boolean }) | null>(null);
+  const drag = useRef<{ start: Pt; pts0: Pt[]; rect?: boolean } | null>(null);
   // 사각 영역의 모서리를 잡아 늘이거나 줄일 때 쓰는 상태입니다.
-  const resize = useRef<(Lifted & { anchor: Pt; w0: number; h0: number; free: boolean }) | null>(null);
+  const resize = useRef<{ anchor: Pt; w0: number; h0: number; free: boolean } | null>(null);
   const [cursor, setCursor] = useState<{ x: number; y: number } | null>(null);
   const saved = useRef(readSettings());
   const saveTimer = useRef<number | undefined>(undefined);
@@ -96,6 +100,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     canvas.height = height;
     if (copy.width && copy.height) canvas.getContext('2d')?.drawImage(copy, 0, 0);
     undoStack.current = [];
+    floating.current = null;
     setUndoCount(0);
   }, []);
 
@@ -289,6 +294,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
 
   const setRegion = (next: Region | null) => {
     regionRef.current = next;
+    if (!next) floating.current = null;
     setRegionState(next);
   };
 
@@ -333,12 +339,32 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     ctx.clip();
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.restore();
-    return { float, bx, by, bw, bh, base: ctx.getImageData(0, 0, canvas.width, canvas.height) };
+    return { float, base: ctx.getImageData(0, 0, canvas.width, canvas.height) };
+  };
+
+  const ensureFloating = (region: Region) => {
+    if (!floating.current) floating.current = lift(region.pts);
+    return Boolean(floating.current);
+  };
+
+  // 아래 그림 위에 떠 있는 조각을 영역 위치(사각 영역이면 영역 크기)에 맞춰 다시 올려 그립니다.
+  const paint = (pts: Pt[], rect?: boolean) => {
+    const current = floating.current;
+    const ctx = context();
+    if (!current || !ctx) return;
+    ctx.putImageData(current.base, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    const { x0, y0, x1, y1 } = boxOf(pts);
+    if (rect) {
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(current.float, Math.floor(x0), Math.floor(y0), Math.round(x1 - x0), Math.round(y1 - y0));
+    } else {
+      ctx.drawImage(current.float, Math.floor(x0), Math.floor(y0));
+    }
   };
 
   const beginMove = (p: Pt, region: Region) => {
-    const lifted = lift(region.pts);
-    if (lifted) drag.current = { ...lifted, start: p, pts0: region.pts, rect: region.rect };
+    if (ensureFloating(region)) drag.current = { start: p, pts0: region.pts, rect: region.rect };
   };
 
   // 영역 좌표는 정수 픽셀에 맞춥니다. 소수점 위치로 그리면 보간되어 이동할 때마다 이미지가 번집니다.
@@ -356,10 +382,9 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
 
   // 모서리를 잡으면 반대쪽 모서리를 고정하고 영역 안의 그림을 늘이거나 줄입니다.
   const beginResize = (region: Region, index: number, shift: boolean) => {
-    const lifted = lift(region.pts);
-    if (!lifted) return;
+    if (!ensureFloating(region)) return;
     const corners = cornersOf(region.pts);
-    resize.current = { ...lifted, anchor: corners[(index + 2) % 4], w0: Math.max(1, boxOf(region.pts).x1 - boxOf(region.pts).x0), h0: Math.max(1, boxOf(region.pts).y1 - boxOf(region.pts).y0), free: shift };
+    resize.current = { anchor: corners[(index + 2) % 4], w0: Math.max(1, boxOf(region.pts).x1 - boxOf(region.pts).x0), h0: Math.max(1, boxOf(region.pts).y1 - boxOf(region.pts).y0), free: shift };
   };
 
   const onDown = (event: PointerEvent<HTMLCanvasElement>) => {
@@ -409,27 +434,18 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
       const y0 = Math.round(Math.min(sizing.anchor.y, cy));
       const w = Math.max(8, Math.round(Math.abs(cx - sizing.anchor.x)));
       const h = Math.max(8, Math.round(Math.abs(cy - sizing.anchor.y)));
-      const ctx = context();
-      if (ctx) {
-        ctx.putImageData(sizing.base, 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.imageSmoothingQuality = 'high';
-        ctx.drawImage(sizing.float, x0, y0, w, h);
-      }
-      setRegion({ pts: [{ x: x0, y: y0 }, { x: x0 + w, y: y0 }, { x: x0 + w, y: y0 + h }, { x: x0, y: y0 + h }], done: true, rect: true });
+      const next = [{ x: x0, y: y0 }, { x: x0 + w, y: y0 }, { x: x0 + w, y: y0 + h }, { x: x0, y: y0 + h }];
+      paint(next, true);
+      setRegion({ pts: next, done: true, rect: true });
       return;
     }
     const moving = drag.current;
     if (moving) {
       const dx = Math.round(p.x - moving.start.x);
       const dy = Math.round(p.y - moving.start.y);
-      const ctx = context();
-      if (ctx) {
-        ctx.putImageData(moving.base, 0, 0);
-        ctx.globalCompositeOperation = 'source-over';
-        ctx.drawImage(moving.float, moving.bx + dx, moving.by + dy);
-      }
-      setRegion({ pts: moving.pts0.map((q) => ({ x: q.x + dx, y: q.y + dy })), done: true, rect: moving.rect });
+      const next = moving.pts0.map((q) => ({ x: q.x + dx, y: q.y + dy }));
+      paint(next, moving.rect);
+      setRegion({ pts: next, done: true, rect: moving.rect });
       return;
     }
     const drafting = regionRef.current;
@@ -520,7 +536,10 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
       const canvas = canvasRef.current;
       const ctx = context();
       if (canvas && ctx) {
+        // 이전에 떠 있던 조각이 있으면 먼저 합치고, 아래 그림(불러오기 전 모습)을 따로 보관합니다.
+        floating.current = null;
         snapshot();
+        const under = ctx.getImageData(0, 0, canvas.width, canvas.height);
         // 캔버스보다 크면 비율을 유지해 줄이고, 작으면 원래 크기로 가운데에 놓습니다.
         const scale = Math.min(1, canvas.width / image.width, canvas.height / image.height);
         const w = image.width * scale;
@@ -530,13 +549,18 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         const ih = Math.max(1, Math.round(h));
         const ix = Math.round((canvas.width - iw) / 2);
         const iy = Math.round((canvas.height - ih) / 2);
-        ctx.drawImage(image, ix, iy, iw, ih);
+        const piece = document.createElement('canvas');
+        piece.width = iw;
+        piece.height = ih;
+        piece.getContext('2d')?.drawImage(image, 0, 0, iw, ih);
+        ctx.drawImage(piece, ix, iy);
         setNotice('');
         // 불러온 이미지에 사각 영역을 잡아 두어 바로 이동·크기 조절·복사할 수 있게 합니다.
         setTool('move');
         setShape('rect');
         setCursor(null);
         setRegion({ pts: [{ x: ix, y: iy }, { x: ix + iw, y: iy }, { x: ix + iw, y: iy + ih }, { x: ix, y: iy + ih }], done: true, rect: true });
+        floating.current = { float: piece, base: under };
         scheduleSave();
       }
       URL.revokeObjectURL(url);
