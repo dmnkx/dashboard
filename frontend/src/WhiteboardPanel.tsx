@@ -71,6 +71,8 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
   shapeRef.current = shape;
   const [undoCount, setUndoCount] = useState(0);
   const [notice, setNotice] = useState('');
+  const [toast, setToast] = useState<{ text: string; error: boolean } | null>(null);
+  const toastTimer = useRef<number | undefined>(undefined);
 
   const context = () => canvasRef.current?.getContext('2d', { willReadFrequently: true }) ?? null;
 
@@ -146,8 +148,52 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     scheduleSave();
   }, [scheduleSave]);
 
+  const showToast = useCallback((text: string, error = false) => {
+    window.clearTimeout(toastTimer.current);
+    setToast({ text, error });
+    toastTimer.current = window.setTimeout(() => setToast(null), 2000);
+  }, []);
+
+  // 선택한 영역(사각형·자유 영역)을 영역 크기로 잘라 흰 배경 PNG로 클립보드에 넣습니다.
+  const copyRegion = useCallback(() => {
+    const canvas = canvasRef.current;
+    const current = regionRef.current;
+    if (!canvas || !current?.done) return;
+    if (!window.isSecureContext || !navigator.clipboard || typeof ClipboardItem === 'undefined') {
+      showToast('이 연결에서는 복사할 수 없습니다. HTTPS 주소로 열어 주세요.', true);
+      return;
+    }
+    const pts = current.pts;
+    const x0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q.x))));
+    const y0 = Math.max(0, Math.floor(Math.min(...pts.map((q) => q.y))));
+    const x1 = Math.min(canvas.width, Math.ceil(Math.max(...pts.map((q) => q.x))));
+    const y1 = Math.min(canvas.height, Math.ceil(Math.max(...pts.map((q) => q.y))));
+    if (x1 - x0 < 1 || y1 - y0 < 1) return;
+    const out = document.createElement('canvas');
+    out.width = x1 - x0;
+    out.height = y1 - y0;
+    const ctx = out.getContext('2d');
+    if (!ctx) return;
+    ctx.translate(-x0, -y0);
+    tracePath(ctx, pts);
+    ctx.clip();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x0, y0, out.width, out.height);
+    ctx.drawImage(canvas, 0, 0);
+    // Safari는 사용자 동작 안에서 약속(Promise)으로 넘겨야 쓰기를 허용합니다.
+    const blob = new Promise<Blob>((resolve, reject) => out.toBlob((b) => (b ? resolve(b) : reject(new Error('png'))), 'image/png'));
+    navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })])
+      .then(() => showToast('선택한 영역을 클립보드에 복사했습니다.'))
+      .catch(() => showToast('클립보드에 복사하지 못했습니다. 브라우저 권한을 확인해 주세요.', true));
+  }, [showToast]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === 'c' && toolRef.current === 'move' && regionRef.current?.done) {
+        event.preventDefault();
+        copyRegion();
+        return;
+      }
       const plain = !event.ctrlKey && !event.metaKey && !event.altKey;
       if (((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') || (plain && event.key === '4')) {
         event.preventDefault();
@@ -156,7 +202,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [undo]);
+  }, [undo, copyRegion]);
 
   // 1번: 다른 도구에서는 사각형 영역으로 들어가고, 이미 영역 이동이면 사각형↔자유 영역을 전환합니다.
   const pickMove = useCallback(() => {
@@ -475,6 +521,7 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
           onPointerCancel={onUp}
           onPointerLeave={() => setCursor(null)}
         />
+        {toast && <div className={toast.error ? 'wb-toast wb-toast-error' : 'wb-toast'} role="status">{toast.text}</div>}
         {tool === 'eraser' && cursor && (
           <div className="wb-brush" style={{ left: cursor.x, top: cursor.y, width: eraserSize, height: eraserSize }} />
         )}
