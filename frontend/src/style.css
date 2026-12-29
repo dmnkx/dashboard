@@ -1380,14 +1380,14 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 /* 그림판 */
 .wb-toolbar { display: flex; flex-wrap: wrap; gap: .75rem 1.25rem; align-items: center; margin-bottom: .75rem; }
 .wb-group { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
-.wb-swatch { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--vsc-border); padding: 0; cursor: pointer; }
+.wb-swatch { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--vsc-border); padding: 0; cursor: pointer; }
 .wb-swatch.active { outline: 2px solid var(--vsc-accent, #0091ff); outline-offset: 2px; }
-.wb-group input[type='color'] { width: 56px; height: 48px; padding: 0; border: 1px solid var(--vsc-border); background: none; cursor: pointer; }
-.wb-size { display: flex; align-items: center; gap: .6rem; font-size: 16px; }
-.wb-size input { width: 12rem; height: 48px; accent-color: var(--vsc-accent, #0091ff); }
-.wb-size input::-webkit-slider-thumb { width: 26px; height: 26px; }
-.wb-size input::-moz-range-thumb { width: 26px; height: 26px; }
-.wb-file { display: inline-flex; align-items: center; gap: .5rem; height: 48px; padding: 0 18px; font-size: 16px; border: 1px solid var(--vsc-border); border-radius: 4px; cursor: pointer; }
+.wb-group input[type='color'] { width: 40px; height: 36px; padding: 0; border: 1px solid var(--vsc-border); background: none; cursor: pointer; }
+.wb-size { display: flex; align-items: center; gap: .5rem; font-size: 14px; }
+.wb-size input { width: 10rem; height: 36px; accent-color: var(--vsc-accent, #0091ff); }
+.wb-size input::-webkit-slider-thumb { width: 21px; height: 21px; }
+.wb-size input::-moz-range-thumb { width: 21px; height: 21px; }
+.wb-file { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; font-size: 14px; border: 1px solid var(--vsc-border); border-radius: 4px; cursor: pointer; }
 .wb-file input { display: none; }
 .wb-notice { color: #e5484d; font-size: .85rem; }
 .vsc-content-wb { display: flex; flex-direction: column; padding-bottom: clamp(1.25rem, 5vw, 4.5rem); padding-right: clamp(1.25rem, 5vw, 4.5rem); }
@@ -1402,7 +1402,7 @@ a.vsc-status-remote:hover { background: #1c9b72; }
 .wb-brush { position: absolute; transform: translate(-50%, -50%); border: 1.5px solid #e5484d; border-radius: 50%; background: rgba(229, 72, 77, .08); pointer-events: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .6); }
 .wb-standalone { box-sizing: border-box; height: 100dvh; display: flex; flex-direction: column; padding: 1rem; background: var(--vsc-bg); color: var(--vsc-fg); }
 .wb-standalone .wb-panel { height: 100%; }
-/* 태블릿 터치용: 도구 막대 버튼을 손가락으로 누르기 쉬운 크기로 키웁니다. */
-.wb-toolbar button:not(.wb-swatch) { height: 48px !important; min-width: 48px; padding: 0 18px !important; gap: 8px !important; font-size: 16px !important; }
-.wb-toolbar button:not(.wb-swatch) svg { width: 20px !important; height: 20px !important; }
-.wb-file svg { width: 20px; height: 20px; }
+/* 태블릿 터치용: 도구 막대 버튼을 처음보다 키우되 너무 크지 않은 중간 크기로 둡니다. */
+.wb-toolbar button:not(.wb-swatch) { height: 36px !important; min-width: 36px; padding: 0 14px !important; gap: 6px !important; font-size: 14px !important; }
+.wb-toolbar button:not(.wb-swatch) svg { width: 17px !important; height: 17px !important; }
+.wb-file svg { width: 17px; height: 17px; }
