@@ -341,6 +341,9 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     if (lifted) drag.current = { ...lifted, start: p, pts0: region.pts, rect: region.rect };
   };
 
+  // 영역 좌표는 정수 픽셀에 맞춥니다. 소수점 위치로 그리면 보간되어 이동할 때마다 이미지가 번집니다.
+  const rp = (q: Pt): Pt => ({ x: Math.round(q.x), y: Math.round(q.y) });
+
   const boxOf = (pts: Pt[]) => ({
     x0: Math.min(...pts.map((q) => q.x)), y0: Math.min(...pts.map((q) => q.y)),
     x1: Math.max(...pts.map((q) => q.x)), y1: Math.max(...pts.map((q) => q.y)),
@@ -374,8 +377,8 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         else if (inside(current.pts, p)) beginMove(p, current);
         else setRegion(null);
       } else {
-        rectStart.current = p;
-        setRegion({ pts: [p], done: false, rect: shapeRef.current === 'rect' });
+        rectStart.current = rp(p);
+        setRegion({ pts: [rp(p)], done: false, rect: shapeRef.current === 'rect' });
       }
       return;
     }
@@ -402,10 +405,10 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         cx = sizing.anchor.x + (dx < 0 ? -1 : 1) * sizing.w0 * scale;
         cy = sizing.anchor.y + (dy < 0 ? -1 : 1) * sizing.h0 * scale;
       }
-      const x0 = Math.min(sizing.anchor.x, cx);
-      const y0 = Math.min(sizing.anchor.y, cy);
-      const w = Math.max(8, Math.abs(cx - sizing.anchor.x));
-      const h = Math.max(8, Math.abs(cy - sizing.anchor.y));
+      const x0 = Math.round(Math.min(sizing.anchor.x, cx));
+      const y0 = Math.round(Math.min(sizing.anchor.y, cy));
+      const w = Math.max(8, Math.round(Math.abs(cx - sizing.anchor.x)));
+      const h = Math.max(8, Math.round(Math.abs(cy - sizing.anchor.y)));
       const ctx = context();
       if (ctx) {
         ctx.putImageData(sizing.base, 0, 0);
@@ -418,8 +421,8 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     }
     const moving = drag.current;
     if (moving) {
-      const dx = p.x - moving.start.x;
-      const dy = p.y - moving.start.y;
+      const dx = Math.round(p.x - moving.start.x);
+      const dy = Math.round(p.y - moving.start.y);
       const ctx = context();
       if (ctx) {
         ctx.putImageData(moving.base, 0, 0);
@@ -433,11 +436,12 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     if (drafting && !drafting.done) {
       const start = rectStart.current;
       if (drafting.rect && start) {
-        setRegion({ pts: [start, { x: p.x, y: start.y }, p, { x: start.x, y: p.y }], done: false, rect: true });
+        const q = rp(p);
+        setRegion({ pts: [start, { x: q.x, y: start.y }, q, { x: start.x, y: q.y }], done: false, rect: true });
         return;
       }
       const last = drafting.pts[drafting.pts.length - 1];
-      if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) setRegion({ pts: [...drafting.pts, p], done: false });
+      if (Math.hypot(p.x - last.x, p.y - last.y) >= 2) setRegion({ pts: [...drafting.pts, rp(p)], done: false });
       return;
     }
     // 사각 영역의 모서리·안쪽 위에서는 마우스 모양으로 잡을 수 있음을 알려 줍니다.
@@ -522,15 +526,17 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
         const w = image.width * scale;
         const h = image.height * scale;
         ctx.globalCompositeOperation = 'source-over';
-        const ix = (canvas.width - w) / 2;
-        const iy = (canvas.height - h) / 2;
-        ctx.drawImage(image, ix, iy, w, h);
+        const iw = Math.max(1, Math.round(w));
+        const ih = Math.max(1, Math.round(h));
+        const ix = Math.round((canvas.width - iw) / 2);
+        const iy = Math.round((canvas.height - ih) / 2);
+        ctx.drawImage(image, ix, iy, iw, ih);
         setNotice('');
         // 불러온 이미지에 사각 영역을 잡아 두어 바로 이동·크기 조절·복사할 수 있게 합니다.
         setTool('move');
         setShape('rect');
         setCursor(null);
-        setRegion({ pts: [{ x: ix, y: iy }, { x: ix + w, y: iy }, { x: ix + w, y: iy + h }, { x: ix, y: iy + h }], done: true, rect: true });
+        setRegion({ pts: [{ x: ix, y: iy }, { x: ix + iw, y: iy }, { x: ix + iw, y: iy + ih }, { x: ix, y: iy + ih }], done: true, rect: true });
         scheduleSave();
       }
       URL.revokeObjectURL(url);
