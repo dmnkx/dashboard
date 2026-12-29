@@ -189,12 +189,25 @@ export function WhiteboardPanel({ standalone = false }: { standalone?: boolean }
     return () => window.removeEventListener('keydown', onKey);
   }, [chooseTool, pickMove]);
 
-  // 지우개 도구에서는 마우스 휠로 브러시 크기를 바꿉니다(위로 굴리면 커짐).
+  // 마우스 휠: 지우개(3)에서는 브러시 크기(위로 굴리면 커짐), 펜(2)에서는 색상 견본 순서대로 색상을 바꿉니다.
+  // 트랙패드처럼 이벤트가 연달아 오는 입력에서 색이 휙휙 넘어가지 않도록 0.12초에 한 칸만 바꿉니다.
+  const lastColorStep = useRef(0);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || tool !== 'eraser') return;
+    if (!canvas || tool === 'move') return;
     const onWheel = (event: WheelEvent) => {
       event.preventDefault();
+      if (tool === 'pen') {
+        const now = performance.now();
+        if (event.deltaY === 0 || now - lastColorStep.current < 120) return;
+        lastColorStep.current = now;
+        const step = event.deltaY > 0 ? 1 : -1;
+        setColor((value) => {
+          const index = presets.indexOf(value.toLowerCase());
+          return presets[(index < 0 ? (step > 0 ? 0 : presets.length - 1) : (index + step + presets.length) % presets.length)];
+        });
+        return;
+      }
       setEraserSize((value) => Math.min(200, Math.max(4, value + (event.deltaY < 0 ? 4 : -4))));
     };
     canvas.addEventListener('wheel', onWheel, { passive: false });
